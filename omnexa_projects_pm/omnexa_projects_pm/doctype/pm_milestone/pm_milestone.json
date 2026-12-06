@@ -96,7 +96,10 @@
    "label": "Company",
    "options": "Company",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "hidden": 1,
+   "read_only": 1,
+   "in_standard_filter": 0
   },
   {
    "fieldname": "branch",
@@ -104,7 +107,10 @@
    "label": "Branch",
    "options": "Branch",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "hidden": 1,
+   "read_only": 1,
+   "in_standard_filter": 0
   },
   {
    "fieldname": "column_break_omnexa_1",
