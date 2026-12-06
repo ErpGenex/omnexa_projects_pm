@@ -1,0 +1,41 @@
+# Copyright (c) 2026, Omnexa and contributors
+# License: MIT
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import flt, now_datetime
+
+
+class ProjectBudget(Document):
+	def validate(self):
+		if self.project and self.company:
+			project_company = frappe.db.get_value("Project", self.project, "company")
+			if project_company and project_company != self.company:
+				frappe.throw(
+					_("Project {0} belongs to company {1}, not {2}.").format(
+						self.project, project_company, self.company
+					),
+					title=_("Validation"),
+				)
+		self.total_planned = sum(flt(line.planned_amount) for line in self.lines or [])
+
+	def on_update(self):
+		if self.status == "Draft" and self._was_approved:
+			self.db_set("status", "Draft", update_modified=False)
+
+	def _was_approved(self):
+		if self.is_new():
+			return False
+		return frappe.db.get_value("Project Budget", self.name, "status") == "Approved"
+
+	@frappe.whitelist()
+	def approve_budget(self):
+		if self.status == "Approved":
+			frappe.throw(_("Budget is already approved."))
+		self.db_set({
+			"status": "Approved",
+			"approved_by": frappe.session.user,
+			"approved_on": now_datetime(),
+		})
+		frappe.msgprint(_("Budget approved."))
