@@ -138,13 +138,28 @@ after_migrate = "omnexa_projects_pm.omnexa_projects_pm.install.after_migrate"
 # ---------------
 # Hook on document methods and events
 
-# doc_events = {
-# 	"*": {
-# 		"on_update": "method",
-# 		"on_cancel": "method",
-# 		"on_trash": "method"
-# 	}
-# }
+doc_events = {
+	"Sales Invoice": {
+		"on_submit": "omnexa_projects_pm.pm_sync.on_project_financial_doc",
+		"on_cancel": "omnexa_projects_pm.pm_sync.on_project_financial_doc",
+	},
+	"Purchase Invoice": {
+		"on_submit": "omnexa_projects_pm.pm_sync.on_project_financial_doc",
+		"on_cancel": "omnexa_projects_pm.pm_sync.on_project_financial_doc",
+	},
+	"Payment Entry": {
+		"on_submit": "omnexa_projects_pm.pm_sync.on_project_financial_doc",
+		"on_cancel": "omnexa_projects_pm.pm_sync.on_project_financial_doc",
+	},
+	"Journal Entry": {
+		"on_submit": "omnexa_projects_pm.pm_sync.on_project_financial_doc",
+		"on_cancel": "omnexa_projects_pm.pm_sync.on_project_financial_doc",
+	},
+	"Stock Entry": {
+		"on_submit": "omnexa_projects_pm.pm_sync.on_project_financial_doc",
+		"on_cancel": "omnexa_projects_pm.pm_sync.on_project_financial_doc",
+	},
+}
 
 # Scheduled Tasks
 # ---------------

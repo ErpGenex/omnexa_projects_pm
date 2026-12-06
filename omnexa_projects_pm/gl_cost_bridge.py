@@ -9,6 +9,36 @@ import frappe
 from frappe.utils import flt, getdate, today
 
 
+def _core_project_for_contract(project_contract: str) -> str | None:
+	"""Project Contract -> core Project (the GL dimension target)."""
+	if not project_contract or not frappe.db.exists("Project Contract", project_contract):
+		return None
+	return frappe.db.get_value("Project Contract", project_contract, "project")
+
+
+def get_project_actual_cost(project: str, as_of_date: str | None = None) -> dict:
+	"""Actual cost for a core Project — sums GL expense dims + unposted PINVs."""
+	if not project:
+		return {"total": 0.0, "source": "none", "by_cost_code": {}}
+	as_of = getdate(as_of_date or today())
+	company = frappe.db.get_value("Project", project, "company")
+
+	total = _journal_entry_expense_total_by_project(project, company, as_of)
+	source = "journal_entry" if total else "none"
+
+	pi_total = _purchase_invoice_total_by_project(project, as_of)
+	if pi_total:
+		total += pi_total
+		source = "journal_entry+purchase_invoice" if source == "journal_entry" else "purchase_invoice"
+
+	return {
+		"total": round(total, 2),
+		"source": source,
+		"as_of": str(as_of),
+		"by_cost_code": {},
+	}
+
+
 def get_gl_actual_cost(project_contract: str, as_of_date: str | None = None) -> dict:
 	"""Project-level actual cost from accounting GL sources."""
 	if not project_contract:
@@ -21,12 +51,13 @@ def get_gl_actual_cost(project_contract: str, as_of_date: str | None = None) -> 
 	source = "none"
 	by_cost_code: dict[str, float] = {}
 
-	je_total = _journal_entry_expense_total(project_contract, company, as_of)
+	core_project = _core_project_for_contract(project_contract)
+	je_total = _journal_entry_expense_total_by_project(core_project, company, as_of) if core_project else 0.0
 	if je_total:
 		total = je_total
 		source = "journal_entry"
 
-	pi_total = _purchase_invoice_total(project_contract, as_of)
+	pi_total = _purchase_invoice_total_by_project(core_project, as_of) if core_project else 0.0
 	if pi_total:
 		total += pi_total
 		source = "journal_entry+purchase_invoice" if source == "journal_entry" else "purchase_invoice"
@@ -117,17 +148,19 @@ def sync_gl_actual_cost_to_wbs(project_contract: str, as_of_date: str | None = N
 	}
 
 
-def _journal_entry_expense_total(project_contract: str, company: str | None, as_of) -> float:
-	if not frappe.db.exists("DocType", "Journal Entry"):
+def _journal_entry_expense_total_by_project(project: str | None, company: str | None, as_of) -> float:
+	"""Expense GL for a core Project — JE header has no project field; the
+	dimension lives on `Journal Entry Account.project` (Link -> Project)."""
+	if not project or not frappe.db.exists("DocType", "Journal Entry"):
 		return 0.0
-	meta = frappe.get_meta("Journal Entry")
-	if not meta.has_field("project_contract"):
+	meta = frappe.get_meta("Journal Entry Account")
+	if not meta.has_field("project"):
 		return 0.0
 	if not company:
 		return 0.0
 	cost_accounts = frappe.get_all(
-		"Account",
-		filters={"company": company, "root_type": "Expense", "is_group": 0
+		"GL Account",
+		filters={"company": company, "account_class": "Expense", "is_group": 0
 	},
 		pluck="name",
 		limit=200,
@@ -141,32 +174,39 @@ def _journal_entry_expense_total(project_contract: str, company: str | None, as_
 			FROM `tabJournal Entry Account` jea
 			INNER JOIN `tabJournal Entry` je ON je.name = jea.parent
 			WHERE je.docstatus = 1
-				AND je.project_contract = %s
+				AND jea.project = %s
 				AND je.posting_date <= %s
 				AND jea.account IN ({})
 			""".format(", ".join(["%s"] * len(cost_accounts))),
-			[project_contract, as_of, *cost_accounts],
+			[project, as_of, *cost_accounts],
 		)[0][0]
 	)
 
 
-def _purchase_invoice_total(project_contract: str, as_of) -> float:
-	if not frappe.db.exists("DocType", "Purchase Invoice"):
+def _purchase_invoice_total_by_project(project: str | None, as_of) -> float:
+	"""PINV grand_total for a core Project — only invoices that did NOT already
+	post a Journal Entry (avoids double counting; posted ones are inside the
+	JE expense total above)."""
+	if not project or not frappe.db.exists("DocType", "Purchase Invoice"):
 		return 0.0
 	meta = frappe.get_meta("Purchase Invoice")
-	if not meta.has_field("project_contract"):
+	if not meta.has_field("project"):
 		return 0.0
 	amount_field = "grand_total" if meta.has_field("grand_total") else "total"
 	return flt(
 		frappe.db.sql(
 			f"""
-			SELECT COALESCE(SUM(`{amount_field}`), 0)
-			FROM `tabPurchase Invoice`
-			WHERE docstatus = 1
-				AND project_contract = %s
-				AND posting_date <= %s
+			SELECT COALESCE(SUM(pinv.`{amount_field}`), 0)
+			FROM `tabPurchase Invoice` pinv
+			WHERE pinv.docstatus = 1
+				AND pinv.project = %s
+				AND pinv.posting_date <= %s
+				AND NOT EXISTS (
+					SELECT 1 FROM `tabJournal Entry` je
+					WHERE je.docstatus = 1 AND je.reference = CONCAT('Purchase Invoice:', pinv.name)
+				)
 			""",
-			(project_contract, as_of),
+			(project, as_of),
 		)[0][0]
 	)
 
