@@ -9,13 +9,13 @@
  "hide_custom": 0,
  "icon": "project-1",
  "idx": 0,
- "is_hidden": 0,
+ "is_hidden": 1,
  "label": "Projects",
  "links": [
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udcca Dashboards & Analytics",
+   "label": "📊 Dashboards & Analytics",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -44,7 +44,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83c\udfdb\ufe0f Portfolio & Program",
+   "label": "🏛️ Portfolio & Program",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -93,7 +93,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udcd0 Scope & Schedule",
+   "label": "📐 Scope & Schedule",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -132,7 +132,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\u26a1 Execution & Resources",
+   "label": "⚡ Execution & Resources",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -171,7 +171,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udcc8 Performance & KPIs",
+   "label": "📈 Performance & KPIs",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -190,7 +190,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udd17 Construction & BOQ Bridge",
+   "label": "🔗 Construction & BOQ Bridge",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -229,7 +229,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udcb0 Finance & ERP",
+   "label": "💰 Finance & ERP",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -288,7 +288,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udcc8 Reports \u00b7 Schedule & Resources",
+   "label": "📈 Reports · Schedule & Resources",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -319,7 +319,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udcc8 Reports \u00b7 Issues & Milestones",
+   "label": "📈 Reports · Issues & Milestones",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -350,7 +350,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udcc8 Reports \u00b7 Risk, EVM & Quality",
+   "label": "📈 Reports · Risk, EVM & Quality",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -392,7 +392,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83c\udfe2 Portfolio",
+   "label": "🏢 Portfolio",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -411,7 +411,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udccb Operations",
+   "label": "📋 Operations",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -430,7 +430,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udcc8 Module reports \u00b7 1",
+   "label": "📈 Module reports · 1",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -505,7 +505,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udcc8 Module reports \u00b7 2",
+   "label": "📈 Module reports · 2",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -536,7 +536,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udcb3 ERP masters",
+   "label": "💳 ERP masters",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -605,7 +605,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udcc8 ERP reports \u00b7 1",
+   "label": "📈 ERP reports · 1",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -680,7 +680,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "\ud83d\udcc8 ERP reports \u00b7 2",
+   "label": "📈 ERP reports · 2",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -705,7 +705,7 @@
  "number_cards": [],
  "owner": "Administrator",
  "parent_page": "Engineering & Projects",
- "public": 1,
+ "public": 0,
  "quick_lists": [],
  "roles": [],
  "sequence_id": 5.01,
