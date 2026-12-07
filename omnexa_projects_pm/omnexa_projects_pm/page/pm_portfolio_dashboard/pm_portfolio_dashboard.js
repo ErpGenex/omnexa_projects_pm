@@ -29,6 +29,7 @@ frappe.pages["pm-portfolio-dashboard"].on_page_load = function (wrapper) {
 		df: { fieldtype: "Link", options: "Branch", label: __("Branch") },
 		render_input: true,
 	});
+	{ const _sc = window.omnexa_core && omnexa_core.view_scope ? omnexa_core.view_scope.get() : {}; const _b = _sc.branch || ""; if (_b) { branch.set_value(_b); branch.df.read_only = 1; branch.refresh(); } }
 
 	frappe.db.get_value("Company", { is_group: 0 }, "name").then((r) => {
 		if (r?.message?.name) {
