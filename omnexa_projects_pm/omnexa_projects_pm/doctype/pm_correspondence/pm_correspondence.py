@@ -3,6 +3,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from omnexa_projects_pm.pm_org_scope import apply_pm_scope
 
 
 class PMCorrespondence(Document):
@@ -12,6 +13,7 @@ class PMCorrespondence(Document):
 		self.correspondence_no = self.name
 
 	def validate(self):
+		apply_pm_scope(self)
 		# keep org scope consistent with the contract
 		if self.project and frappe.db.exists("Project Contract", self.project):
 			c = frappe.db.get_value("Project Contract", self.project,

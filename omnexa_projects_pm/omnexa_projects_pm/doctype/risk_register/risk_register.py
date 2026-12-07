@@ -4,10 +4,12 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 from omnexa_projects_pm.wbs_integration import validate_linked_pm_wbs_task
+from omnexa_projects_pm.pm_org_scope import apply_pm_scope
 
 
 class RiskRegister(Document):
 	def validate(self):
+		apply_pm_scope(self)
 		validate_linked_pm_wbs_task(self.project, self.related_wbs_task, label="Related WBS Task")
 		self.risk_score = flt(self.probability) * flt(self.impact) / 100.0
 		self._validate_risk_lifecycle_controls()

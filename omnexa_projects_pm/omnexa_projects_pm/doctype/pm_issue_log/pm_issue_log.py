@@ -3,10 +3,12 @@ from frappe import _
 from frappe.model.document import Document
 
 from omnexa_projects_pm.wbs_integration import validate_linked_pm_wbs_task
+from omnexa_projects_pm.pm_org_scope import apply_pm_scope
 
 
 class PMIssueLog(Document):
 	def validate(self):
+		apply_pm_scope(self)
 		validate_linked_pm_wbs_task(self.project, self.related_wbs_task, label="Related WBS Task")
 		self._validate_lifecycle_checkpoints()
 

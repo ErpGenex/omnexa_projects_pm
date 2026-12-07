@@ -3,10 +3,12 @@ from frappe.model.document import Document
 from frappe.utils import flt, nowdate
 
 from omnexa_projects_pm.evm import compute_evm_for_project, compute_evm_indices
+from omnexa_projects_pm.pm_org_scope import apply_pm_scope
 
 
 class PMKPISnapshot(Document):
 	def validate(self):
+		apply_pm_scope(self)
 		self._apply_evm_indices()
 
 	def _apply_evm_indices(self):

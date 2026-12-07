@@ -5,10 +5,12 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, now_datetime
+from omnexa_projects_pm.pm_org_scope import apply_pm_scope
 
 
 class ProjectBudget(Document):
 	def validate(self):
+		apply_pm_scope(self)
 		if self.project and self.company:
 			project_company = frappe.db.get_value("Project", self.project, "company")
 			if project_company and project_company != self.company:

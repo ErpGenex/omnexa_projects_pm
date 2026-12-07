@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate, nowdate
+from omnexa_projects_pm.pm_org_scope import apply_pm_scope
 
 # Allowed lifecycle transitions: Draft → Planned → Ready → In Progress →
 # Under Review → Approved → Completed, plus On Hold / Delayed / Cancelled.
@@ -25,6 +26,7 @@ _TERMINAL = {"Completed", "Cancelled"}
 
 class PMWBSTask(Document):
 	def validate(self):
+		apply_pm_scope(self)
 		before = self.get_doc_before_save()
 		old_status = before.status if before else None
 		self._validate_transition(old_status)

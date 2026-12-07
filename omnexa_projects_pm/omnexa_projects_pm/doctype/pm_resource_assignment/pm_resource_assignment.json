@@ -29,6 +29,7 @@
   "notes",
   "company",
   "branch",
+  "activity",
   "attachments_section",
   "supporting_attachment"
  ],
@@ -170,6 +171,13 @@
    "hidden": 1,
    "read_only": 1,
    "in_standard_filter": 0
+  },
+  {
+   "fieldname": "activity",
+   "fieldtype": "Link",
+   "label": "Activity",
+   "options": "Activity",
+   "read_only": 1
   },
   {
    "fieldname": "column_break_omnexa_1",

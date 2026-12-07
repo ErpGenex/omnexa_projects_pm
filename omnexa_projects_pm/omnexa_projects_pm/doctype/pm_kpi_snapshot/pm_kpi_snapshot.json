@@ -32,6 +32,7 @@
   "company",
   "column_break_omnexa_2",
   "branch",
+  "activity",
   "snapshot_reference",
   "attachments_section",
   "supporting_attachment"
@@ -199,6 +200,13 @@
    "hidden": 1,
    "read_only": 1,
    "in_standard_filter": 0
+  },
+  {
+   "fieldname": "activity",
+   "fieldtype": "Link",
+   "label": "Activity",
+   "options": "Activity",
+   "read_only": 1
   },
   {
    "fieldname": "snapshot_reference",
