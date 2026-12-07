@@ -165,11 +165,13 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		acts.forEach(([key, lbl, cls]) => {
 			$actions.append(`<button class="btn btn-default btn-sm ${cls}" data-act="${key}">${lbl}</button>`);
 		});
+		$actions.append(`<button class="btn btn-default btn-sm" data-act="apply_template">${__("Apply Template")}</button>`);
 		$actions.append(`<button class="btn btn-default btn-sm" data-act="open_project">${__("Open Project")}</button>`);
 		$actions.append(`<button class="btn btn-default btn-sm" data-act="open_contract">${__("Open Contract")}</button>`);
 		$actions.on("click", "button", function () {
 			const a = $(this).data("act");
 			if (actionMap[a]) actionMap[a]();
+			else if (a === "apply_template") applyTemplate();
 			else if (a === "open_project" && h.project) openDoc("Project", h.project);
 			else if (a === "open_contract" && h.contract) openDoc("Project Contract", h.contract);
 		});
@@ -195,6 +197,51 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 
 		$mount.empty().append($header, $kpis, $actions, $tabs, $panel);
 		renderPanel($panel);
+	}
+
+	function applyTemplate() {
+		const contract = (state.data.header || {}).contract;
+		if (!contract) {
+			frappe.msgprint({ title: __("No contract"), message: __("Select a project that has a Project Contract."), indicator: "orange" });
+			return;
+		}
+		const activity = (state.data.header || {}).activity;
+		frappe.call({
+			method: "omnexa_projects_pm.template_api.list_project_templates",
+			args: { activity: activity || "" },
+			callback(r) {
+				const items = (r.message && r.message.items) || [];
+				if (!items.length) {
+					frappe.msgprint({ title: __("No templates"), message: __("No active project templates found."), indicator: "orange" });
+					return;
+				}
+				const fields = [{
+					fieldtype: "Select", fieldname: "template", label: __("Template"), reqd: 1,
+					options: items.map((t) => `${t.name}|${t.template_name}`).join("\n"),
+					description: items.map((t) => `${t.name}: ${t.template_name}`).join("\n"),
+				}];
+				frappe.prompt(
+					fields,
+					(data) => {
+						const tpl = (data.template || "").split("|")[0];
+						frappe.call({
+							method: "omnexa_projects_pm.template_api.apply_project_template",
+							args: { project_contract: contract, template: tpl },
+							freeze: true,
+							freeze_message: __("Applying template…"),
+							callback(res) {
+								if (res.exc) return;
+								const m = res.message || {};
+								frappe.show_alert({ message: __(`Created ${m.count} stages`), indicator: "green" });
+								load(state.project, true);
+							},
+						});
+					},
+					__("Apply Project Template"),
+					__("Apply")
+				);
+			},
+		});
 	}
 
 	// ---------- panels ----------

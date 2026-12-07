@@ -1,0 +1,117 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "stage_code",
+  "stage_name",
+  "stage_name_ar",
+  "sequence_no",
+  "stage_type",
+  "duration_days",
+  "weight_percent",
+  "depends_on_codes",
+  "start_requirements",
+  "closing_conditions",
+  "required_approval",
+  "description",
+  "attachments_section",
+  "supporting_attachment"
+ ],
+ "fields": [
+  {
+   "fieldname": "stage_code",
+   "fieldtype": "Data",
+   "label": "Stage Code",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "stage_name",
+   "fieldtype": "Data",
+   "label": "Stage Name (EN)",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "stage_name_ar",
+   "fieldtype": "Data",
+   "label": "Stage Name (AR)"
+  },
+  {
+   "fieldname": "sequence_no",
+   "fieldtype": "Int",
+   "label": "Sequence",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "stage_type",
+   "fieldtype": "Select",
+   "label": "Stage Type",
+   "options": "PHASE\nMILESTONE\nTASK",
+   "default": "PHASE"
+  },
+  {
+   "fieldname": "duration_days",
+   "fieldtype": "Int",
+   "label": "Planned Duration (days)",
+   "default": "30"
+  },
+  {
+   "fieldname": "weight_percent",
+   "fieldtype": "Percent",
+   "label": "Weight %"
+  },
+  {
+   "fieldname": "depends_on_codes",
+   "fieldtype": "Data",
+   "label": "Depends On (codes)",
+   "description": "Comma-separated stage codes that must finish first"
+  },
+  {
+   "fieldname": "start_requirements",
+   "fieldtype": "Small Text",
+   "label": "Start Requirements"
+  },
+  {
+   "fieldname": "closing_conditions",
+   "fieldtype": "Small Text",
+   "label": "Closing Conditions"
+  },
+  {
+   "fieldname": "required_approval",
+   "fieldtype": "Check",
+   "label": "Requires Approval to Close"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "attachments_section",
+   "fieldtype": "Section Break",
+   "label": "Attachments"
+  },
+  {
+   "fieldname": "supporting_attachment",
+   "fieldtype": "Attach",
+   "label": "Supporting Attachment"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-10 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Omnexa Projects PM",
+ "name": "PM Template Stage",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "istable": 1
+}

@@ -27,10 +27,12 @@
   "planned_cost",
   "actual_cost",
   "progress_percent",
+  "weight_percent",
   "tab_break_3",
   "dependencies_section",
   "dependencies",
   "status",
+  "delay_reason",
   "reporting_tag",
   "column_break_omnexa_2",
   "company",
@@ -165,6 +167,12 @@
    "default": "0"
   },
   {
+   "fieldname": "weight_percent",
+   "fieldtype": "Percent",
+   "label": "Weight %",
+   "description": "Relative weight for weighted progress calculation"
+  },
+  {
    "fieldname": "dependencies_section",
    "fieldtype": "Section Break",
    "label": "Dependencies and Status"
@@ -179,9 +187,15 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Planned\nIn Progress\nBlocked\nCompleted",
+   "options": "Draft\nPlanned\nReady\nIn Progress\nUnder Review\nApproved\nCompleted\nOn Hold\nDelayed\nCancelled",
    "default": "Planned",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "delay_reason",
+   "fieldtype": "Small Text",
+   "label": "Delay / Hold Reason",
+   "depends_on": "eval:doc.status=='On Hold'||doc.status=='Delayed'"
   },
   {
    "fieldname": "reporting_tag",
