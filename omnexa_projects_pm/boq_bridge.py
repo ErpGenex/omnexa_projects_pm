@@ -129,7 +129,6 @@ def generate_wbs_from_boq(project_contract: str, force: int = 0) -> dict:
 			prev_task = doc.name
 			frappe.db.set_value("BOQ Item", it.name, "pm_wbs_task", doc.name, update_modified=False)
 
-	frappe.db.commit()
 	return {
 		"contract": project_contract,
 		"created": len(created),
@@ -212,7 +211,6 @@ def sync_single_boq_item(item_name: str) -> str | None:
 		task_doc.append("dependencies", {"depends_on_task": siblings[0].name, "dependency_type": "FS", "lag_days": 0})
 		task_doc.save()
 	_recompute_weights(contract_name)
-	frappe.db.commit()
 	return doc.name
 
 
