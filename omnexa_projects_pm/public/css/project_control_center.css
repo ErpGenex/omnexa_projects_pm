@@ -1,8 +1,13 @@
 /* Project Control Center — unified ERPGenex identity (navy/blue, RTL-safe) */
 .pcc-wrap { font-size: 13px; }
 
-.pcc-selector { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
-.pcc-selector select { min-width: 380px; max-width: 60%; }
+.pcc-selector {
+	display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;
+	background: var(--fg-color, #fff); border: 1px solid var(--border-color, #e2e6ea);
+	border-radius: 10px; padding: 10px 14px;
+}
+.pcc-selector label { font-weight: 700; color: #12294d; margin: 0; }
+.pcc-selector select { min-width: 340px; max-width: 62%; }
 .pcc-refresh { margin-inline-start: auto; }
 
 .pcc-header {
@@ -32,19 +37,59 @@
 .pcc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .pcc-actions .btn { font-size: 12px; }
 
+/* ---- pill tab bar (icons + sticky) ---- */
+.pcc-tabbar {
+	position: sticky; top: 0; z-index: 20;
+	background: var(--page-bg, #f5f6f7);
+	padding: 8px 0 10px; margin: 4px -4px 12px;
+	border-bottom: 1px solid var(--border-color, #e2e6ea);
+}
+.pcc-tab-scroll { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding: 2px 2px 6px; }
+.pcc-tab-scroll::-webkit-scrollbar { height: 5px; }
+.pcc-tab-scroll::-webkit-scrollbar-thumb { background: #c9d2da; border-radius: 3px; }
+.pcc-tab {
+	display: inline-flex; align-items: center; gap: 6px;
+	padding: 7px 14px; border: 1px solid var(--border-color, #d9e0e7);
+	border-radius: 999px; background: #fff; color: #4a5a6a;
+	font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+	transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+}
+.pcc-tab svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.pcc-tab:hover { border-color: #1d4e89; color: #1d4e89; }
+.pcc-tab.active {
+	background: linear-gradient(135deg, #12294d, #1d4e89); border-color: #12294d;
+	color: #fff; box-shadow: 0 2px 6px rgba(18,41,77,.25);
+}
+.pcc-tab.active svg { color: #fff; }
+
+/* legacy nav-tabs fallback (unused) */
 .pcc-tabs { border-bottom: 2px solid var(--border-color, #d1d8dd); margin-bottom: 12px; overflow-x: auto; }
 .pcc-tabs .nav-tabs { border: none; flex-wrap: nowrap; }
 .pcc-tabs .nav-tabs > li > a { white-space: nowrap; font-weight: 600; color: #4a5a6a; }
 .pcc-tabs .nav-tabs > li.active > a { color: #1d4e89; border-bottom: 3px solid #1d4e89; background: transparent; }
 
-.pcc-panel { background: var(--fg-color, #fff); border: 1px solid var(--border-color, #e2e6ea); border-radius: 8px; padding: 14px; }
-.pcc-panel h5 { color: #12294d; font-weight: 800; margin-bottom: 10px; }
+.pcc-panel {
+	background: var(--fg-color, #fff); border: 1px solid var(--border-color, #e2e6ea);
+	border-radius: 12px; padding: 16px 18px; overflow-x: auto;
+}
+.pcc-panel > :first-child { margin-top: 0; }
+.pcc-panel h5 {
+	color: #12294d; font-weight: 800; margin: 18px 0 10px;
+	display: flex; align-items: center; gap: 8px;
+}
+.pcc-panel h5::after { content: ""; flex: 1; height: 1px; background: var(--border-color, #eef1f4); }
+.pcc-panel > h5:first-child, .pcc-panel .pcc-two-col > div > h5:first-child { margin-top: 0; }
+.pcc-panel .pcc-table-wrap, .pcc-panel table.pcc-table { margin-bottom: 4px; }
+.pcc-view-switch { display: flex; gap: 4px; margin-bottom: 10px; }
+.pcc-view-switch .btn { border-radius: 6px; }
 
 .pcc-stage-flow { display: flex; flex-wrap: wrap; gap: 8px; }
 .pcc-stage {
 	border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px; min-width: 150px;
-	background: #f8fafc; position: relative;
+	background: #f8fafc; position: relative; cursor: pointer;
+	transition: box-shadow .15s, transform .15s;
 }
+.pcc-stage:hover { box-shadow: 0 2px 8px rgba(18,41,77,.12); transform: translateY(-1px); }
 .pcc-stage.done { border-color: #2e7d32; background: #eef7ee; }
 .pcc-stage.active { border-color: #1d4e89; background: #eaf1fa; box-shadow: 0 0 0 2px rgba(29,78,137,.15); }
 .pcc-stage.overdue { border-color: #c62828; background: #fdeeee; }
@@ -61,8 +106,13 @@
 .pcc-table tr.clickable:hover td { background: #f0f6fc; }
 
 .pcc-fin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-.pcc-fin-card { border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; }
-.pcc-fin-card .lbl { font-size: 11px; color: #6c7680; }
+.pcc-fin-card {
+	border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px;
+	background: linear-gradient(180deg, #fff, #fafbfd);
+	transition: box-shadow .15s;
+}
+.pcc-fin-card:hover { box-shadow: 0 2px 8px rgba(18,41,77,.08); }
+.pcc-fin-card .lbl { font-size: 11px; color: #6c7680; font-weight: 600; }
 .pcc-fin-card .val { font-size: 18px; font-weight: 800; color: #12294d; }
 
 .pcc-alert { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 6px; margin-bottom: 6px; font-size: 12.5px; }

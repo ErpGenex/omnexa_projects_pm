@@ -176,24 +176,36 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			else if (a === "open_contract" && h.contract) openDoc("Project Contract", h.contract);
 		});
 
-		// tabs
+		if (!["dashboard","stages","schedule","tasks","boq","finance","registers","resources","documents","reports"].includes(state.tab)) state.tab = "dashboard";
+
+		// tabs — pill bar with icons, sticky under the page header
 		const tabs = [
-			["dashboard", __("Dashboard")], ["stages", __("Stages")], ["schedule", __("Schedule")], ["tasks", __("Tasks")],
-			["boq", __("BOQ")], ["finance", __("Finance & Budget")], ["registers", __("Registers")],
-			["resources", __("Resources")], ["documents", __("Documents")], ["reports", __("Reports")],
+			["dashboard", __("Dashboard"), "es-line-dashboard"],
+			["stages", __("Stages"), "es-line-layers"],
+			["schedule", __("Schedule"), "es-line-calendar"],
+			["tasks", __("Tasks"), "es-line-checkbox"],
+			["boq", __("BOQ"), "es-line-filetype"],
+			["finance", __("Finance & Budget"), "es-line-payments"],
+			["registers", __("Registers"), "es-line-notes"],
+			["resources", __("Resources"), "es-line-people"],
+			["documents", __("Documents"), "es-line-attachment"],
+			["reports", __("Reports"), "es-line-reports"],
 		];
-		const $tabs = $('<div class="pcc-tabs"><ul class="nav nav-tabs"></ul></div>');
-		tabs.forEach(([key, lbl], i) => {
-			$tabs.find("ul").append(`<li class="${i === 0 ? "active" : ""}" data-tab="${key}"><a href="#">${lbl}</a></li>`);
+		const $tabs = $('<div class="pcc-tabbar"><div class="pcc-tab-scroll"></div></div>');
+		const $tabScroll = $tabs.find(".pcc-tab-scroll");
+		tabs.forEach(([key, lbl, icon], i) => {
+			$tabScroll.append(`<button type="button" class="pcc-tab ${state.tab === key || (i === 0 && !state.tab) ? "active" : ""}" data-tab="${key}">
+				${frappe.utils.icon(icon, "sm")}<span>${lbl}</span></button>`);
 		});
-		$tabs.on("click", "li", function () {
-			state.tab = $(this).data("tab");
-			$tabs.find("li").removeClass("active");
+		$tabs.on("click", ".pcc-tab", function () {
+			state.tab = String($(this).data("tab"));
+			$tabScroll.find(".pcc-tab").removeClass("active");
 			$(this).addClass("active");
-			renderPanel($panel);
+			renderPanel(state.$panel);
 		});
 
 		const $panel = $('<div class="pcc-panel"></div>');
+		state.$panel = $panel;
 
 		$mount.empty().append($header, $kpis, $actions, $tabs, $panel);
 		renderPanel($panel);
@@ -608,9 +620,9 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 	page.main.on("click", ".pcc-view-switch [data-view]", function () {
 		state.taskView = String($(this).data("view"));
 		if (state.taskView === "table") {
-			renderPanel();
+			renderPanel(state.$panel);
 		} else {
-			renderPanel();
+			renderPanel(state.$panel);
 		}
 	});
 
@@ -622,7 +634,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		else if (act === "next") { c = new Date(c.y, c.m + 1, 1); }
 		else { c = now; }
 		state.cal = { y: c.getFullYear(), m: c.getMonth() };
-		renderPanel();
+		renderPanel(state.$panel);
 	});
 
 	page.main.on("change", ".pcc-task-move", function (e) {
@@ -635,7 +647,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			callback: () => {
 				frappe.show_alert({ message: __("Status updated"), indicator: "green" });
 				state.allTasks = null;
-				renderPanel();
+				renderPanel(state.$panel);
 			},
 		});
 	});
