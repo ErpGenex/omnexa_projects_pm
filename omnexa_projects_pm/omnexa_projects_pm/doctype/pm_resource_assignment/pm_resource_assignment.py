@@ -17,17 +17,22 @@ class PMResourceAssignment(Document):
 		if self.from_date and self.to_date and self.to_date < self.from_date:
 			frappe.throw(_("To Date cannot be before From Date."))
 		if self.resource_type == "Human":
-			if not self.user and not (self.resource_label or "").strip():
+			if not (self.user or self.employee or (self.resource_label or "").strip()):
 				frappe.throw(
-					_("For Human resources, set User or Resource Name."),
+					_("For Human resources, set User, Employee, or Resource Name."),
 					title=_("Resource"),
 				)
-		else:
-			if not (self.resource_label or "").strip():
+		elif self.resource_type == "Equipment":
+			if not (self.equipment_asset or (self.resource_label or "").strip()):
 				frappe.throw(
-					_("Set Resource Name for equipment, material, or other types."),
+					_("For Equipment, set Equipment / Asset or Resource Name."),
 					title=_("Resource"),
 				)
+		elif not (self.resource_label or "").strip():
+			frappe.throw(
+				_("Set Resource Name for material or other types."),
+				title=_("Resource"),
+			)
 		if flt(self.planned_hours) < 0 or flt(self.actual_hours) < 0:
 			frappe.throw(_("Hours cannot be negative."))
 		if flt(self.planned_units) < 0 or flt(self.actual_units) < 0:

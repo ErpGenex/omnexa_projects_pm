@@ -12,6 +12,8 @@
   "resource_type",
   "user",
   "resource_label",
+  "equipment_asset",
+  "employee",
   "tab_break_1",
   "planning_section",
   "unit_of_measure",
@@ -85,6 +87,20 @@
    "fieldtype": "Data",
    "label": "Resource Name",
    "description": "Equipment ID, material description, or external person name."
+  },
+  {
+   "fieldname": "equipment_asset",
+   "fieldtype": "Link",
+   "label": "Equipment / Asset",
+   "options": "Fixed Asset",
+   "depends_on": "eval:doc.resource_type=='Equipment'"
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "depends_on": "eval:doc.resource_type=='Human'"
   },
   {
    "fieldname": "planning_section",
@@ -259,7 +275,62 @@
    "create": 1,
    "delete": 0,
    "report": 1,
-   "export": 1
+   "export": 1,
+   "submit": 0,
+   "cancel": 0,
+   "amend": 0,
+   "print": 1,
+   "email": 1,
+   "import": 0,
+   "share": 1
+  },
+  {
+   "role": "Projects Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "submit": 0,
+   "cancel": 0,
+   "amend": 0,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "import": 0,
+   "share": 1
+  },
+  {
+   "role": "PM User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "submit": 0,
+   "cancel": 0,
+   "amend": 0,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "import": 0,
+   "share": 1
+  },
+  {
+   "role": "Projects User",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "submit": 0,
+   "cancel": 0,
+   "amend": 0,
+   "print": 1,
+   "email": 0,
+   "report": 1,
+   "export": 1,
+   "import": 0,
+   "share": 0
   }
  ],
  "sort_field": "modified",

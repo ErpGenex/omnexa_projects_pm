@@ -15,16 +15,65 @@
   "kpi_snapshot_frequency"
  ],
  "fields": [
-  {"fieldname": "default_completion_method", "fieldtype": "Select", "label": "Default Progress Method", "options": "MANUAL\nBY TASKS\nBY BOQ ITEMS\nBY WEIGHTED MILESTONES", "default": "BY TASKS"},
-  {"fieldname": "default_alert_days", "fieldtype": "Int", "label": "Default Alert Days Before Due", "default": "7"},
-  {"fieldname": "budget_variance_threshold_percent", "fieldtype": "Percent", "label": "Budget Variance Alert %", "default": "10"},
-  {"fieldname": "require_approval_for_completed_stage", "fieldtype": "Check", "label": "Require Approval Before Stage Completion"},
-  {"fieldname": "auto_lock_completed_project", "fieldtype": "Check", "label": "Auto Lock Project at 100%"},
-  {"fieldname": "cpm_auto_recompute", "fieldtype": "Check", "label": "Auto-recompute CPM on Schedule Change", "default": "1"},
-  {"fieldname": "default_stage_weight_policy", "fieldtype": "Select", "label": "Stage Weight Policy", "options": "MANUAL\nEQUAL\nBY DURATION", "default": "MANUAL"},
-  {"fieldname": "section_advanced", "fieldtype": "Section Break", "label": "Advanced"},
-  {"fieldname": "allow_template_overwrite", "fieldtype": "Check", "label": "Allow Applying Template to Non-empty Project"},
-  {"fieldname": "kpi_snapshot_frequency", "fieldtype": "Select", "label": "KPI Snapshot Frequency", "options": "DAILY\nWEEKLY\nMONTHLY", "default": "WEEKLY"}
+  {
+   "fieldname": "default_completion_method",
+   "fieldtype": "Select",
+   "label": "Default Progress Method",
+   "options": "MANUAL\nBY TASKS\nBY BOQ ITEMS\nBY WEIGHTED MILESTONES",
+   "default": "BY TASKS"
+  },
+  {
+   "fieldname": "default_alert_days",
+   "fieldtype": "Int",
+   "label": "Default Alert Days Before Due",
+   "default": "7"
+  },
+  {
+   "fieldname": "budget_variance_threshold_percent",
+   "fieldtype": "Percent",
+   "label": "Budget Variance Alert %",
+   "default": "10"
+  },
+  {
+   "fieldname": "require_approval_for_completed_stage",
+   "fieldtype": "Check",
+   "label": "Require Approval Before Stage Completion"
+  },
+  {
+   "fieldname": "auto_lock_completed_project",
+   "fieldtype": "Check",
+   "label": "Auto Lock Project at 100%"
+  },
+  {
+   "fieldname": "cpm_auto_recompute",
+   "fieldtype": "Check",
+   "label": "Auto-recompute CPM on Schedule Change",
+   "default": "1"
+  },
+  {
+   "fieldname": "default_stage_weight_policy",
+   "fieldtype": "Select",
+   "label": "Stage Weight Policy",
+   "options": "MANUAL\nEQUAL\nBY DURATION",
+   "default": "MANUAL"
+  },
+  {
+   "fieldname": "section_advanced",
+   "fieldtype": "Section Break",
+   "label": "Advanced"
+  },
+  {
+   "fieldname": "allow_template_overwrite",
+   "fieldtype": "Check",
+   "label": "Allow Applying Template to Non-empty Project"
+  },
+  {
+   "fieldname": "kpi_snapshot_frequency",
+   "fieldtype": "Select",
+   "label": "KPI Snapshot Frequency",
+   "options": "DAILY\nWEEKLY\nMONTHLY",
+   "default": "WEEKLY"
+  }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
@@ -35,8 +84,27 @@
  "name": "PM Settings",
  "owner": "Administrator",
  "permissions": [
-  {"role": "System Manager", "read": 1, "write": 1},
-  {"role": "Project Manager", "read": 1}
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Project Manager",
+   "read": 1
+  },
+  {
+   "role": "PM User",
+   "read": 1
+  },
+  {
+   "role": "Projects User",
+   "read": 1
+  },
+  {
+   "role": "Projects Manager",
+   "read": 1
+  }
  ],
  "sort_field": "modified",
  "sort_order": "DESC",
