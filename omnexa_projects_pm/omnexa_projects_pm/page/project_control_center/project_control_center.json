@@ -1,0 +1,12 @@
+{
+	"doctype": "Page",
+	"module": "Omnexa Projects PM",
+	"name": "project-control-center",
+	"page_name": "project-control-center",
+	"standard": "Yes",
+	"title": "Project Control Center",
+	"roles": [
+		{"role": "System Manager"},
+		{"role": "Company Admin"}
+	]
+}

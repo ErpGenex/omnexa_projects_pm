@@ -1,0 +1,375 @@
+/* Project Control Center — per-project command view (no sidebar). */
+frappe.pages["project-control-center"].on_page_load = function (wrapper) {
+	const page = frappe.ui.make_app_page({
+		parent: wrapper,
+		title: __("Project Control Center"),
+		single_column: true,
+	});
+	page.main.addClass("pcc-wrap");
+
+	const state = { data: null, project: null, tab: "dashboard" };
+
+	function routeProject() {
+		const r = frappe.get_route() || [];
+		// /app/project-control-center/<name> or ?project=<name>
+		if (r[1]) return decodeURIComponent(r[1]);
+		const q = frappe.utils.get_url_arg("project");
+		return q || null;
+	}
+
+	function esc(s) {
+		return String(s == null ? "" : s)
+			.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+	}
+	function fmtDate(d) { return d ? frappe.datetime.str_to_user(d) : "—"; }
+	function fmtMoney(v) {
+		if (v == null || v === "") return "—";
+		return flt(v).toLocaleString(undefined, { maximumFractionDigits: 2 });
+	}
+	function flt(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+
+	function openForm(dt, defaults) {
+		frappe.route_options = defaults || {};
+		frappe.set_route("Form", dt);
+	}
+	function openDoc(dt, name) {
+		if (name) frappe.set_route("Form", dt, name);
+	}
+
+	// ---------- selector ----------
+	function renderSelector() {
+		page.main.find(".pcc-selector").remove();
+		const $sel = $(`
+			<div class="pcc-selector">
+				<label class="small text-muted">${__("Project / Contract")}</label>
+				<select class="form-control input-sm pcc-project-select"><option value="">${__("Loading…")}</option></select>
+				<button class="btn btn-default btn-sm pcc-refresh">${__("Refresh")}</button>
+			</div>`);
+		page.main.prepend($sel);
+		frappe.call({
+			method: "omnexa_projects_pm.control_center_api.get_project_picker",
+			callback(r) {
+				const items = (r.message && r.message.items) || [];
+				const $s = $sel.find("select").empty();
+				$s.append(`<option value="">${__("— Select —")}</option>`);
+				items.forEach((it) => {
+					$s.append(`<option value="${esc(it.name)}" data-kind="${it.kind}">${esc(it.label)}</option>`);
+				});
+				const pre = routeProject();
+				if (pre && items.some((i) => i.name === pre)) {
+					$s.val(pre);
+					load(pre);
+				} else if (items.length) {
+					$s.val(items[0].name);
+					load(items[0].name);
+				}
+			},
+			error() {
+				$sel.find("select").html(`<option value="">${__("No projects")}</option>`);
+			},
+		});
+		$sel.on("change", ".pcc-project-select", function () {
+			const v = $(this).val();
+			if (v) load(v);
+		});
+		$sel.on("click", ".pcc-refresh", function () {
+			const v = $sel.find("select").val();
+			if (v) load(v, true);
+		});
+	}
+
+	// ---------- load ----------
+	function load(project, silent) {
+		state.project = project;
+		if (!silent) page.main.find(".pcc-body").remove();
+		const $mount = $(`<div class="pcc-body"><div class="pcc-empty">${__("Loading control center…")}</div></div>`);
+		page.main.append($mount);
+		frappe.call({
+			method: "omnexa_projects_pm.control_center_api.get_control_center",
+			args: { project },
+			callback(r) {
+				if (r.exc) {
+					$mount.html(`<div class="pcc-empty text-danger">${esc(r._server_messages || __("Failed to load"))}</div>`);
+					return;
+				}
+				state.data = r.message;
+				renderAll($mount);
+			},
+		});
+	}
+
+	// ---------- render ----------
+	function renderAll($mount) {
+		const d = state.data, h = d.header || {}, k = d.kpis || {};
+		const contractValue = flt((h.contract_info && h.contract_info.revised_contract_value)
+			|| (h.contract_info && h.contract_info.contract_value) || h.contract_value);
+		const budgetVal = flt(h.approved_budget || h.budget || (d.finance || {}).approved_budget);
+		const actual = flt((d.finance || {}).gl_actuals);
+		const remaining = budgetVal ? budgetVal - actual : null;
+		const progress = flt(h.progress || k.progress);
+
+		const $header = $(`
+			<div class="pcc-header">
+				<div>
+					<div class="pcc-title">${esc(h.project_name || h.contract_title || state.project)}</div>
+					<div class="pcc-sub">${esc(h.project_code || "")} ${h.contract ? "· " + esc(h.contract) : ""}</div>
+				</div>
+				<div class="pcc-meta">
+					<span><b>${esc(h.company_label || "")}</b></span>
+					<span>${esc(h.branch_label || "")}</span>
+					<span>${esc(h.activity_label || "")}</span>
+					<span>${esc(h.project_manager_label || "")}</span>
+					<span>${fmtDate(h.start_date)} → ${fmtDate(h.end_date)}${h.days_remaining != null ? ` (${h.days_remaining}d)` : ""}</span>
+				</div>
+				<span class="pcc-badge">${esc(h.status || h.contract_info && h.contract_info.status || "")}</span>
+				${h.priority ? `<span class="pcc-badge">${esc(h.priority)}</span>` : ""}
+			</div>`);
+
+		const kpiDefs = [
+			[__("Progress"), progress + "%", progress >= 100 ? "ok" : progress > 0 ? "" : "warn", `${k.tasks_done || 0}/${k.tasks_total || 0} tasks`],
+			[__("Contract Value"), fmtMoney(contractValue), "", h.contract ? __("contract") : ""],
+			[__("Approved Budget"), fmtMoney(budgetVal), "", ""],
+			[__("Actual Cost (GL)"), fmtMoney(actual), actual > budgetVal && budgetVal ? "bad" : "", h.cost_center || ""],
+			[__("Budget Remaining"), remaining == null ? "—" : fmtMoney(remaining), remaining != null && remaining < 0 ? "bad" : "ok", ""],
+			[__("Days Remaining"), h.days_remaining != null ? h.days_remaining : "—", h.days_remaining != null && h.days_remaining < 0 ? "bad" : "", fmtDate(h.end_date)],
+			[__("Overdue Tasks"), k.tasks_overdue || 0, k.tasks_overdue ? "bad" : "ok", `${k.tasks_open || 0} open`],
+			[__("Open Issues"), k.issues_open || 0, k.issues_open ? "warn" : "ok", ""],
+			[__("Open Risks"), k.risks_open || 0, k.risks_open ? "warn" : "ok", ""],
+			[__("Pending Changes"), k.changes_pending || 0, k.changes_pending ? "warn" : "ok", ""],
+			[__("BOQ Items"), k.boq_items || 0, "", ""],
+			[__("Documents"), k.docs || 0, "", ""],
+		];
+		const $kpis = $('<div class="pcc-kpis"></div>');
+		kpiDefs.forEach(([lbl, val, cls, sub]) => {
+			$kpis.append(`<div class="pcc-kpi"><div class="lbl">${esc(lbl)}</div><div class="val ${cls || ""}">${esc(val)}</div><div class="sub">${esc(sub)}</div></div>`);
+		});
+
+		// quick actions
+		const L = (d.links || {});
+		const acts = [
+			["new_task", __("New Task"), "primary"], ["new_stage", __("New Stage"), ""],
+			["new_boq", __("New BOQ Item"), ""], ["new_change", __("Change Request"), ""],
+			["new_issue", __("Issue"), ""], ["new_risk", __("Risk"), ""],
+			["new_resource", __("Resource"), ""],
+		];
+		const actionMap = {
+			new_task: () => openForm("PM WBS Task", { project: h.contract, company: h.company, branch: h.branch }),
+			new_stage: () => openForm("PM WBS Task", { project: h.contract, company: h.company, branch: h.branch }),
+			new_boq: () => openForm("BOQ Item", { project_contract: h.contract, company: h.company, branch: h.branch }),
+			new_change: () => openForm("PM Change Request", { project: h.contract, company: h.company, branch: h.branch }),
+			new_issue: () => openForm("PM Issue Log", { project: h.contract, company: h.company, branch: h.branch }),
+			new_risk: () => openForm("Risk Register", { project: h.contract, company: h.company, branch: h.branch }),
+			new_resource: () => openForm("PM Resource Assignment", { project: h.contract, company: h.company, branch: h.branch }),
+		};
+		const $actions = $('<div class="pcc-actions"></div>');
+		acts.forEach(([key, lbl, cls]) => {
+			$actions.append(`<button class="btn btn-default btn-sm ${cls}" data-act="${key}">${lbl}</button>`);
+		});
+		$actions.append(`<button class="btn btn-default btn-sm" data-act="open_project">${__("Open Project")}</button>`);
+		$actions.append(`<button class="btn btn-default btn-sm" data-act="open_contract">${__("Open Contract")}</button>`);
+		$actions.on("click", "button", function () {
+			const a = $(this).data("act");
+			if (actionMap[a]) actionMap[a]();
+			else if (a === "open_project" && h.project) openDoc("Project", h.project);
+			else if (a === "open_contract" && h.contract) openDoc("Project Contract", h.contract);
+		});
+
+		// tabs
+		const tabs = [
+			["dashboard", __("Dashboard")], ["stages", __("Stages")], ["tasks", __("Tasks")],
+			["boq", __("BOQ")], ["finance", __("Finance & Budget")], ["registers", __("Registers")],
+			["resources", __("Resources")], ["documents", __("Documents")], ["reports", __("Reports")],
+		];
+		const $tabs = $('<div class="pcc-tabs"><ul class="nav nav-tabs"></ul></div>');
+		tabs.forEach(([key, lbl], i) => {
+			$tabs.find("ul").append(`<li class="${i === 0 ? "active" : ""}" data-tab="${key}"><a href="#">${lbl}</a></li>`);
+		});
+		$tabs.on("click", "li", function () {
+			state.tab = $(this).data("tab");
+			$tabs.find("li").removeClass("active");
+			$(this).addClass("active");
+			renderPanel($panel);
+		});
+
+		const $panel = $('<div class="pcc-panel"></div>');
+
+		$mount.empty().append($header, $kpis, $actions, $tabs, $panel);
+		renderPanel($panel);
+	}
+
+	// ---------- panels ----------
+	function renderPanel($panel) {
+		const d = state.data, h = d.header || {}, k = d.kpis || {};
+		const t = state.tab;
+		let html = "";
+
+		if (t === "dashboard") {
+			html += `<h5>${__("Project Stages")}</h5><div class="pcc-stage-flow">`;
+			(d.stages || []).forEach((s) => {
+				const cls = s.status === "Completed" ? "done" : s.overdue ? "overdue" : (s.progress > 0 ? "active" : "");
+				html += `<div class="pcc-stage ${cls}" data-link="PM WBS Task|${esc(s.name)}">
+					<div class="t">${esc(s.title)}</div>
+					<div class="s">${esc(s.status)} · ${flt(s.progress)}% · ${fmtDate(s.planned_start)}→${fmtDate(s.planned_end)}</div>
+					<div class="bar"><i style="width:${Math.min(100, flt(s.progress))}%"></i></div>
+				</div>`;
+			});
+			html += `</div>`;
+			if (!(d.stages || []).length) html += `<div class="pcc-empty">${__("No stages yet — create WBS tasks with no parent to define stages.")}</div>`;
+
+			html += `<div class="pcc-two-col" style="margin-top:14px">`;
+			html += `<div><h5>${__("Latest Tasks")}</h5>${taskTable(d.tasks || [], 8)}</div>`;
+			html += `<div><h5>${__("Alerts")}</h5>${alertsHtml(d.alerts || [])}</div></div>`;
+
+			html += `<h5 style="margin-top:14px">${__("Project Details")}</h5>
+				<table class="pcc-table"><tbody>
+				<tr><td>${__("Code")}</td><td>${esc(h.project_code || "—")}</td><td>${__("Type")}</td><td>${esc(h.project_type || "—")}</td></tr>
+				<tr><td>${__("Customer")}</td><td>${esc(h.customer_label || "—")}</td><td>${__("PO / Contract Ref")}</td><td>${esc(h.customer_po_number || h.customer_contract || "—")}</td></tr>
+				<tr><td>${__("Cost Center")}</td><td>${esc(h.cost_center || "—")}</td><td>${__("Currency")}</td><td>${esc(h.currency || "—")}</td></tr>
+				<tr><td>${__("Workflow")}</td><td>${esc(h.workflow_state || "—")}</td><td>${__("Contract")}</td><td>${esc(h.contract || "—")}</td></tr>
+				</tbody></table>`;
+		} else if (t === "stages") {
+			html = stageTable(d.stages || []);
+		} else if (t === "tasks") {
+			html = taskTable(d.tasks || [], 100);
+		} else if (t === "boq") {
+			const b = d.boq || {}, s = b.summary || {};
+			html = `<div class="pcc-fin-grid" style="margin-bottom:10px">
+				<div class="pcc-fin-card"><div class="lbl">${__("Items")}</div><div class="val">${s.count || 0}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Contract Value")}</div><div class="val">${fmtMoney(s.value)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Executed Qty")}</div><div class="val">${fmtMoney(s.executed)}</div></div></div>`;
+			const items = b.items || [];
+			if (items.length) {
+				const cols = Object.keys(items[0]).filter((c) => !c.startsWith("_"));
+				html += `<table class="pcc-table"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>`;
+				items.slice(0, 150).forEach((r) => {
+					html += `<tr class="clickable" data-link="BOQ Item|${esc(r.name)}">` + cols.map((c) => `<td>${esc(r[c] == null ? "" : r[c])}</td>`).join("") + `</tr>`;
+				});
+				html += `</tbody></table>`;
+			} else html += `<div class="pcc-empty">${__("No BOQ items for this contract yet.")}</div>`;
+		} else if (t === "finance") {
+			const f = d.finance || {}, bud = d.budget || {}, bt = bud.totals || {};
+			const cv = flt((h.contract_info && (h.contract_info.revised_contract_value || h.contract_info.contract_value)) || h.contract_value);
+			html = `<div class="pcc-fin-grid">
+				<div class="pcc-fin-card"><div class="lbl">${__("Contract Value")}</div><div class="val">${fmtMoney(cv)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("GL Actuals (Cost Center)")}</div><div class="val">${fmtMoney(f.gl_actuals)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Approved Budget")}</div><div class="val">${fmtMoney(f.approved_budget)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Budget Planned (Docs)")}</div><div class="val">${fmtMoney(bt.lines_planned || bt.planned)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Retention Held")}</div><div class="val">${fmtMoney(h.contract_info && h.contract_info.retention_held_to_date)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Cost Center")}</div><div class="val" style="font-size:13px">${esc(f.cost_center || "—")}</div></div>
+				</div>`;
+			if (f.kpi_snapshot) {
+				const s = f.kpi_snapshot;
+				html += `<h5 style="margin-top:14px">${__("Latest EVM Snapshot")} (${fmtDate(s.snapshot_date)})</h5>
+					<table class="pcc-table"><tbody>
+					<tr><td>BAC</td><td>${fmtMoney(s.bac)}</td><td>PV</td><td>${fmtMoney(s.pv)}</td><td>EV</td><td>${fmtMoney(s.ev)}</td><td>AC</td><td>${fmtMoney(s.ac)}</td></tr>
+					<tr><td>SPI</td><td>${flt(s.spi).toFixed(2)}</td><td>CPI</td><td>${flt(s.cpi).toFixed(2)}</td><td>EAC</td><td>${fmtMoney(s.estimate_at_completion)}</td><td></td><td></td></tr>
+					</tbody></table>`;
+			}
+			html += `<p class="text-muted small" style="margin-top:10px">${__("Actuals are posted Journal Entries on the project cost center. Budgets are managed in Project Budget documents.")}</p>`;
+		} else if (t === "registers") {
+			const reg = d.registers || {};
+			["changes", "issues", "risks", "resources", "milestones"].forEach((key) => {
+				const label = { changes: __("Change Requests"), issues: __("Issue Log"), risks: __("Risk Register"), resources: __("Resource Assignments"), milestones: __("Milestones") }[key];
+				const dtMap = { changes: "PM Change Request", issues: "PM Issue Log", risks: "Risk Register", resources: "PM Resource Assignment", milestones: "PM Milestone" }[key];
+				const rows = reg[key] || [];
+				html += `<h5>${label} (${rows.length})</h5>`;
+				if (rows.length) {
+					const cols = pickCols(rows[0], ["name", "title", "status", "severity", "risk_score", "probability", "impact", "due_date", "planned_date", "cost_impact", "resource_label", "milestone_name", "weight_percent"]);
+					html += `<table class="pcc-table"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>`;
+					rows.slice(0, 50).forEach((r) => {
+						html += `<tr class="clickable" data-link="${dtMap}|${esc(r.name)}">` + cols.map((c) => `<td>${esc(r[c] == null ? "" : r[c])}</td>`).join("") + `</tr>`;
+					});
+					html += `</tbody></table>`;
+				} else html += `<div class="pcc-empty">${__("None")}</div>`;
+			});
+		} else if (t === "resources") {
+			const rows = d.resources || [];
+			if (rows.length) {
+				const cols = pickCols(rows[0], ["name", "resource_type", "resource_label", "planned_units", "actual_units", "planned_hours", "actual_hours", "cost_rate", "from_date", "to_date", "status"]);
+				html = `<table class="pcc-table"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>`;
+				rows.forEach((r) => {
+					html += `<tr class="clickable" data-link="PM Resource Assignment|${esc(r.name)}">` + cols.map((c) => `<td>${esc(r[c] == null ? "" : r[c])}</td>`).join("") + `</tr>`;
+				});
+				html += `</tbody></table>`;
+			} else html = `<div class="pcc-empty">${__("No resource assignments.")}</div>`;
+		} else if (t === "documents") {
+			const docs = (d.documents || {}).items || [];
+			if (docs.length) {
+				html = `<table class="pcc-table"><thead><tr><th>${__("File")}</th><th>${__("Type")}</th><th>${__("Size")}</th><th>${__("Attached To")}</th><th>${__("Uploaded")}</th><th></th></tr></thead><tbody>`;
+				docs.forEach((f) => {
+					html += `<tr><td>${esc(f.file_name)}</td><td>${esc(f.file_type || "")}</td><td>${flt(f.file_size / 1024).toFixed(0)} KB</td><td>${esc(f.attached_to)}</td><td>${fmtDate((f.creation || "").slice(0, 10))}</td>
+					<td>${f.file_url ? `<a href="${esc(f.file_url)}" target="_blank" class="btn btn-xs btn-default">${__("Open")}</a>` : ""}</td></tr>`;
+				});
+				html += `</tbody></table>`;
+			} else html = `<div class="pcc-empty">${__("No documents attached to this project or its contract.")}</div>`;
+		} else if (t === "reports") {
+			const links = [
+				["Project Cost Ledger", "project_cost_ledger"], ["PM KPI Snapshot Summary", "pm_kpi_snapshot_summary"],
+				["PM Milestone Summary", "pm_milestone_summary"], ["PM Issue Log Summary", "pm_issue_log_summary"],
+				["PM Risk Register Summary", "pm_risk_register_summary"], ["PM Change Request Register", "pm_change_request_register"],
+				["PM Resource Loading", "pm_resource_loading"], ["PM Quality QHSE Summary", "pm_quality_qhse_summary"],
+				["Portfolio Dashboard", "pm_portfolio_dashboard"], ["Schedule Gantt", "pm_schedule_gantt"],
+			];
+			html = `<div class="pcc-links">`;
+			links.forEach(([label, route]) => {
+				html += `<a class="btn btn-default btn-sm" href="/app/${esc(route)}">${esc(__(label))}</a>`;
+			});
+			html += `</div><p class="text-muted small" style="margin-top:10px">${__("Reports run against live project data; use filters for company/branch/activity where supported.")}</p>`;
+		}
+
+		$panel.html(html);
+		$panel.find("[data-link]").on("click", function () {
+			const [dt, name] = String($(this).data("link")).split("|");
+			openDoc(dt, name);
+		});
+	}
+
+	function pickCols(row, prefer) {
+		const keys = Object.keys(row).filter((c) => !c.startsWith("_"));
+		const chosen = prefer.filter((c) => keys.includes(c));
+		const rest = keys.filter((c) => !chosen.includes(c) && !["name", "owner", "creation", "modified", "modified_by", "docstatus", "idx", "parent", "parentfield", "parenttype", "doctype"].includes(c));
+		return chosen.concat(rest.slice(0, Math.max(0, 8 - chosen.length)));
+	}
+
+	function taskTable(tasks, limit) {
+		if (!tasks.length) return `<div class="pcc-empty">${__("No tasks.")}</div>`;
+		const rows = tasks.slice(0, limit);
+		let html = `<table class="pcc-table"><thead><tr><th>${__("Task")}</th><th>${__("Status")}</th><th>${__("Progress")}</th><th>${__("Planned End")}</th><th>${__("Owner")}</th></tr></thead><tbody>`;
+		rows.forEach((t) => {
+			const od = t.planned_end && frappe.datetime.str_to_user(t.planned_end) < frappe.datetime.str_to_user(frappe.datetime.get_today()) && !["Completed", "Cancelled"].includes(t.status);
+			html += `<tr class="clickable ${od ? "overdue" : ""}" data-link="PM WBS Task|${esc(t.name)}">
+				<td>${esc(t.task_name)}</td><td>${esc(t.status)}</td><td>${flt(t.progress_percent)}%</td>
+				<td>${fmtDate(t.planned_end)}</td><td>${esc(t.owner_user || "")}</td></tr>`;
+		});
+		return html + `</tbody></table>`;
+	}
+
+	function stageTable(stages) {
+		if (!stages.length) return `<div class="pcc-empty">${__("No stages.")}</div>`;
+		let html = `<table class="pcc-table"><thead><tr><th>${__("Stage")}</th><th>${__("Status")}</th><th>${__("Progress")}</th><th>${__("Start")}</th><th>${__("End")}</th><th>${__("Planned Cost")}</th><th>${__("Actual Cost")}</th></tr></thead><tbody>`;
+		stages.forEach((s) => {
+			const cls = s.status === "Completed" ? "" : s.overdue ? "overdue" : "";
+			html += `<tr class="clickable ${cls}" data-link="PM WBS Task|${esc(s.name)}">
+				<td>${esc(s.title)}</td><td>${esc(s.status)}</td><td>${flt(s.progress)}%</td>
+				<td>${fmtDate(s.planned_start)}</td><td>${fmtDate(s.planned_end)}</td>
+				<td>${fmtMoney(s.planned_cost)}</td><td>${fmtMoney(s.actual_cost)}</td></tr>`;
+		});
+		return html + `</tbody></table>`;
+	}
+
+	function alertsHtml(alerts) {
+		if (!alerts.length) return `<div class="pcc-empty">${__("No alerts.")}</div>`;
+		return alerts.map((a) => `
+			<div class="pcc-alert ${esc(a.severity)}">
+				<div style="flex:1"><b>${esc(a.title)}</b><div class="text-muted small">${esc(a.detail || "")}</div></div>
+				${a.link_doctype ? `<button class="btn btn-xs btn-default" data-goto="${esc(a.link_doctype)}|${esc(a.link_name)}">${__("Open")}</button>` : ""}
+			</div>`).join("");
+	}
+
+	page.main.on("click", "[data-goto]", function () {
+		const [dt, name] = String($(this).data("goto")).split("|");
+		openDoc(dt, name);
+	});
+
+	renderSelector();
+};

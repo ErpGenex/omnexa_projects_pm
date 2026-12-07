@@ -1,0 +1,77 @@
+/* Project Control Center — unified ERPGenex identity (navy/blue, RTL-safe) */
+.pcc-wrap { font-size: 13px; }
+
+.pcc-selector { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+.pcc-selector select { min-width: 380px; max-width: 60%; }
+.pcc-refresh { margin-inline-start: auto; }
+
+.pcc-header {
+	background: linear-gradient(135deg, #12294d 0%, #1d4e89 100%);
+	color: #fff; border-radius: 10px; padding: 16px 20px; margin-bottom: 12px;
+	display: flex; flex-wrap: wrap; gap: 18px; align-items: center;
+}
+.pcc-header .pcc-title { font-size: 20px; font-weight: 800; }
+.pcc-header .pcc-sub { font-size: 12px; opacity: .85; }
+.pcc-header .pcc-badge {
+	background: rgba(255,255,255,.15); border-radius: 6px; padding: 3px 10px;
+	font-size: 12px; font-weight: 600;
+}
+.pcc-header .pcc-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; opacity: .92; }
+.pcc-header .pcc-meta b { font-weight: 700; }
+
+.pcc-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.pcc-kpi {
+	background: var(--fg-color, #fff); border: 1px solid var(--border-color, #e2e6ea);
+	border-radius: 8px; padding: 10px 12px;
+}
+.pcc-kpi .lbl { font-size: 11px; color: var(--text-muted, #6c7680); font-weight: 600; }
+.pcc-kpi .val { font-size: 20px; font-weight: 800; color: #12294d; }
+.pcc-kpi .val.ok { color: #2e7d32; } .pcc-kpi .val.warn { color: #b26a00; } .pcc-kpi .val.bad { color: #c62828; }
+.pcc-kpi .sub { font-size: 11px; color: var(--text-muted, #8898aa); }
+
+.pcc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.pcc-actions .btn { font-size: 12px; }
+
+.pcc-tabs { border-bottom: 2px solid var(--border-color, #d1d8dd); margin-bottom: 12px; overflow-x: auto; }
+.pcc-tabs .nav-tabs { border: none; flex-wrap: nowrap; }
+.pcc-tabs .nav-tabs > li > a { white-space: nowrap; font-weight: 600; color: #4a5a6a; }
+.pcc-tabs .nav-tabs > li.active > a { color: #1d4e89; border-bottom: 3px solid #1d4e89; background: transparent; }
+
+.pcc-panel { background: var(--fg-color, #fff); border: 1px solid var(--border-color, #e2e6ea); border-radius: 8px; padding: 14px; }
+.pcc-panel h5 { color: #12294d; font-weight: 800; margin-bottom: 10px; }
+
+.pcc-stage-flow { display: flex; flex-wrap: wrap; gap: 8px; }
+.pcc-stage {
+	border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px; min-width: 150px;
+	background: #f8fafc; position: relative;
+}
+.pcc-stage.done { border-color: #2e7d32; background: #eef7ee; }
+.pcc-stage.active { border-color: #1d4e89; background: #eaf1fa; box-shadow: 0 0 0 2px rgba(29,78,137,.15); }
+.pcc-stage.overdue { border-color: #c62828; background: #fdeeee; }
+.pcc-stage .t { font-weight: 700; font-size: 12px; color: #12294d; }
+.pcc-stage .s { font-size: 11px; color: #6c7680; }
+.pcc-stage .bar { height: 5px; background: #e2e6ea; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.pcc-stage .bar i { display: block; height: 100%; background: #1d4e89; }
+
+.pcc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.pcc-table th { text-align: start; padding: 6px 8px; border-bottom: 2px solid var(--border-color); color: #4a5a6a; font-size: 11px; text-transform: uppercase; }
+.pcc-table td { padding: 6px 8px; border-bottom: 1px solid #eef1f4; }
+.pcc-table tr.overdue td { background: #fdf3f3; }
+.pcc-table tr.clickable { cursor: pointer; }
+.pcc-table tr.clickable:hover td { background: #f0f6fc; }
+
+.pcc-fin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.pcc-fin-card { border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; }
+.pcc-fin-card .lbl { font-size: 11px; color: #6c7680; }
+.pcc-fin-card .val { font-size: 18px; font-weight: 800; color: #12294d; }
+
+.pcc-alert { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 6px; margin-bottom: 6px; font-size: 12.5px; }
+.pcc-alert.danger { background: #fdeeee; border-inline-start: 3px solid #c62828; }
+.pcc-alert.warning { background: #fff7e6; border-inline-start: 3px solid #b26a00; }
+.pcc-alert.info { background: #eaf1fa; border-inline-start: 3px solid #1d4e89; }
+
+.pcc-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.pcc-links a { text-decoration: none; }
+.pcc-empty { color: #8898aa; padding: 20px; text-align: center; }
+.pcc-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 900px) { .pcc-two-col { grid-template-columns: 1fr; } }

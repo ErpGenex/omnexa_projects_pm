@@ -25,7 +25,9 @@ required_apps = ["omnexa_core"]
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/omnexa_projects_pm/css/omnexa_projects_pm.css"
+app_include_css = [
+	"/assets/omnexa_projects_pm/css/project_control_center.css?v=20261210",
+]
 # app_include_js = "/assets/omnexa_projects_pm/js/omnexa_projects_pm.js"
 
 # include js, css files in header of web template

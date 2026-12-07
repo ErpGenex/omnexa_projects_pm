@@ -1,21 +1,38 @@
 {
- "charts": [],
- "content": "[{\"id\":\"erpgenex-onboarding\",\"type\":\"onboarding\",\"data\":{\"onboarding_name\":\"ERPGENEX \\u2014 projects\",\"col\":12}},{\"id\":\"projects-title\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Projects</b></span>\",\"col\":12}},{\"id\":\"projects-sec-0\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcca Dashboards & Analytics</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-0\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Portfolio Dashboard\",\"col\":4}},{\"id\":\"projects-lnk-1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Schedule (Gantt)\",\"col\":4}},{\"id\":\"projects-sp-1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83c\\udfdb\\ufe0f Portfolio & Program</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Program\",\"col\":4}},{\"id\":\"projects-lnk-3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Project Contract\",\"col\":4}},{\"id\":\"projects-lnk-4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Stakeholder Register\",\"col\":4}},{\"id\":\"projects-lnk-5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Change Request\",\"col\":4}},{\"id\":\"projects-sp-2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-2\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcd0 Scope & Schedule</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM WBS Task\",\"col\":4}},{\"id\":\"projects-lnk-7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Milestone\",\"col\":4}},{\"id\":\"projects-lnk-8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Baseline Snapshot\",\"col\":4}},{\"id\":\"projects-sp-3\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-3\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\u26a1 Execution & Resources</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-9\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Issue Log\",\"col\":4}},{\"id\":\"projects-lnk-10\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Resource Assignment\",\"col\":4}},{\"id\":\"projects-lnk-11\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Risk Register\",\"col\":4}},{\"id\":\"projects-sp-4\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-4\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 Performance & KPIs</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-12\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"KPI Snapshot\",\"col\":4}},{\"id\":\"projects-sp-5\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-5\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udd17 Construction & BOQ Bridge</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-13\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Schedule Baseline\",\"col\":4}},{\"id\":\"projects-lnk-14\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"BOQ Item\",\"col\":4}},{\"id\":\"projects-lnk-15\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Engineering Stage\",\"col\":4}},{\"id\":\"projects-sp-6\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-6\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcb0 Finance & ERP</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-16\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Journal Entry\",\"col\":4}},{\"id\":\"projects-lnk-17\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Payment Entry\",\"col\":4}},{\"id\":\"projects-lnk-18\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Cost Center\",\"col\":4}},{\"id\":\"projects-lnk-19\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Company\",\"col\":4}},{\"id\":\"projects-lnk-20\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Customer\",\"col\":4}},{\"id\":\"projects-sp-7\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-7\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 Reports \\u00b7 Schedule & Resources</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-21\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"CPM Groundwork\",\"col\":4}},{\"id\":\"projects-lnk-22\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Resource Loading\",\"col\":4}},{\"id\":\"projects-sp-8\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-8\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 Reports \\u00b7 Issues & Milestones</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-23\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Issue Summary\",\"col\":4}},{\"id\":\"projects-lnk-24\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Milestone Summary\",\"col\":4}},{\"id\":\"projects-sp-9\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-9\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 Reports \\u00b7 Risk, EVM & Quality</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-25\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Risk Summary\",\"col\":4}},{\"id\":\"projects-lnk-26\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"EVM / KPI Summary\",\"col\":4}},{\"id\":\"projects-lnk-27\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Quality QHSE Summary\",\"col\":4}},{\"id\":\"projects-sp-10\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-10\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83c\\udfe2 Portfolio</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-28\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Program Project child\",\"col\":4}},{\"id\":\"projects-sp-11\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-11\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udccb Operations</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-29\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Task Dependency\",\"col\":4}},{\"id\":\"projects-sp-12\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-12\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 Module reports \\u00b7 1</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-30\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Baseline Snapshot Register\",\"col\":4}},{\"id\":\"projects-lnk-31\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Change Request Register\",\"col\":4}},{\"id\":\"projects-lnk-32\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Issue Log Register\",\"col\":4}},{\"id\":\"projects-lnk-33\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM KPI Snapshot Register\",\"col\":4}},{\"id\":\"projects-lnk-34\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Milestone Register\",\"col\":4}},{\"id\":\"projects-lnk-35\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Program Register\",\"col\":4}},{\"id\":\"projects-sp-13\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-13\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 Module reports \\u00b7 2</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-36\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Resource Assignment Register\",\"col\":4}},{\"id\":\"projects-lnk-37\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Stakeholder Register Register\",\"col\":4}},{\"id\":\"projects-sp-14\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-14\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcb3 ERP masters</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-38\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Supplier\",\"col\":4}},{\"id\":\"projects-lnk-39\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Item\",\"col\":4}},{\"id\":\"projects-lnk-40\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Sales Invoice\",\"col\":4}},{\"id\":\"projects-lnk-41\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Purchase Invoice\",\"col\":4}},{\"id\":\"projects-lnk-42\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"GL Account\",\"col\":4}},{\"id\":\"projects-lnk-43\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Branch\",\"col\":4}},{\"id\":\"projects-sp-15\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-15\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 ERP reports \\u00b7 1</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-44\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"General Ledger\",\"col\":4}},{\"id\":\"projects-lnk-45\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Trial Balance\",\"col\":4}},{\"id\":\"projects-lnk-46\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Sales Register\",\"col\":4}},{\"id\":\"projects-lnk-47\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Purchase Register\",\"col\":4}},{\"id\":\"projects-lnk-48\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Profit and Loss\",\"col\":4}},{\"id\":\"projects-lnk-49\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Balance Sheet\",\"col\":4}},{\"id\":\"projects-sp-16\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-16\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 ERP reports \\u00b7 2</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-50\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Governance Overview\",\"col\":4}}]",
+ "charts": [
+  {
+   "chart_name": "projects \u00b7 PM WBS Task Trend",
+   "label": "projects \u00b7 PM WBS Task Trend"
+  },
+  {
+   "chart_name": "projects \u00b7 PM Issue Log Trend",
+   "label": "projects \u00b7 PM Issue Log Trend"
+  },
+  {
+   "chart_name": "projects \u00b7 PM Milestone Trend",
+   "label": "projects \u00b7 PM Milestone Trend"
+  },
+  {
+   "chart_name": "projects \u00b7 PM WBS Task Vol",
+   "label": "projects \u00b7 PM WBS Task Vol"
+  }
+ ],
+ "content": "[{\"id\":\"erpgenex-onboarding\",\"type\":\"onboarding\",\"data\":{\"onboarding_name\":\"ERPGENEX \\u2014 projects\",\"col\":12}},{\"id\":\"projects-title\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Projects</b></span>\",\"col\":12}},{\"id\":\"projects-sec-0\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcca Dashboards & Analytics</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-0\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Portfolio Dashboard\",\"col\":4}},{\"id\":\"projects-lnk-1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Schedule (Gantt)\",\"col\":4}},{\"id\":\"projects-lnk-2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Project Control Center\",\"col\":4}},{\"id\":\"projects-sp-1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83c\\udfdb\\ufe0f Portfolio & Program</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Program\",\"col\":4}},{\"id\":\"projects-lnk-4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Project Contract\",\"col\":4}},{\"id\":\"projects-lnk-5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Stakeholder Register\",\"col\":4}},{\"id\":\"projects-lnk-6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Change Request\",\"col\":4}},{\"id\":\"projects-sp-2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-2\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcd0 Scope & Schedule</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM WBS Task\",\"col\":4}},{\"id\":\"projects-lnk-8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Milestone\",\"col\":4}},{\"id\":\"projects-lnk-9\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Baseline Snapshot\",\"col\":4}},{\"id\":\"projects-sp-3\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-3\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\u26a1 Execution & Resources</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-10\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Issue Log\",\"col\":4}},{\"id\":\"projects-lnk-11\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Resource Assignment\",\"col\":4}},{\"id\":\"projects-lnk-12\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Risk Register\",\"col\":4}},{\"id\":\"projects-sp-4\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-4\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 Performance & KPIs</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-13\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"KPI Snapshot\",\"col\":4}},{\"id\":\"projects-sp-5\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-5\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udd17 Construction & BOQ Bridge</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-14\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Schedule Baseline\",\"col\":4}},{\"id\":\"projects-lnk-15\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"BOQ Item\",\"col\":4}},{\"id\":\"projects-lnk-16\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Engineering Stage\",\"col\":4}},{\"id\":\"projects-sp-6\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-6\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcb0 Finance & ERP</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-17\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Journal Entry\",\"col\":4}},{\"id\":\"projects-lnk-18\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Payment Entry\",\"col\":4}},{\"id\":\"projects-lnk-19\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Cost Center\",\"col\":4}},{\"id\":\"projects-lnk-20\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Company\",\"col\":4}},{\"id\":\"projects-lnk-21\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Customer\",\"col\":4}},{\"id\":\"projects-sp-7\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-7\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 Reports \\u00b7 Schedule & Resources</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-22\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"CPM Groundwork\",\"col\":4}},{\"id\":\"projects-lnk-23\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Resource Loading\",\"col\":4}},{\"id\":\"projects-sp-8\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-8\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 Reports \\u00b7 Issues & Milestones</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-24\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Issue Summary\",\"col\":4}},{\"id\":\"projects-lnk-25\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Milestone Summary\",\"col\":4}},{\"id\":\"projects-sp-9\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-9\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 Reports \\u00b7 Risk, EVM & Quality</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-26\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Risk Summary\",\"col\":4}},{\"id\":\"projects-lnk-27\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"EVM / KPI Summary\",\"col\":4}},{\"id\":\"projects-lnk-28\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Quality QHSE Summary\",\"col\":4}},{\"id\":\"projects-sp-10\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-10\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83c\\udfe2 Portfolio</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-29\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Program Project child\",\"col\":4}},{\"id\":\"projects-sp-11\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-11\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udccb Operations</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-30\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Task Dependency\",\"col\":4}},{\"id\":\"projects-sp-12\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-12\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udccb Module operations</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-31\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Project Budget\",\"col\":4}},{\"id\":\"projects-sp-13\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-13\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 Module reports \\u00b7 1</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-32\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Baseline Snapshot Register\",\"col\":4}},{\"id\":\"projects-lnk-33\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Change Request Register\",\"col\":4}},{\"id\":\"projects-lnk-34\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Issue Log Register\",\"col\":4}},{\"id\":\"projects-lnk-35\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM KPI Snapshot Register\",\"col\":4}},{\"id\":\"projects-lnk-36\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Milestone Register\",\"col\":4}},{\"id\":\"projects-lnk-37\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Program Register\",\"col\":4}},{\"id\":\"projects-sp-14\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-14\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 Module reports \\u00b7 2</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-38\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Resource Assignment Register\",\"col\":4}},{\"id\":\"projects-lnk-39\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PM Stakeholder Register Register\",\"col\":4}},{\"id\":\"projects-lnk-40\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Project Cost Ledger\",\"col\":4}},{\"id\":\"projects-sp-15\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-15\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcb3 ERP masters</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-41\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Supplier\",\"col\":4}},{\"id\":\"projects-lnk-42\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Item\",\"col\":4}},{\"id\":\"projects-lnk-43\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Sales Invoice\",\"col\":4}},{\"id\":\"projects-lnk-44\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Purchase Invoice\",\"col\":4}},{\"id\":\"projects-lnk-45\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"GL Account\",\"col\":4}},{\"id\":\"projects-lnk-46\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Branch\",\"col\":4}},{\"id\":\"projects-sp-16\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-16\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 ERP reports \\u00b7 1</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-47\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"General Ledger\",\"col\":4}},{\"id\":\"projects-lnk-48\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Trial Balance\",\"col\":4}},{\"id\":\"projects-lnk-49\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Sales Register\",\"col\":4}},{\"id\":\"projects-lnk-50\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Purchase Register\",\"col\":4}},{\"id\":\"projects-lnk-51\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Profit and Loss\",\"col\":4}},{\"id\":\"projects-lnk-52\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Balance Sheet\",\"col\":4}},{\"id\":\"projects-sp-17\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-sec-17\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 ERP reports \\u00b7 2</b></span>\",\"col\":12}},{\"id\":\"projects-lnk-53\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Governance Overview\",\"col\":4}},{\"id\":\"projects-kpi-sp\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-kpi-h\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcca KPIs</b></span>\",\"col\":12}},{\"id\":\"projects-nc-0\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Project contracts\",\"col\":4}},{\"id\":\"projects-nc-1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"WBS tasks\",\"col\":4}},{\"id\":\"projects-nc-2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Milestones\",\"col\":4}},{\"id\":\"projects-nc-3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Open issues\",\"col\":4}},{\"id\":\"projects-nc-4\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Baseline snapshots\",\"col\":4}},{\"id\":\"projects-nc-5\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Risk registers\",\"col\":4}},{\"id\":\"projects-nc-6\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"PM Change Request\",\"col\":4}},{\"id\":\"projects-nc-7\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"PM KPI Snapshot\",\"col\":4}},{\"id\":\"projects-nc-8\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"PM Program\",\"col\":4}},{\"id\":\"projects-nc-9\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"PM Resource Assignment\",\"col\":4}},{\"id\":\"projects-nc-10\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"PM Stakeholder Register\",\"col\":4}},{\"id\":\"projects-nc-11\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Project Budget\",\"col\":4}},{\"id\":\"projects-ch-sp\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"projects-ch-h\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>\\ud83d\\udcc8 Charts</b></span>\",\"col\":12}},{\"id\":\"projects-ch-0\",\"type\":\"chart\",\"data\":{\"chart_name\":\"projects \\u00b7 PM WBS Task Trend\",\"col\":4}},{\"id\":\"projects-ch-1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"projects \\u00b7 PM Issue Log Trend\",\"col\":4}},{\"id\":\"projects-ch-2\",\"type\":\"chart\",\"data\":{\"chart_name\":\"projects \\u00b7 PM Milestone Trend\",\"col\":4}},{\"id\":\"projects-ch-3\",\"type\":\"chart\",\"data\":{\"chart_name\":\"projects \\u00b7 PM WBS Task Vol\",\"col\":4}}]",
  "creation": "2026-09-21 22:38:59.821331",
  "custom_blocks": [],
  "docstatus": 0,
  "doctype": "Workspace",
  "for_user": "",
  "hide_custom": 0,
- "icon": "project-1",
+ "icon": "kanban",
  "idx": 0,
- "is_hidden": 1,
+ "is_hidden": 0,
  "label": "Projects",
  "links": [
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "📊 Dashboards & Analytics",
+   "label": "\ud83d\udcca Dashboards & Analytics",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -44,7 +61,17 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "🏛️ Portfolio & Program",
+   "label": "Project Control Center",
+   "link_count": 0,
+   "link_to": "project-control-center",
+   "link_type": "Page",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "\ud83c\udfdb\ufe0f Portfolio & Program",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -93,7 +120,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "📐 Scope & Schedule",
+   "label": "\ud83d\udcd0 Scope & Schedule",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -132,7 +159,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "⚡ Execution & Resources",
+   "label": "\u26a1 Execution & Resources",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -171,7 +198,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "📈 Performance & KPIs",
+   "label": "\ud83d\udcc8 Performance & KPIs",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -190,7 +217,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "🔗 Construction & BOQ Bridge",
+   "label": "\ud83d\udd17 Construction & BOQ Bridge",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -229,7 +256,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "💰 Finance & ERP",
+   "label": "\ud83d\udcb0 Finance & ERP",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -288,7 +315,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "📈 Reports · Schedule & Resources",
+   "label": "\ud83d\udcc8 Reports \u00b7 Schedule & Resources",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -319,7 +346,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "📈 Reports · Issues & Milestones",
+   "label": "\ud83d\udcc8 Reports \u00b7 Issues & Milestones",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -350,7 +377,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "📈 Reports · Risk, EVM & Quality",
+   "label": "\ud83d\udcc8 Reports \u00b7 Risk, EVM & Quality",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -392,7 +419,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "🏢 Portfolio",
+   "label": "\ud83c\udfe2 Portfolio",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -411,7 +438,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "📋 Operations",
+   "label": "\ud83d\udccb Operations",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -430,7 +457,26 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "📈 Module reports · 1",
+   "label": "\ud83d\udccb Module operations",
+   "link_count": 0,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Project Budget",
+   "link_count": 0,
+   "link_to": "Project Budget",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "\ud83d\udcc8 Module reports \u00b7 1",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -505,7 +551,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "📈 Module reports · 2",
+   "label": "\ud83d\udcc8 Module reports \u00b7 2",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -535,8 +581,19 @@
   },
   {
    "hidden": 0,
+   "is_query_report": 1,
+   "label": "Project Cost Ledger",
+   "link_count": 0,
+   "link_to": "Project Cost Ledger",
+   "link_type": "Report",
+   "onboard": 0,
+   "report_ref_doctype": "Project",
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
    "is_query_report": 0,
-   "label": "💳 ERP masters",
+   "label": "\ud83d\udcb3 ERP masters",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -605,7 +662,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "📈 ERP reports · 1",
+   "label": "\ud83d\udcc8 ERP reports \u00b7 1",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -680,7 +737,7 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "📈 ERP reports · 2",
+   "label": "\ud83d\udcc8 ERP reports \u00b7 2",
    "link_count": 0,
    "link_type": "DocType",
    "onboard": 0,
@@ -698,17 +755,66 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-05 20:40:19.745677",
+ "modified": "2026-12-07 15:00:57.820388",
  "modified_by": "Administrator",
  "module": "Omnexa Projects PM",
  "name": "Projects",
- "number_cards": [],
+ "number_cards": [
+  {
+   "label": "Project contracts",
+   "number_card_name": "Project contracts"
+  },
+  {
+   "label": "WBS tasks",
+   "number_card_name": "WBS tasks"
+  },
+  {
+   "label": "Milestones",
+   "number_card_name": "Milestones"
+  },
+  {
+   "label": "Open issues",
+   "number_card_name": "Open issues"
+  },
+  {
+   "label": "Baseline snapshots",
+   "number_card_name": "Baseline snapshots"
+  },
+  {
+   "label": "Risk registers",
+   "number_card_name": "Risk registers"
+  },
+  {
+   "label": "PM Change Request",
+   "number_card_name": "PM Change Request"
+  },
+  {
+   "label": "PM KPI Snapshot",
+   "number_card_name": "PM KPI Snapshot"
+  },
+  {
+   "label": "PM Program",
+   "number_card_name": "PM Program"
+  },
+  {
+   "label": "PM Resource Assignment",
+   "number_card_name": "PM Resource Assignment"
+  },
+  {
+   "label": "PM Stakeholder Register",
+   "number_card_name": "PM Stakeholder Register"
+  },
+  {
+   "label": "Project Budget",
+   "number_card_name": "Project Budget"
+  }
+ ],
  "owner": "Administrator",
- "parent_page": "Engineering & Projects",
- "public": 0,
+ "parent_page": "",
+ "public": 1,
  "quick_lists": [],
  "roles": [],
- "sequence_id": 5.01,
+ "sequence_id": 41.0,
  "shortcuts": [
   {
    "color": "Blue",
@@ -726,195 +832,209 @@
   },
   {
    "color": "Orange",
+   "doc_view": "",
+   "label": "Project Control Center",
+   "link_to": "project-control-center",
+   "type": "Page"
+  },
+  {
+   "color": "Red",
    "doc_view": "List",
    "label": "PM Program",
    "link_to": "PM Program",
    "type": "DocType"
   },
   {
-   "color": "Red",
+   "color": "Cyan",
    "doc_view": "List",
    "label": "Project Contract",
    "link_to": "Project Contract",
    "type": "DocType"
   },
   {
-   "color": "Cyan",
+   "color": "Purple",
    "doc_view": "List",
    "label": "Stakeholder Register",
    "link_to": "PM Stakeholder Register",
    "type": "DocType"
   },
   {
-   "color": "Purple",
+   "color": "Teal",
    "doc_view": "List",
    "label": "Change Request",
    "link_to": "PM Change Request",
    "type": "DocType"
   },
   {
-   "color": "Teal",
+   "color": "Pink",
    "doc_view": "List",
    "label": "PM WBS Task",
    "link_to": "PM WBS Task",
    "type": "DocType"
   },
   {
-   "color": "Pink",
+   "color": "Yellow",
    "doc_view": "List",
    "label": "PM Milestone",
    "link_to": "PM Milestone",
    "type": "DocType"
   },
   {
-   "color": "Yellow",
+   "color": "Blue",
    "doc_view": "List",
    "label": "Baseline Snapshot",
    "link_to": "PM Baseline Snapshot",
    "type": "DocType"
   },
   {
-   "color": "Blue",
+   "color": "Green",
    "doc_view": "List",
    "label": "Issue Log",
    "link_to": "PM Issue Log",
    "type": "DocType"
   },
   {
-   "color": "Green",
+   "color": "Orange",
    "doc_view": "List",
    "label": "Resource Assignment",
    "link_to": "PM Resource Assignment",
    "type": "DocType"
   },
   {
-   "color": "Orange",
+   "color": "Red",
    "doc_view": "List",
    "label": "Risk Register",
    "link_to": "Risk Register",
    "type": "DocType"
   },
   {
-   "color": "Red",
+   "color": "Cyan",
    "doc_view": "List",
    "label": "KPI Snapshot",
    "link_to": "PM KPI Snapshot",
    "type": "DocType"
   },
   {
-   "color": "Cyan",
+   "color": "Purple",
    "doc_view": "List",
    "label": "Schedule Baseline",
    "link_to": "Construction Schedule Baseline",
    "type": "DocType"
   },
   {
-   "color": "Purple",
+   "color": "Teal",
    "doc_view": "List",
    "label": "BOQ Item",
    "link_to": "BOQ Item",
    "type": "DocType"
   },
   {
-   "color": "Teal",
+   "color": "Pink",
    "doc_view": "List",
    "label": "Engineering Stage",
    "link_to": "Engineering Stage",
    "type": "DocType"
   },
   {
-   "color": "Pink",
+   "color": "Yellow",
    "doc_view": "List",
    "label": "Journal Entry",
    "link_to": "Journal Entry",
    "type": "DocType"
   },
   {
-   "color": "Yellow",
+   "color": "Blue",
    "doc_view": "List",
    "label": "Payment Entry",
    "link_to": "Payment Entry",
    "type": "DocType"
   },
   {
-   "color": "Blue",
+   "color": "Green",
    "doc_view": "List",
    "label": "Cost Center",
    "link_to": "Cost Center",
    "type": "DocType"
   },
   {
-   "color": "Green",
+   "color": "Orange",
    "doc_view": "List",
    "label": "Company",
    "link_to": "Company",
    "type": "DocType"
   },
   {
-   "color": "Orange",
+   "color": "Red",
    "doc_view": "List",
    "label": "Customer",
    "link_to": "Customer",
    "type": "DocType"
   },
   {
-   "color": "Red",
+   "color": "Cyan",
    "doc_view": "List",
    "label": "PM Program Project child",
    "link_to": "PM Program Project",
    "type": "DocType"
   },
   {
-   "color": "Cyan",
+   "color": "Purple",
    "doc_view": "List",
    "label": "PM Task Dependency",
    "link_to": "PM Task Dependency",
    "type": "DocType"
   },
   {
-   "color": "Purple",
+   "color": "Teal",
+   "doc_view": "List",
+   "label": "Project Budget",
+   "link_to": "Project Budget",
+   "type": "DocType"
+  },
+  {
+   "color": "Pink",
    "doc_view": "List",
    "label": "Supplier",
    "link_to": "Supplier",
    "type": "DocType"
   },
   {
-   "color": "Teal",
+   "color": "Yellow",
    "doc_view": "List",
    "label": "Item",
    "link_to": "Item",
    "type": "DocType"
   },
   {
-   "color": "Pink",
+   "color": "Blue",
    "doc_view": "List",
    "label": "Sales Invoice",
    "link_to": "Sales Invoice",
    "type": "DocType"
   },
   {
-   "color": "Yellow",
+   "color": "Green",
    "doc_view": "List",
    "label": "Purchase Invoice",
    "link_to": "Purchase Invoice",
    "type": "DocType"
   },
   {
-   "color": "Blue",
+   "color": "Orange",
    "doc_view": "List",
    "label": "GL Account",
    "link_to": "GL Account",
    "type": "DocType"
   },
   {
-   "color": "Green",
+   "color": "Red",
    "doc_view": "List",
    "label": "Branch",
    "link_to": "Branch",
    "type": "DocType"
   },
   {
-   "color": "Orange",
+   "color": "Cyan",
    "doc_view": "",
    "label": "CPM Groundwork",
    "link_to": "PM CPM Groundwork",
@@ -922,7 +1042,7 @@
    "type": "Report"
   },
   {
-   "color": "Red",
+   "color": "Purple",
    "doc_view": "",
    "label": "Resource Loading",
    "link_to": "PM Resource Loading",
@@ -930,7 +1050,7 @@
    "type": "Report"
   },
   {
-   "color": "Cyan",
+   "color": "Teal",
    "doc_view": "",
    "label": "Issue Summary",
    "link_to": "PM Issue Log Summary",
@@ -938,7 +1058,7 @@
    "type": "Report"
   },
   {
-   "color": "Purple",
+   "color": "Pink",
    "doc_view": "",
    "label": "Milestone Summary",
    "link_to": "PM Milestone Summary",
@@ -946,7 +1066,7 @@
    "type": "Report"
   },
   {
-   "color": "Teal",
+   "color": "Yellow",
    "doc_view": "",
    "label": "Risk Summary",
    "link_to": "PM Risk Register Summary",
@@ -954,7 +1074,7 @@
    "type": "Report"
   },
   {
-   "color": "Pink",
+   "color": "Blue",
    "doc_view": "",
    "label": "EVM / KPI Summary",
    "link_to": "PM KPI Snapshot Summary",
@@ -962,7 +1082,7 @@
    "type": "Report"
   },
   {
-   "color": "Yellow",
+   "color": "Green",
    "doc_view": "",
    "label": "Quality QHSE Summary",
    "link_to": "PM Quality QHSE Summary",
@@ -970,7 +1090,7 @@
    "type": "Report"
   },
   {
-   "color": "Blue",
+   "color": "Orange",
    "doc_view": "",
    "label": "PM Baseline Snapshot Register",
    "link_to": "PM Baseline Snapshot Register",
@@ -978,7 +1098,7 @@
    "type": "Report"
   },
   {
-   "color": "Green",
+   "color": "Red",
    "doc_view": "",
    "label": "PM Change Request Register",
    "link_to": "PM Change Request Register",
@@ -986,7 +1106,7 @@
    "type": "Report"
   },
   {
-   "color": "Orange",
+   "color": "Cyan",
    "doc_view": "",
    "label": "PM Issue Log Register",
    "link_to": "PM Issue Log Register",
@@ -994,7 +1114,7 @@
    "type": "Report"
   },
   {
-   "color": "Red",
+   "color": "Purple",
    "doc_view": "",
    "label": "PM KPI Snapshot Register",
    "link_to": "PM KPI Snapshot Register",
@@ -1002,7 +1122,7 @@
    "type": "Report"
   },
   {
-   "color": "Cyan",
+   "color": "Teal",
    "doc_view": "",
    "label": "PM Milestone Register",
    "link_to": "PM Milestone Register",
@@ -1010,7 +1130,7 @@
    "type": "Report"
   },
   {
-   "color": "Purple",
+   "color": "Pink",
    "doc_view": "",
    "label": "PM Program Register",
    "link_to": "PM Program Register",
@@ -1018,7 +1138,7 @@
    "type": "Report"
   },
   {
-   "color": "Teal",
+   "color": "Yellow",
    "doc_view": "",
    "label": "PM Resource Assignment Register",
    "link_to": "PM Resource Assignment Register",
@@ -1026,7 +1146,7 @@
    "type": "Report"
   },
   {
-   "color": "Pink",
+   "color": "Blue",
    "doc_view": "",
    "label": "PM Stakeholder Register Register",
    "link_to": "PM Stakeholder Register Register",
@@ -1034,7 +1154,15 @@
    "type": "Report"
   },
   {
-   "color": "Yellow",
+   "color": "Green",
+   "doc_view": "",
+   "label": "Project Cost Ledger",
+   "link_to": "Project Cost Ledger",
+   "report_ref_doctype": "Project",
+   "type": "Report"
+  },
+  {
+   "color": "Orange",
    "doc_view": "",
    "label": "General Ledger",
    "link_to": "General Ledger",
@@ -1042,7 +1170,7 @@
    "type": "Report"
   },
   {
-   "color": "Blue",
+   "color": "Red",
    "doc_view": "",
    "label": "Trial Balance",
    "link_to": "Trial Balance",
@@ -1050,7 +1178,7 @@
    "type": "Report"
   },
   {
-   "color": "Green",
+   "color": "Cyan",
    "doc_view": "",
    "label": "Sales Register",
    "link_to": "Sales Register",
@@ -1058,7 +1186,7 @@
    "type": "Report"
   },
   {
-   "color": "Orange",
+   "color": "Purple",
    "doc_view": "",
    "label": "Purchase Register",
    "link_to": "Purchase Register",
@@ -1066,7 +1194,7 @@
    "type": "Report"
   },
   {
-   "color": "Red",
+   "color": "Teal",
    "doc_view": "",
    "label": "Profit and Loss",
    "link_to": "Profit and Loss Statement",
@@ -1074,7 +1202,7 @@
    "type": "Report"
   },
   {
-   "color": "Cyan",
+   "color": "Pink",
    "doc_view": "",
    "label": "Balance Sheet",
    "link_to": "Balance Sheet",
@@ -1082,7 +1210,7 @@
    "type": "Report"
   },
   {
-   "color": "Purple",
+   "color": "Yellow",
    "doc_view": "",
    "label": "Governance Overview",
    "link_to": "Governance Overview",

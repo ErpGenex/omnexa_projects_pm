@@ -26,6 +26,7 @@ WORKSPACE_SECTIONS: list[tuple[str, list[WorkspaceLink]]] = [
 		[
 			("Page", "pm-portfolio-dashboard", "Portfolio Dashboard"),
 			("Page", "pm_schedule_gantt", "PM Schedule (Gantt)"),
+			("Page", "project-control-center", "Project Control Center"),
 		],
 	),
 	(

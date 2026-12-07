@@ -1,0 +1,383 @@
+# Copyright (c) 2026, Omnexa and contributors
+# License: MIT. See license.txt
+
+"""Project Control Center — aggregates real project data for the per-project command view."""
+
+from __future__ import annotations
+
+import frappe
+from frappe.utils import add_days, cint, flt, getdate, today
+
+
+def _has_doctype(name: str) -> bool:
+	return frappe.db.exists("DocType", name)
+
+
+def _pick_contract(project_name: str) -> str | None:
+	"""Return the primary Project Contract for a Project (or the contract itself)."""
+	if _has_doctype("Project Contract") and frappe.db.exists("Project Contract", project_name):
+		return project_name
+	if not _has_doctype("Project Contract"):
+		return None
+	return frappe.db.get_value(
+		"Project Contract",
+		{"project": project_name, "docstatus": ["<", 2]},
+		"name",
+		order_by="creation desc",
+	)
+
+
+def _project_of_contract(contract_name: str) -> str | None:
+	if _has_doctype("Project Contract"):
+		return frappe.db.get_value("Project Contract", contract_name, "project")
+	return None
+
+
+def _gl_actuals(cost_center: str | None) -> float:
+	"""Net posted GL movement (debit - credit) on the project's cost center."""
+	if not cost_center or not _has_doctype("Journal Entry Account"):
+		return 0.0
+	row = frappe.db.sql(
+		"""
+		SELECT COALESCE(SUM(ja.debit - ja.credit), 0) AS net
+		FROM `tabJournal Entry Account` ja
+		INNER JOIN `tabJournal Entry` je ON je.name = ja.parent
+		WHERE ja.cost_center = %s AND je.docstatus = 1 AND je.is_cancelled = 0
+		""",
+		(cost_center,),
+		as_dict=True,
+	)
+	return flt(row[0].net) if row else 0.0
+
+
+@frappe.whitelist()
+def get_project_picker():
+	"""Projects + contracts for the control-center selector."""
+	items = []
+	if _has_doctype("Project"):
+		for p in frappe.get_all(
+			"Project",
+			fields=["name", "project_name", "project_code", "status", "company", "branch", "activity"],
+			order_by="modified desc",
+			limit_page_length=200,
+		):
+			items.append({"kind": "project", "name": p.name, "label": f"{p.project_name or p.name} ({p.name})", **p})
+	if _has_doctype("Project Contract"):
+		for c in frappe.get_all(
+			"Project Contract",
+			fields=["name", "contract_title", "status", "project", "company", "branch"],
+			order_by="modified desc",
+			limit_page_length=200,
+		):
+			items.append({"kind": "contract", "name": c.name, "label": f"{c.contract_title or c.name} ({c.name})", **c})
+	return {"items": items}
+
+
+@frappe.whitelist()
+def get_control_center(project: str) -> dict:
+	if not project:
+		frappe.throw("project is required")
+
+	contract_name = _pick_contract(project)
+	project_name = _project_of_contract(contract_name) if contract_name else project
+	if project_name and not frappe.db.exists("Project", project_name):
+		project_name = None
+
+	payload = {"project": project_name, "contract": contract_name}
+	payload["header"] = _header(project_name, contract_name)
+	payload["kpis"] = _kpis(project_name, contract_name)
+	payload["stages"] = _stages(contract_name)
+	payload["tasks"] = _tasks(contract_name)
+	payload["boq"] = _boq(contract_name)
+	payload["budget"] = _budget(project_name)
+	payload["finance"] = _finance(project_name, contract_name)
+	payload["registers"] = _registers(contract_name)
+	payload["resources"] = _resources(contract_name)
+	payload["documents"] = _documents(project_name, contract_name)
+	payload["alerts"] = _alerts(project_name, contract_name)
+	payload["links"] = _links(project_name, contract_name)
+	return payload
+
+
+def _names(*vals):
+	out = {}
+	for dt, val in vals:
+		if not val:
+			continue
+		try:
+			out[dt] = frappe.db.get_value(dt, val, "name") and frappe.get_meta(dt).get("title_field") or val
+			# resolve display label
+			meta = frappe.get_meta(dt)
+			tf = meta.get("title_field") or "name"
+			out[dt] = frappe.db.get_value(dt, val, tf) or val
+		except Exception:
+			out[dt] = val
+	return out
+
+
+def _header(project_name, contract_name):
+	h = {"project": project_name, "contract": contract_name}
+	if project_name and frappe.db.exists("Project", project_name):
+		p = frappe.db.get_value(
+			"Project",
+			project_name,
+			["project_name", "project_code", "status", "priority", "progress", "start_date", "end_date",
+			 "company", "branch", "activity", "customer", "project_manager", "cost_center", "currency",
+			 "customer_contract", "contract_value", "approved_budget", "budget", "project_type", "workflow_state"],
+			as_dict=True,
+		)
+		h.update({k: p.get(k) for k in p})
+	if contract_name and frappe.db.exists("Project Contract", contract_name):
+		c = frappe.db.get_value(
+			"Project Contract",
+			contract_name,
+			["contract_title", "status", "contract_value", "revised_contract_value", "contract_type",
+			 "planned_start", "planned_completion", "client", "contract_currency", "retention_held_to_date"],
+			as_dict=True,
+		)
+		h["contract_info"] = {k: c.get(k) for k in c}
+	# org labels
+	for dt, key in [("Company", "company"), ("Branch", "branch"), ("Activity", "activity"), ("Customer", "customer"), ("User", "project_manager")]:
+		val = h.get(key)
+		if val:
+			tf = {"User": "full_name"}.get(dt, "name")
+			h[key + "_label"] = frappe.db.get_value(dt, val, tf) or val
+	if h.get("end_date"):
+		h["days_remaining"] = (getdate(h["end_date"]) - getdate(today())).days
+	return h
+
+
+def _kpis(project_name, contract_name):
+	k = {"progress": 0.0, "tasks_total": 0, "tasks_done": 0, "tasks_open": 0, "tasks_overdue": 0,
+	     "stages_total": 0, "milestones_total": 0, "milestones_done": 0,
+	     "issues_open": 0, "risks_open": 0, "changes_pending": 0, "resources": 0,
+	     "boq_items": 0, "docs": 0}
+	if project_name and frappe.db.exists("Project", project_name):
+		k["progress"] = flt(frappe.db.get_value("Project", project_name, "progress"))
+	if contract_name and _has_doctype("PM WBS Task"):
+		rows = frappe.db.sql(
+			"""SELECT COUNT(*) total,
+			       SUM(IF(status='Completed',1,0)) done,
+			       SUM(IF(status NOT IN ('Completed','Cancelled'),1,0)) open_cnt,
+			       SUM(IF(status NOT IN ('Completed','Cancelled') AND planned_end < %s,1,0)) overdue
+			FROM `tabPM WBS Task` WHERE project=%s AND docstatus<2""",
+			(today(), contract_name), as_dict=True)
+		if rows:
+			r = rows[0]
+			k.update(tasks_total=cint(r.total), tasks_done=cint(r.done), tasks_open=cint(r.open_cnt), tasks_overdue=cint(r.overdue))
+		k["stages_total"] = frappe.db.count("PM WBS Task", {"project": contract_name, "parent_task": ["is", "not set"]})
+	if contract_name and _has_doctype("PM Milestone"):
+		k["milestones_total"] = frappe.db.count("PM Milestone", {"project": contract_name})
+		k["milestones_done"] = frappe.db.count("PM Milestone", {"project": contract_name, "status": "Completed"})
+	if contract_name:
+		for dt, key, st in [("PM Issue Log", "issues_open", None), ("Risk Register", "risks_open", None), ("PM Change Request", "changes_pending", "Submitted")]:
+			if not _has_doctype(dt):
+				continue
+			filt = {"project": contract_name}
+			if st:
+				filt["status"] = st
+			elif dt == "PM Issue Log":
+				filt["status"] = ["not in", ["Closed", "Resolved", "Cancelled"]]
+			elif dt == "Risk Register":
+				filt["status"] = ["not in", ["Closed", "Cancelled", "Mitigated"]]
+			k[key] = frappe.db.count(dt, filt)
+		if _has_doctype("PM Resource Assignment"):
+			k["resources"] = frappe.db.count("PM Resource Assignment", {"project": contract_name})
+		if _has_doctype("BOQ Item"):
+			k["boq_items"] = frappe.db.count("BOQ Item", {"project_contract": contract_name})
+	k["docs"] = len(_documents(project_name, contract_name).get("items", [])) if (project_name or contract_name) else 0
+	return k
+
+
+def _stages(contract_name):
+	if not (contract_name and _has_doctype("PM WBS Task")):
+		return []
+	rows = frappe.db.sql(
+		"""SELECT name, task_name, status, progress_percent, planned_start, planned_end,
+		          actual_start, actual_end, planned_cost, actual_cost, sequence_no
+		   FROM `tabPM WBS Task`
+		   WHERE project=%s AND parent_task IS NULL AND docstatus<2
+		   ORDER BY sequence_no, planned_start""",
+		(contract_name,), as_dict=True)
+	out = []
+	for r in rows:
+		out.append({
+			"name": r.name, "title": r.task_name, "status": r.status,
+			"progress": flt(r.progress_percent),
+			"planned_start": str(r.planned_start or ""), "planned_end": str(r.planned_end or ""),
+			"actual_start": str(r.actual_start or ""), "actual_end": str(r.actual_end or ""),
+			"planned_cost": flt(r.planned_cost), "actual_cost": flt(r.actual_cost),
+			"overdue": bool(r.planned_end and getdate(r.planned_end) < getdate(today())
+			                and r.status not in ("Completed", "Cancelled")),
+		})
+	return out
+
+
+def _tasks(contract_name, limit=15):
+	if not (contract_name and _has_doctype("PM WBS Task")):
+		return []
+	return frappe.db.sql(
+		"""SELECT name, task_name, status, progress_percent, planned_start, planned_end,
+		          owner_user, sequence_no
+		   FROM `tabPM WBS Task`
+		   WHERE project=%s AND docstatus<2
+		   ORDER BY (planned_end < %s AND status NOT IN ('Completed','Cancelled')) DESC,
+		            planned_end ASC
+		   LIMIT %s""",
+		(contract_name, today(), limit), as_dict=True)
+
+
+def _boq(contract_name):
+	if not (contract_name and _has_doctype("BOQ Item")):
+		return {"items": [], "summary": {}}
+	cols = ["name"]
+	avail = {r[0] for r in frappe.db.sql("SHOW COLUMNS FROM `tabBOQ Item`", as_list=True)}
+	want = ["item_name", "item_code", "unit", "contract_qty", "executed_qty", "approved_qty",
+	        "unit_rate", "total_value", "progress_percent", "status", "parent_boq_item", "pm_wbs_task"]
+	cols += [w for w in want if w in avail]
+	if "item_name" not in avail:
+		cols = ["name"] + [w for w in want if w in avail and w != "item_name"]
+	rows = frappe.db.sql(
+		"SELECT " + ", ".join(f"`{c}`" for c in cols)
+		+ " FROM `tabBOQ Item` WHERE project_contract=%s AND docstatus<2 ORDER BY name LIMIT 200",
+		(contract_name,), as_dict=True)
+	summary = {"count": len(rows), "planned": 0.0, "executed": 0.0, "value": 0.0}
+	for r in rows:
+		summary["value"] += flt(r.get("total_value") or r.get("contract_value"))
+		summary["executed"] += flt(r.get("executed_qty"))
+	return {"items": rows, "summary": summary}
+
+
+def _budget(project_name):
+	if not (project_name and _has_doctype("Project Budget")):
+		return {"budgets": [], "totals": {"planned": 0.0, "actual_lines": 0}}
+	budgets = frappe.get_all(
+		"Project Budget",
+		fields=["name", "budget_date", "status", "total_planned"],
+		filters={"project": project_name},
+		order_by="budget_date desc",
+	)
+	total = sum(flt(b.total_planned) for b in budgets)
+	lines = frappe.db.sql(
+		"""SELECT SUM(planned_amount) planned FROM `tabProject Budget Line` l
+		   INNER JOIN `tabProject Budget` b ON b.name=l.parent
+		   WHERE b.project=%s""", (project_name,), as_dict=True)
+	return {"budgets": budgets, "totals": {"planned": total, "lines_planned": flt(lines[0].planned) if lines else 0.0}}
+
+
+def _finance(project_name, contract_name):
+	cost_center = None
+	if project_name and frappe.db.exists("Project", project_name):
+		cost_center = frappe.db.get_value("Project", project_name, "cost_center")
+	actual = _gl_actuals(cost_center) if cost_center else 0.0
+	out = {"cost_center": cost_center, "gl_actuals": actual, "contract_value": None,
+	       "approved_budget": None, "kpi_snapshot": None}
+	if project_name and frappe.db.exists("Project", project_name):
+		out["approved_budget"] = flt(frappe.db.get_value("Project", project_name, "approved_budget")
+		                             or frappe.db.get_value("Project", project_name, "budget"))
+	if contract_name and frappe.db.exists("Project Contract", contract_name):
+		out["contract_value"] = flt(frappe.db.get_value(
+			"Project Contract", contract_name, "revised_contract_value")
+			or frappe.db.get_value("Project Contract", contract_name, "contract_value"))
+	if contract_name and _has_doctype("PM KPI Snapshot"):
+		out["kpi_snapshot"] = frappe.db.get_value(
+			"PM KPI Snapshot",
+			{"project": contract_name},
+			["snapshot_date", "bac", "pv", "ev", "ac", "spi", "cpi", "estimate_at_completion"],
+			order_by="snapshot_date desc", as_dict=True)
+	out["variance"] = (out["contract_value"] or 0) - actual if out["contract_value"] else None
+	return out
+
+
+def _registers(contract_name):
+	out = {}
+	for dt, key in [("PM Change Request", "changes"), ("PM Issue Log", "issues"),
+	                ("Risk Register", "risks"), ("PM Resource Assignment", "resources"),
+	                ("PM Milestone", "milestones"), ("PM Task Dependency", "deps")]:
+		if not (contract_name and _has_doctype(dt)):
+			out[key] = []
+			continue
+		filt = {"project": contract_name} if dt != "PM Task Dependency" else {}
+		if dt == "PM Task Dependency":
+			# deps are child rows; gather via parents
+			parents = frappe.get_all("PM WBS Task", filters={"project": contract_name}, pluck="name")
+			filt = {"parent": ["in", parents[:500]]} if parents else {"parent": "__none__"}
+		limit = 100 if dt != "PM Task Dependency" else 200
+		out[key] = frappe.get_all(dt, fields=["*"], filters=filt,
+		                          order_by="modified desc", limit_page_length=limit)
+		# strip heavy fields
+		for r in out[key]:
+			for k in ("_user_tags", "_comments", "_assign", "_liked_by"):
+				r.pop(k, None)
+	return out
+
+
+def _resources(contract_name):
+	if not (contract_name and _has_doctype("PM Resource Assignment")):
+		return []
+	return frappe.get_all(
+		"PM Resource Assignment",
+		fields=["name", "resource_type", "resource_label", "planned_units", "actual_units",
+		        "planned_hours", "actual_hours", "cost_rate", "from_date", "to_date", "user"],
+		filters={"project": contract_name},
+		order_by="modified desc", limit_page_length=100)
+
+
+def _documents(project_name, contract_name):
+	items = []
+	names = [("Project", project_name), ("Project Contract", contract_name)]
+	for dt, dn in names:
+		if not (dt and dn and _has_doctype("File")):
+			continue
+		files = frappe.get_all(
+			"File",
+			fields=["name", "file_name", "file_type", "file_size", "creation", "file_url", "is_private"],
+			filters={"attached_to_doctype": dt, "attached_to_name": dn},
+			order_by="creation desc", limit_page_length=50)
+		for f in files:
+			f["attached_to"] = dn
+			items.append(f)
+	items.sort(key=lambda x: x.get("creation") or "", reverse=True)
+	return {"items": items[:100], "count": len(items)}
+
+
+def _alerts(project_name, contract_name):
+	alerts = []
+	if contract_name and _has_doctype("PM WBS Task"):
+		overdue = frappe.db.sql(
+			"""SELECT name, task_name, planned_end FROM `tabPM WBS Task`
+			   WHERE project=%s AND status NOT IN ('Completed','Cancelled')
+			     AND planned_end < %s AND docstatus<2 ORDER BY planned_end LIMIT 10""",
+			(contract_name, today()), as_dict=True)
+		for t in overdue:
+			alerts.append({"severity": "danger", "type": "overdue_task", "title": t.task_name,
+			               "detail": f"Planned end {t.planned_end}", "link_doctype": "PM WBS Task", "link_name": t.name})
+	if project_name and frappe.db.exists("Project", project_name):
+		end = frappe.db.get_value("Project", project_name, "end_date")
+		if end and getdate(end) >= getdate(today()) and (getdate(end) - getdate(today())).days <= 30:
+			alerts.append({"severity": "warning", "type": "deadline", "title": "Project end date approaching",
+			               "detail": f"Ends {end}", "link_doctype": "Project", "link_name": project_name})
+	fin = _finance(project_name, contract_name)
+	thr = None
+	if project_name and frappe.db.exists("Project", project_name):
+		thr = flt(frappe.db.get_value("Project", project_name, "variance_threshold_percent"))
+	if fin.get("contract_value") and fin.get("gl_actuals") and thr:
+		variance_pct = (fin["gl_actuals"] / fin["contract_value"]) * 100 if fin["contract_value"] else 0
+		if variance_pct > thr:
+			alerts.append({"severity": "warning", "type": "budget_variance",
+			               "title": f"Cost at {variance_pct:.0f}% of contract value",
+			               "detail": f"Threshold {thr}%", "link_doctype": "Project", "link_name": project_name})
+	return alerts
+
+
+def _links(project_name, contract_name):
+	return {
+		"new_task": {"doctype": "PM WBS Task", "project": contract_name},
+		"new_stage": {"doctype": "PM WBS Task", "project": contract_name, "parent_task": ""},
+		"new_boq": {"doctype": "BOQ Item", "project_contract": contract_name},
+		"new_change": {"doctype": "PM Change Request", "project": contract_name},
+		"new_issue": {"doctype": "PM Issue Log", "project": contract_name},
+		"new_risk": {"doctype": "Risk Register", "project": contract_name},
+		"new_resource": {"doctype": "PM Resource Assignment", "project": contract_name},
+		"project": project_name, "contract": contract_name,
+	}
