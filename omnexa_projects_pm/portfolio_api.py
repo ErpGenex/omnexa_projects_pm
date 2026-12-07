@@ -15,6 +15,18 @@ from omnexa_projects_pm.qhse_quality_bridge import get_portfolio_quality_kpis
 
 
 @frappe.whitelist()
+def get_default_company() -> dict:
+	"""First active company for dashboard defaults."""
+	name = frappe.db.get_value(
+		"Company",
+		{"status": "Active"},
+		"name",
+		order_by="creation asc",
+	)
+	return {"company": name}
+
+
+@frappe.whitelist()
 def get_portfolio_dashboard(company: str, branch: str | None = None) -> dict:
 	"""Portfolio KPIs from PM WBS EVM (PMBOK). Uses construction EVM when app installed."""
 	if not company:
