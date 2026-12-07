@@ -3,6 +3,7 @@
 
 import frappe
 from frappe import _
+from frappe.utils import flt
 
 from omnexa_core.omnexa_core.branch_access import get_allowed_branches
 
@@ -14,6 +15,9 @@ def _columns():
 		{"fieldname": "contract_value", "label": _("Contract Value"), "fieldtype": "Currency", "width": 130},
 		{"fieldname": "revised_value", "label": _("Revised Value"), "fieldtype": "Currency", "width": 130},
 		{"fieldname": "wbs_actual_cost", "label": _("WBS Actual Cost"), "fieldtype": "Currency", "width": 140},
+		{"fieldname": "gl_actual_cost", "label": _("GL Actual Cost"), "fieldtype": "Currency", "width": 140},
+		{"fieldname": "cost_source", "label": _("Cost Source"), "fieldtype": "Data", "width": 110},
+		{"fieldname": "cost_variance", "label": _("GL vs WBS Variance"), "fieldtype": "Currency", "width": 140},
 		{"fieldname": "planned_cost", "label": _("Planned Cost"), "fieldtype": "Currency", "width": 130},
 		{"fieldname": "margin", "label": _("Margin (Revised - Actual)"), "fieldtype": "Currency", "width": 160},
 		{"fieldname": "margin_pct", "label": _("Margin %"), "fieldtype": "Percent", "width": 100},
@@ -62,4 +66,25 @@ def execute(filters=None):
 		ORDER BY c.name
 		""",
 		params, as_dict=True)
+
+	# GL↔PM reconciliation: actual cost prefers posted GL (JE/PI/WIP bridge)
+	# and falls back to WBS actuals — see gl_cost_bridge.resolve_project_actual_cost.
+	try:
+		from omnexa_projects_pm.gl_cost_bridge import get_gl_actual_cost
+	except Exception:
+		get_gl_actual_cost = None
+	for r in rows:
+		gl_total = 0.0
+		if get_gl_actual_cost:
+			try:
+				gl_total = flt(get_gl_actual_cost(r.project).get("total"))
+			except Exception:
+				gl_total = 0.0
+		r["gl_actual_cost"] = gl_total
+		r["cost_variance"] = round(gl_total - flt(r.wbs_actual_cost), 2)
+		r["cost_source"] = "gl" if gl_total > 0 else "wbs"
+		actual = gl_total if gl_total > 0 else flt(r.wbs_actual_cost)
+		revenue = flt(r.revised_value) or flt(r.contract_value)
+		r["margin"] = round(revenue - actual, 2)
+		r["margin_pct"] = round((revenue - actual) / revenue * 100, 2) if revenue else 0.0
 	return _columns(), rows

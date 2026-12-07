@@ -7,7 +7,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 	});
 	page.main.addClass("pcc-wrap");
 
-	const state = { data: null, project: null, tab: "dashboard" };
+	const state = { data: null, project: null, tab: "dashboard", taskView: "table", allTasks: null, cal: null };
 
 	function routeProject() {
 		const r = frappe.get_route() || [];
@@ -277,7 +277,11 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		} else if (t === "stages") {
 			html = stageTable(d.stages || []);
 		} else if (t === "tasks") {
-			html = taskTable(d.tasks || [], 100);
+			html = `<div class="pcc-view-switch">
+				<button class="btn btn-xs ${state.taskView === "table" ? "btn-primary" : "btn-default"}" data-view="table">${__("Table")}</button>
+				<button class="btn btn-xs ${state.taskView === "board" ? "btn-primary" : "btn-default"}" data-view="board">${__("Board")}</button>
+				<button class="btn btn-xs ${state.taskView === "calendar" ? "btn-primary" : "btn-default"}" data-view="calendar">${__("Calendar")}</button>
+			</div><div id="pcc-tasks-body"></div>`;
 		} else if (t === "boq") {
 			const b = d.boq || {}, s = b.summary || {};
 			html = `<div class="pcc-fin-grid" style="margin-bottom:10px">
@@ -365,6 +369,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		}
 
 		$panel.html(html);
+		if (t === "tasks") renderTasksView($panel);
 		$panel.find("[data-link]").on("click", function () {
 			const [dt, name] = String($(this).data("link")).split("|");
 			openDoc(dt, name);
@@ -389,6 +394,103 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 				<td>${fmtDate(t.planned_end)}</td><td>${esc(t.owner_user || "")}</td></tr>`;
 		});
 		return html + `</tbody></table>`;
+	}
+
+	const BOARD_LANES = [
+		{ key: "todo", label: __("To Do"), statuses: ["Draft", "Planned", "Ready"] },
+		{ key: "progress", label: __("In Progress"), statuses: ["In Progress"] },
+		{ key: "review", label: __("In Review"), statuses: ["Under Review", "Approved"] },
+		{ key: "done", label: __("Done"), statuses: ["Completed"] },
+		{ key: "blocked", label: __("Blocked"), statuses: ["On Hold", "Delayed", "Cancelled"] },
+	];
+	const STATUS_OPTIONS = ["Draft", "Planned", "Ready", "In Progress", "Under Review", "Approved", "Completed", "On Hold", "Delayed", "Cancelled"];
+
+	function taskCard(t) {
+		const overdue = t.planned_end && frappe.datetime.str_to_user(t.planned_end) < frappe.datetime.str_to_user(frappe.datetime.get_today()) && !["Completed", "Cancelled"].includes(t.status);
+		return `<div class="pcc-task-card ${overdue ? "overdue" : ""}" data-link="PM WBS Task|${esc(t.name)}">
+			<div class="pcc-task-card-title">${esc(t.task_name)}</div>
+			<div class="pcc-task-card-meta">
+				<span class="pcc-task-status s-${String(t.status || "").replace(/\s+/g, "-").toLowerCase()}">${esc(t.status)}</span>
+				${t.planned_end ? `<span class="text-muted">${fmtDate(t.planned_end)}</span>` : ""}
+			</div>
+			<div class="pcc-progress"><div class="pcc-progress-bar" style="width:${flt(t.progress_percent)}%"></div></div>
+			<select class="pcc-task-move form-control input-xs" data-task="${esc(t.name)}">
+				${STATUS_OPTIONS.map((s) => `<option value="${s}" ${s === t.status ? "selected" : ""}>${__(s)}</option>`).join("")}
+			</select>
+		</div>`;
+	}
+
+	function taskBoard(tasks) {
+		return `<div class="pcc-board">` + BOARD_LANES.map((lane) => {
+			const items = tasks.filter((t) => lane.statuses.includes(t.status));
+			return `<div class="pcc-board-col">
+				<div class="pcc-board-col-head">${lane.label} <span class="badge">${items.length}</span></div>
+				<div class="pcc-board-col-body">${items.map(taskCard).join("") || `<div class="pcc-empty small">—</div>`}</div>
+			</div>`;
+		}).join("") + `</div>`;
+	}
+
+	function taskCalendar(tasks, year, month) {
+		const first = new Date(year, month, 1);
+		const startDow = first.getDay();
+		const daysInMonth = new Date(year, month + 1, 0).getDate();
+		const byDate = {};
+		tasks.forEach((t) => {
+			if (!t.planned_end) return;
+			const d = frappe.datetime.str_to_user(t.planned_end);
+			const m = d.slice(0, 7);
+			if (m === `${year}-${String(month + 1).padStart(2, "0")}`) (byDate[d] = byDate[d] || []).push(t);
+		});
+		const todayStr = frappe.datetime.get_today();
+		let cells = "";
+		for (let i = 0; i < startDow; i++) cells += `<td class="pcc-cal-out"></td>`;
+		for (let day = 1; day <= daysInMonth; day++) {
+			const ds = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+			const items = (byDate[ds] || []).slice(0, 3);
+			cells += `<td class="pcc-cal-day ${ds === todayStr ? "today" : ""}">
+				<div class="pcc-cal-num">${day}</div>
+				${items.map((t) => `<div class="pcc-cal-task s-${String(t.status || "").replace(/\s+/g, "-").toLowerCase()}" data-link="PM WBS Task|${esc(t.name)}" title="${esc(t.task_name)}">${esc(t.task_name)}</div>`).join("")}
+				${(byDate[ds] || []).length > 3 ? `<div class="text-muted small">+${byDate[ds].length - 3}</div>` : ""}
+			</td>`;
+		}
+		const prev = new Date(year, month - 1, 1);
+		const next = new Date(year, month + 1, 1);
+		return `<div class="pcc-cal-nav">
+			<button class="btn btn-xs btn-default" data-cal="prev">${__("‹ Prev")}</button>
+			<b>${frappe.datetime.month_year ? "" : ""}${first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</b>
+			<button class="btn btn-xs btn-default" data-cal="next">${__("Next ›")}</button>
+			<button class="btn btn-xs btn-default" data-cal="today">${__("Today")}</button>
+		</div>
+		<table class="pcc-cal"><thead><tr>${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => `<th>${__(d)}</th>`).join("")}</tr></thead>
+		<tbody><tr>${cells}</tr></tbody></table>`;
+	}
+
+	function renderTasksView($panel) {
+		const $body = $panel.find("#pcc-tasks-body");
+		if (state.taskView === "table") {
+			$body.html(taskTable(state.data.tasks || [], 100));
+			return;
+		}
+		if (!state.allTasks) {
+			$body.html(`<div class="pcc-empty">${__("Loading…")}</div>`);
+			const contract = state.data.contract;
+			if (!contract) { $body.html(`<div class="pcc-empty">${__("No contract.")}</div>`); return; }
+			frappe.call({
+				method: "omnexa_projects_pm.control_center_api.get_project_tasks",
+				args: { project_contract: contract },
+				callback: (r) => {
+					state.allTasks = (r.message && r.message.tasks) || [];
+					renderTasksView($panel);
+				},
+			});
+			return;
+		}
+		if (state.taskView === "board") {
+			$body.html(taskBoard(state.allTasks));
+		} else {
+			const now = state.cal || { y: new Date().getFullYear(), m: new Date().getMonth() };
+			$body.html(taskCalendar(state.allTasks, now.y, now.m));
+		}
 	}
 
 	function stageTable(stages) {
@@ -416,6 +518,41 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 	page.main.on("click", "[data-goto]", function () {
 		const [dt, name] = String($(this).data("goto")).split("|");
 		openDoc(dt, name);
+	});
+
+	page.main.on("click", ".pcc-view-switch [data-view]", function () {
+		state.taskView = String($(this).data("view"));
+		if (state.taskView === "table") {
+			renderPanel();
+		} else {
+			renderPanel();
+		}
+	});
+
+	page.main.on("click", "[data-cal]", function () {
+		const act = String($(this).data("cal"));
+		const now = new Date();
+		let c = state.cal || { y: now.getFullYear(), m: now.getMonth() };
+		if (act === "prev") { c = new Date(c.y, c.m - 1, 1); }
+		else if (act === "next") { c = new Date(c.y, c.m + 1, 1); }
+		else { c = now; }
+		state.cal = { y: c.getFullYear(), m: c.getMonth() };
+		renderPanel();
+	});
+
+	page.main.on("change", ".pcc-task-move", function (e) {
+		e.stopPropagation();
+		const name = String($(this).data("task"));
+		const status = $(this).val();
+		frappe.call({
+			method: "frappe.client.set_value",
+			args: { doctype: "PM WBS Task", name: name, fieldname: "status", value: status },
+			callback: () => {
+				frappe.show_alert({ message: __("Status updated"), indicator: "green" });
+				state.allTasks = null;
+				renderPanel();
+			},
+		});
 	});
 
 	renderSelector();

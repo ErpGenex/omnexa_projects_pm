@@ -74,6 +74,16 @@ def get_project_picker():
 
 
 @frappe.whitelist()
+def get_project_tasks(project_contract: str) -> dict:
+	"""Full task list for Board/Calendar views inside the control center."""
+	contract_name = project_contract
+	if not contract_name and _has_doctype("Project Contract"):
+		contract_name = _pick_contract(project_contract)
+	rows = _tasks(contract_name, limit=500) if contract_name else []
+	return {"tasks": rows, "contract": contract_name}
+
+
+@frappe.whitelist()
 def get_control_center(project: str) -> dict:
 	if not project:
 		frappe.throw("project is required")

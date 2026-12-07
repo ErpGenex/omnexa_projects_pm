@@ -22,7 +22,7 @@ _SHORTCUT_COLORS = ("Blue", "Green", "Orange", "Red", "Cyan", "Purple", "Teal", 
 
 WORKSPACE_SECTIONS: list[tuple[str, list[WorkspaceLink]]] = [
 	(
-		"📊 Dashboards & Analytics",
+		"🏠 Overview & Control",
 		[
 			("Page", "pm-portfolio-dashboard", "Portfolio Dashboard"),
 			("Page", "pm_schedule_gantt", "PM Schedule (Gantt)"),
@@ -30,10 +30,20 @@ WORKSPACE_SECTIONS: list[tuple[str, list[WorkspaceLink]]] = [
 		],
 	),
 	(
-		"🏛️ Portfolio & Program",
+		"📁 Project Masters",
 		[
-			("DocType", "PM Program", "PM Program"),
+			("DocType", "Project", "Project"),
 			("DocType", "Project Contract", "Project Contract"),
+			("DocType", "PM Program", "PM Program"),
+			("DocType", "PM Project Template", "Project Template"),
+			("DocType", "Project Budget", "Project Budget"),
+			("DocType", "PM Correspondence", "Correspondence"),
+			("DocType", "PM Settings", "PM Settings"),
+		],
+	),
+	(
+		"👥 Stakeholders & Governance",
+		[
 			("DocType", "PM Stakeholder Register", "Stakeholder Register"),
 			("DocType", "PM Change Request", "Change Request"),
 		],
@@ -69,34 +79,31 @@ WORKSPACE_SECTIONS: list[tuple[str, list[WorkspaceLink]]] = [
 		],
 	),
 	(
-		"💰 Finance & ERP",
+		"📊 Executive Reports",
 		[
-			("DocType", "Journal Entry", "Journal Entry"),
-			("DocType", "Payment Entry", "Payment Entry"),
-			("DocType", "Cost Center", "Cost Center"),
-			("DocType", "Company", "Company"),
-			("DocType", "Customer", "Customer"),
-		],
-	),
-	(
-		"📈 Reports · Schedule & Resources",
-		[
+			("Report", "Project Progress Report", "Project Progress"),
+			("Report", "Project Profitability Report", "Profitability"),
+			("Report", "PM Delayed Tasks Report", "Delayed Tasks"),
+			("Report", "Project Cost Ledger", "Cost Ledger"),
 			("Report", "PM CPM Groundwork", "CPM Groundwork"),
 			("Report", "PM Resource Loading", "Resource Loading"),
 		],
 	),
 	(
-		"📈 Reports · Issues & Milestones",
+		"🗂️ Registers & Summaries",
 		[
-			("Report", "PM Issue Log Summary", "Issue Summary"),
+			("Report", "PM Program Register", "Program Register"),
+			("Report", "PM Baseline Snapshot Register", "Baseline Register"),
+			("Report", "PM Change Request Register", "Change Request Register"),
+			("Report", "PM Issue Log Register", "Issue Log Register"),
+			("Report", "PM Issue Log Summary", "Issue Log Summary"),
+			("Report", "PM Milestone Register", "Milestone Register"),
 			("Report", "PM Milestone Summary", "Milestone Summary"),
-		],
-	),
-	(
-		"📈 Reports · Risk, EVM & Quality",
-		[
+			("Report", "PM Stakeholder Register Register", "Stakeholder Register Report"),
 			("Report", "PM Risk Register Summary", "Risk Summary"),
+			("Report", "PM KPI Snapshot Register", "KPI Register"),
 			("Report", "PM KPI Snapshot Summary", "EVM / KPI Summary"),
+			("Report", "PM Resource Assignment Register", "Resource Assignment Register"),
 			("Report", "PM Quality QHSE Summary", "Quality QHSE Summary"),
 		],
 	),
