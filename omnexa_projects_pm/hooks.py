@@ -161,6 +161,10 @@ doc_events = {
 		"on_submit": "omnexa_projects_pm.pm_sync.on_project_financial_doc",
 		"on_cancel": "omnexa_projects_pm.pm_sync.on_project_financial_doc",
 	},
+	"BOQ Item": {
+		"after_insert": "omnexa_projects_pm.boq_bridge.sync_boq_item_to_wbs",
+		"on_update": "omnexa_projects_pm.boq_bridge.sync_boq_item_to_wbs",
+	},
 }
 
 # Scheduled Tasks

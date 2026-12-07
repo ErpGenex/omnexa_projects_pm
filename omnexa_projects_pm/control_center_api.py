@@ -106,7 +106,69 @@ def get_control_center(project: str) -> dict:
 	payload["documents"] = _documents(project_name, contract_name)
 	payload["alerts"] = _alerts(project_name, contract_name)
 	payload["links"] = _links(project_name, contract_name)
+	payload["evm"] = _evm(contract_name)
+	payload["schedule"] = _schedule(contract_name)
 	return payload
+
+
+def _evm(contract_name):
+	"""Live EVM snapshot from the PM engine (WBS-based PV/EV, GL-aware AC)."""
+	if not contract_name:
+		return None
+	try:
+		from omnexa_projects_pm.evm import compute_evm_for_project
+		return compute_evm_for_project(contract_name)
+	except Exception:
+		return None
+
+
+def _schedule(contract_name):
+	"""WBS rows for the mini-Gantt + PM CPM engine (critical-path + float)."""
+	if not contract_name or not _has_doctype("PM WBS Task"):
+		return {"tasks": [], "critical": [], "cpms": {}}
+	rows = frappe.get_all(
+		"PM WBS Task",
+		filters={"project": contract_name, "docstatus": ["<", 2]},
+		fields=["name", "project", "task_name", "planned_start", "planned_end", "progress_percent", "status", "parent_task", "weight_percent"],
+		order_by="planned_start asc, sequence_no asc",
+		limit_page_length=300,
+	)
+	critical, cpm_map = _critical_task_names(rows)
+	for r in rows:
+		r["is_critical"] = r["name"] in critical
+		cpm = cpm_map.get(r["name"]) or {}
+		r["es"], r["ef"], r["total_float"] = cpm.get("es"), cpm.get("ef"), cpm.get("total_float")
+	return {"tasks": rows, "critical": sorted(critical), "cpms": cpm_map}
+
+
+def _critical_task_names(rows):
+	"""CPM via the PM engine (supports FS/SS/FF/SF + lags + total float)."""
+	if not rows:
+		return set(), {}
+	try:
+		from omnexa_projects_pm.cpm_engine import _compute_cpm_for_project
+	except Exception:
+		return set(), {}
+	names = [r["name"] for r in rows]
+	deps = frappe.get_all(
+		"PM Task Dependency",
+		filters={"parent": ["in", names]},
+		fields=["parent", "depends_on_task", "dependency_type", "lag_days"],
+	) if _has_doctype("PM Task Dependency") else []
+	project_name = rows[0].get("project") or ""
+	try:
+		cpm_rows = _compute_cpm_for_project(rows, deps, project_name)
+	except Exception:
+		return set(), {}
+	critical = set()
+	cpm_map = {}
+	for r in cpm_rows:
+		name = r.get("name")
+		is_crit = r.get("cpm_flag") == "Critical"
+		if is_crit:
+			critical.add(name)
+		cpm_map[name] = {"es": r.get("es"), "ef": r.get("ef"), "total_float": r.get("total_float")}
+	return critical, cpm_map
 
 
 def _names(*vals):
@@ -333,6 +395,24 @@ def _resources(contract_name):
 		order_by="modified desc", limit_page_length=100)
 
 
+_DOC_KEYWORDS = {
+	"contract": ("contract", "agreement", "عقد"),
+	"drawing": ("drawing", "dwg", "plan", "رسم", "مخطط"),
+	"approval": ("approval", "approved", "permit", "noc", "اعتماد", "تصريح"),
+	"invoice": ("invoice", "ipc", "certificate", "payment", "مستخلص", "فاتورة"),
+	"report": ("report", "study", "assessment", "تقرير", "دراسة"),
+	"safety": ("safety", "hse", "inspection", "quality", "سلامة", "جودة"),
+}
+
+
+def _doc_category(file_name):
+	name = (file_name or "").lower()
+	for cat, keys in _DOC_KEYWORDS.items():
+		if any(k in name for k in keys):
+			return cat
+	return "other"
+
+
 def _documents(project_name, contract_name):
 	items = []
 	names = [("Project", project_name), ("Project Contract", contract_name)]
@@ -346,13 +426,59 @@ def _documents(project_name, contract_name):
 			order_by="creation desc", limit_page_length=50)
 		for f in files:
 			f["attached_to"] = dn
+			f["kind"] = "attachment"
+			f["category"] = _doc_category(f.get("file_name"))
 			items.append(f)
+	# Controlled-Document-Register (CDE) entries sourced from this project/contract
+	if _has_doctype("Omnexa Document Register") and (project_name or contract_name):
+		filters = {"source_document": ["in", [n for _, n in names if n]]}
+		cde = frappe.get_all(
+			"Omnexa Document Register",
+			fields=["name", "document_title", "document_number", "document_category",
+			        "revision_no", "registration_status", "confidentiality",
+			        "registration_date", "expiry_date", "source_doctype", "source_document", "file_attachment"],
+			filters=filters, order_by="registration_date desc, creation desc", limit_page_length=100)
+		for d in cde:
+			items.append({
+				"name": d.name, "file_name": d.document_title or d.document_number or d.name,
+				"kind": "cde", "category": (d.document_category or "").lower() or "other",
+				"revision": d.revision_no, "status": d.registration_status,
+				"confidentiality": d.confidentiality, "creation": d.registration_date,
+				"expiry_date": d.expiry_date, "attached_to": d.source_document,
+				"file_url": d.file_attachment, "file_type": "link",
+			})
 	items.sort(key=lambda x: x.get("creation") or "", reverse=True)
-	return {"items": items[:100], "count": len(items)}
+	return {"items": items[:150], "count": len(items)}
+
+
+def _resource_over_allocations(contract_name):
+	"""Per-day overloads from the PM resource-leveling engine (8h/day capacity)."""
+	if not contract_name or not _has_doctype("PM Resource Assignment"):
+		return []
+	try:
+		from omnexa_projects_pm.resource_leveling import detect_resource_overloads
+		rows = detect_resource_overloads(contract_name)
+	except Exception:
+		return []
+	worst = {}
+	for r in rows:
+		key = r.get("resource") or "?"
+		if key not in worst or r["overload_hours"] > worst[key]["overload_hours"]:
+			worst[key] = r
+	out_rows = [{
+		"who": key, "date": r.get("date"), "planned": r.get("hours"),
+		"capacity": r.get("capacity"), "pct": round((r.get("hours") or 0) / (r.get("capacity") or 1) * 100),
+	} for key, r in worst.items()]
+	return out_rows[:10]
 
 
 def _alerts(project_name, contract_name):
 	alerts = []
+	for ov in _resource_over_allocations(contract_name):
+		alerts.append({"severity": "warning", "type": "resource_over_allocation",
+		               "title": f"Resource over-allocated: {ov['who']}",
+		               "detail": f"{ov['date']}: {ov['planned']}h vs {ov['capacity']}h capacity",
+		               "link_doctype": "PM Resource Assignment", "link_name": ""})
 	if contract_name and _has_doctype("PM WBS Task"):
 		overdue = frappe.db.sql(
 			"""SELECT name, task_name, planned_end FROM `tabPM WBS Task`
@@ -367,6 +493,15 @@ def _alerts(project_name, contract_name):
 		if end and getdate(end) >= getdate(today()) and (getdate(end) - getdate(today())).days <= 30:
 			alerts.append({"severity": "warning", "type": "deadline", "title": "Project end date approaching",
 			               "detail": f"Ends {end}", "link_doctype": "Project", "link_name": project_name})
+	# Defects-liability expiry: retention still held past estimated DLP end
+	if contract_name and frappe.db.exists("Project Contract", contract_name):
+		dlp_end = frappe.db.get_value("Project Contract", contract_name, "defects_liability_end_date")
+		retention = flt(frappe.db.get_value("Project Contract", contract_name, "retention_held_to_date"))
+		if dlp_end and retention > 0 and getdate(dlp_end) < getdate(today()):
+			alerts.append({"severity": "warning", "type": "dlp_expired",
+			               "title": "Defects liability period ended",
+			               "detail": f"DLP ended {dlp_end}; retention {retention:,.2f} eligible for release review",
+			               "link_doctype": "Project Contract", "link_name": contract_name})
 	fin = _finance(project_name, contract_name)
 	thr = None
 	if project_name and frappe.db.exists("Project", project_name):

@@ -112,3 +112,23 @@
 .pcc-cal-task.s-completed { background: #eef7ee; }
 .pcc-cal-task.s-on-hold, .pcc-cal-task.s-delayed, .pcc-cal-task.s-cancelled { background: #fdeeee; }
 .pcc-cal-task.s-under-review, .pcc-cal-task.s-approved { background: #fff7e6; }
+
+/* Multi-day task spans in calendar */
+.pcc-cal-task.span-start { border-radius: 3px 0 0 3px; }
+.pcc-cal-task.span-mid { border-radius: 0; font-size: 9px; }
+.pcc-cal-task.span-end { border-radius: 0 3px 3px 0; }
+
+/* ---- Schedule: EVM + mini-Gantt + CPM ---- */
+.pcc-gantt { border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+.pcc-gantt-head, .pcc-gantt-row { display: flex; align-items: stretch; }
+.pcc-gantt-head { border-bottom: 1px solid var(--border-color); background: #f8fafc; height: 26px; }
+.pcc-gantt-row { border-bottom: 1px solid #eef1f4; min-height: 30px; }
+.pcc-gantt-row:last-child { border-bottom: none; }
+.pcc-gantt-label { flex: 0 0 260px; padding: 5px 10px; font-size: 12px; color: #12294d; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; }
+.pcc-gantt-label:hover { background: #f0f6fc; }
+.pcc-gantt-track { position: relative; flex: 1; background: repeating-linear-gradient(90deg, transparent, transparent 24px, #f1f4f7 24px, #f1f4f7 25px); }
+.pcc-gantt-bar { position: absolute; top: 6px; height: 16px; background: #1d4e89; border-radius: 3px; overflow: hidden; min-width: 4px; }
+.pcc-gantt-bar.crit { background: #c62828; }
+.pcc-gantt-fill { height: 100%; background: rgba(255,255,255,.35); }
+.pcc-gantt-today { position: absolute; top: 0; bottom: 0; width: 2px; background: #e67e22; opacity: .8; }
+.pcc-crit-badge { font-size: 9px; font-weight: 800; background: #c62828; color: #fff; border-radius: 3px; padding: 0 4px; }

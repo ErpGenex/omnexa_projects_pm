@@ -13,7 +13,7 @@
  "documentation_url": "https://frappe.io/framework",
  "idx": 0,
  "is_complete": 0,
- "modified": "2026-12-06 16:31:17.205480",
+ "modified": "2026-12-07 16:03:07.613946",
  "modified_by": "Administrator",
  "module": "Omnexa Projects PM",
  "name": "ERPGENEX \u2014 projects",
@@ -26,10 +26,10 @@
    "step": "ERPGENEX-WS-projects-02-page-pm_schedule_gantt"
   },
   {
-   "step": "ERPGENEX-WS-projects-03-pm_program"
+   "step": "ERPGENEX-WS-projects-03-page-project_control_center"
   },
   {
-   "step": "ERPGENEX-WS-projects-04-project_contract"
+   "step": "ERPGENEX-WS-projects-04-pm_program"
   },
   {
    "step": "ERPGENEX-WS-projects-home"

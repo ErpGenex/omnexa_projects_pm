@@ -178,7 +178,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 
 		// tabs
 		const tabs = [
-			["dashboard", __("Dashboard")], ["stages", __("Stages")], ["tasks", __("Tasks")],
+			["dashboard", __("Dashboard")], ["stages", __("Stages")], ["schedule", __("Schedule")], ["tasks", __("Tasks")],
 			["boq", __("BOQ")], ["finance", __("Finance & Budget")], ["registers", __("Registers")],
 			["resources", __("Resources")], ["documents", __("Documents")], ["reports", __("Reports")],
 		];
@@ -276,6 +276,8 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 				</tbody></table>`;
 		} else if (t === "stages") {
 			html = stageTable(d.stages || []);
+		} else if (t === "schedule") {
+			html = evmHtml(d.evm) + ganttHtml(d.schedule || {});
 		} else if (t === "tasks") {
 			html = `<div class="pcc-view-switch">
 				<button class="btn btn-xs ${state.taskView === "table" ? "btn-primary" : "btn-default"}" data-view="table">${__("Table")}</button>
@@ -346,9 +348,14 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		} else if (t === "documents") {
 			const docs = (d.documents || {}).items || [];
 			if (docs.length) {
-				html = `<table class="pcc-table"><thead><tr><th>${__("File")}</th><th>${__("Type")}</th><th>${__("Size")}</th><th>${__("Attached To")}</th><th>${__("Uploaded")}</th><th></th></tr></thead><tbody>`;
+				html = `<table class="pcc-table"><thead><tr><th>${__("File")}</th><th>${__("Category")}</th><th>${__("Source")}</th><th>${__("Rev/Status")}</th><th>${__("Attached To")}</th><th>${__("Date")}</th><th></th></tr></thead><tbody>`;
 				docs.forEach((f) => {
-					html += `<tr><td>${esc(f.file_name)}</td><td>${esc(f.file_type || "")}</td><td>${flt(f.file_size / 1024).toFixed(0)} KB</td><td>${esc(f.attached_to)}</td><td>${fmtDate((f.creation || "").slice(0, 10))}</td>
+					const cat = f.category && f.category !== "other" ? esc(f.category) : `<span class="text-muted">${esc(f.category || "—")}</span>`;
+					const src = f.kind === "cde" ? `<span class="badge badge-primary">CDE</span>` : `<span class="badge">${esc(f.file_type || "file")}</span>`;
+					const rev = f.kind === "cde"
+						? `${esc(f.revision || "—")} · ${esc(f.status || "")}`
+						: `${flt((f.file_size || 0) / 1024).toFixed(0)} KB`;
+					html += `<tr><td>${esc(f.file_name)}</td><td>${cat}</td><td>${src}</td><td>${rev}</td><td>${esc(f.attached_to)}</td><td>${fmtDate((f.creation || "").slice(0, 10))}</td>
 					<td>${f.file_url ? `<a href="${esc(f.file_url)}" target="_blank" class="btn btn-xs btn-default">${__("Open")}</a>` : ""}</td></tr>`;
 				});
 				html += `</tbody></table>`;
@@ -434,22 +441,39 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		const first = new Date(year, month, 1);
 		const startDow = first.getDay();
 		const daysInMonth = new Date(year, month + 1, 0).getDate();
+		const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+		const monthStart = `${monthPrefix}-01`;
+		const monthEnd = `${monthPrefix}-${String(daysInMonth).padStart(2, "0")}`;
 		const byDate = {};
 		tasks.forEach((t) => {
 			if (!t.planned_end) return;
-			const d = frappe.datetime.str_to_user(t.planned_end);
-			const m = d.slice(0, 7);
-			if (m === `${year}-${String(month + 1).padStart(2, "0")}`) (byDate[d] = byDate[d] || []).push(t);
+			const s = t.planned_start ? frappe.datetime.str_to_user(t.planned_start) : null;
+			const e = frappe.datetime.str_to_user(t.planned_end);
+			const from = s && s > monthStart ? s : monthStart;
+			const to = e < monthEnd ? e : monthEnd;
+			if (from > monthEnd || to < monthStart) return;
+			let d = from;
+			while (d <= to) {
+				const isStart = d === (s || e);
+				const isEnd = d === e;
+				const spanCls = isStart && isEnd ? "" : isStart ? " span-start" : isEnd ? " span-end" : " span-mid";
+				(byDate[d] = byDate[d] || []).push({ t, isStart, spanCls });
+				d = frappe.datetime.add_days(d, 1);
+			}
 		});
 		const todayStr = frappe.datetime.get_today();
 		let cells = "";
 		for (let i = 0; i < startDow; i++) cells += `<td class="pcc-cal-out"></td>`;
 		for (let day = 1; day <= daysInMonth; day++) {
-			const ds = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+			const ds = `${monthPrefix}-${String(day).padStart(2, "0")}`;
 			const items = (byDate[ds] || []).slice(0, 3);
 			cells += `<td class="pcc-cal-day ${ds === todayStr ? "today" : ""}">
 				<div class="pcc-cal-num">${day}</div>
-				${items.map((t) => `<div class="pcc-cal-task s-${String(t.status || "").replace(/\s+/g, "-").toLowerCase()}" data-link="PM WBS Task|${esc(t.name)}" title="${esc(t.task_name)}">${esc(t.task_name)}</div>`).join("")}
+				${items.map((it) => {
+					const t = it.t;
+					const label = it.isStart ? t.task_name : (it.spanCls === " span-end" ? "…" : "");
+					return `<div class="pcc-cal-task s-${String(t.status || "").replace(/\s+/g, "-").toLowerCase()}${it.spanCls}" data-link="PM WBS Task|${esc(t.name)}" title="${esc(t.task_name)} (${fmtDate(t.planned_start)} → ${fmtDate(t.planned_end)})">${esc(label)}</div>`;
+				}).join("")}
 				${(byDate[ds] || []).length > 3 ? `<div class="text-muted small">+${byDate[ds].length - 3}</div>` : ""}
 			</td>`;
 		}
@@ -491,6 +515,67 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			const now = state.cal || { y: new Date().getFullYear(), m: new Date().getMonth() };
 			$body.html(taskCalendar(state.allTasks, now.y, now.m));
 		}
+	}
+
+	function evmHtml(evm) {
+		if (!evm) return `<div class="pcc-empty">${__("EVM unavailable for this contract.")}</div>`;
+		const card = (lbl, val, cls) => `<div class="pcc-fin-card"><div class="lbl">${lbl}</div><div class="val ${cls || ""}">${val}</div></div>`;
+		const schHealth = evm.schedule_health_status || "";
+		const costHealth = evm.cost_health_status || "";
+		const schedPct = flt(evm.pv) ? (flt(evm.ev) / flt(evm.pv) * 100).toFixed(1) + "%" : "—";
+		return `<div class="pcc-fin-grid" style="margin-bottom:12px">
+			${card(__("BAC"), fmtMoney(evm.bac))}
+			${card(__("PV"), fmtMoney(evm.pv))}
+			${card(__("EV"), fmtMoney(evm.ev))}
+			${card(__("AC"), fmtMoney(evm.ac))}
+			${card(__("CPI"), flt(evm.cpi).toFixed(2), flt(evm.cpi) >= 1 ? "" : "text-danger")}
+			${card(__("SPI"), flt(evm.spi).toFixed(2), flt(evm.spi) >= 1 ? "" : "text-danger")}
+			${card(__("SV"), fmtMoney(evm.schedule_variance), flt(evm.schedule_variance) < 0 ? "text-danger" : "")}
+			${card(__("CV"), fmtMoney(evm.cost_variance), flt(evm.cost_variance) < 0 ? "text-danger" : "")}
+			${card(__("EAC"), fmtMoney(evm.estimate_at_completion))}
+			${card(__("VAC"), fmtMoney(evm.variance_at_completion))}
+			${card(__("Schedule"), schedPct)}
+			${card(__("Schedule Health"), esc(schHealth), schHealth === "On Track" ? "" : "text-warning")}
+			${card(__("Cost Health"), esc(costHealth), costHealth === "On Budget" ? "" : "text-warning")}
+		</div>`;
+	}
+
+	function ganttHtml(sched) {
+		const tasks = (sched && sched.tasks) || [];
+		if (!tasks.length) return `<div class="pcc-empty">${__("No scheduled tasks.")}</div>`;
+		const dated = tasks.filter((t) => t.planned_start && t.planned_end);
+		if (!dated.length) return `<div class="pcc-empty">${__("Tasks have no planned dates.")}</div>`;
+		const min = frappe.datetime.str_to_user(dated.reduce((a, b) => (a.planned_start < b.planned_start ? a : b)).planned_start);
+		const maxD = dated.reduce((a, b) => (a.planned_end > b.planned_end ? a : b));
+		const max = frappe.datetime.str_to_user(maxD.planned_end);
+		const span = Math.max((new Date(max) - new Date(min)) / 86400000, 1);
+		const todayStr = frappe.datetime.get_today();
+		const todayPos = Math.min(100, Math.max(0, ((new Date(todayStr) - new Date(min)) / 86400000 / span) * 100));
+		let html = `<div class="pcc-gantt">
+			<div class="pcc-gantt-head"><span></span><span class="pcc-gantt-track">
+				<span class="pcc-gantt-today" style="left:${todayPos}%" title="${__("Today")}"></span></span></div>`;
+		tasks.forEach((t) => {
+			if (!t.planned_start || !t.planned_end) {
+				html += `<div class="pcc-gantt-row"><div class="pcc-gantt-label" data-link="PM WBS Task|${esc(t.name)}">${esc(t.task_name)} <span class="text-muted small">${esc(t.status)}</span></div><div class="pcc-gantt-track"></div></div>`;
+				return;
+			}
+			const s = frappe.datetime.str_to_user(t.planned_start);
+			const e = frappe.datetime.str_to_user(t.planned_end);
+			const left = Math.max(0, ((new Date(s) - new Date(min)) / 86400000 / span) * 100);
+			const width = Math.max(1.5, Math.min(100 - left, ((new Date(e) - new Date(s)) / 86400000 / span) * 100 + 0.8));
+			const crit = t.is_critical ? " crit" : "";
+			html += `<div class="pcc-gantt-row">
+				<div class="pcc-gantt-label" data-link="PM WBS Task|${esc(t.name)}" title="${esc(t.task_name)}">${esc(t.task_name)}${t.is_critical ? ` <span class="pcc-crit-badge">CP</span>` : ""}</div>
+				<div class="pcc-gantt-track">
+					<div class="pcc-gantt-bar${crit}" style="left:${left}%;width:${width}%">
+						<div class="pcc-gantt-fill" style="width:${Math.min(100, flt(t.progress_percent))}%"></div>
+					</div>
+					<span class="pcc-gantt-today" style="left:${todayPos}%"></span>
+				</div>
+			</div>`;
+		});
+		return html + `</div>
+			<div class="text-muted small" style="margin-top:6px">${__("Red bars = critical path (CPM). Bar fill = progress. Vertical line = today.")}</div>`;
 	}
 
 	function stageTable(stages) {

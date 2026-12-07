@@ -1,0 +1,21 @@
+{
+ "action": "Go to Page",
+ "action_label": "Open",
+ "creation": "2026-12-07 15:20:03.087082",
+ "description": "Jump to the **Project Control Center** page.",
+ "docstatus": 0,
+ "doctype": "Onboarding Step",
+ "idx": 0,
+ "is_complete": 0,
+ "is_single": 0,
+ "is_skipped": 0,
+ "modified": "2026-12-07 16:03:07.585023",
+ "modified_by": "Administrator",
+ "name": "ERPGENEX-WS-projects-03-page-project_control_center",
+ "owner": "Administrator",
+ "path": "project-control-center",
+ "show_form_tour": 0,
+ "show_full_form": 0,
+ "title": "Open Project Control Center",
+ "validate_action": 1
+}
