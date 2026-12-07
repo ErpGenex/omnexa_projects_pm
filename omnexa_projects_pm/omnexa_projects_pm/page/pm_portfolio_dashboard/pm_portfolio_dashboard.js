@@ -23,6 +23,7 @@ frappe.pages["pm-portfolio-dashboard"].on_page_load = function (wrapper) {
 		df: { fieldtype: "Link", options: "Company", label: __("Company"), reqd: 1 },
 		render_input: true,
 	});
+	{ const _sc = window.omnexa_core && omnexa_core.view_scope ? omnexa_core.view_scope.get() : {}; if (_sc.company) { company.set_value(_sc.company); company.df.read_only = 1; company.refresh(); } }
 	const branch = frappe.ui.form.make_control({
 		parent: $root.find(".branch-field"),
 		df: { fieldtype: "Link", options: "Branch", label: __("Branch") },
