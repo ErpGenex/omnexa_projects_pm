@@ -122,7 +122,7 @@ Custom Documents,المستندات المخصصة
 Customer,العميل
 Customer Portal,العميل بوابة
 Dashboard,لوحة معلومات
-Delayed,Delayed
+Delayed,متأخر
 Delete,حذف
 Deliverable / Output,مخرج / مخرجات
 Dependencies,Dependencies
@@ -295,7 +295,7 @@ Omnexa Sales Settings,إعدادات مبيعات Omnexa
 Omnexa Settings,إعدادات Omnexa
 Omnexa Stock Settings,إعدادات مخزون Omnexa
 On Budget,في ميزانية
-On Hold,On Hold
+On Hold,معلّق
 On Track,في مسار
 Open,مفتوح
 Open Inspections,Open Inspections
@@ -597,3 +597,16 @@ You are ready to work in Core ERP.,أنت جاهز للعمل في ERP الأس�
 🔗 Integration,🔗 التكامل
 🚚 Field operations,🚚 العمليات الميدانية
 🛡️ Compliance,🛡️ الامتثال
+Ready,جاهز
+Sunday,الأحد
+Monday,الاثنين
+Tuesday,الثلاثاء
+Wednesday,الأربعاء
+Thursday,الخميس
+Friday,الجمعة
+Saturday,السبت
+EVM unavailable for this contract.,مؤشرات القيمة المكتسبة (EVM) غير متاحة لهذا العقد.
+No scheduled tasks.,لا توجد مهام مجدولة.
+Red bars = critical path (CPM). Bar fill = progress. Vertical line = today.,الأشرطة الحمراء = المسار الحرج (CPM). امتلاء الشريط = الإنجاز. الخط العمودي = اليوم.
+Rev/Status,المراجعة/الحالة
+Tasks have no planned dates.,المهام ليس لها تواريخ مخططة.
