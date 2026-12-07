@@ -13,7 +13,7 @@
  "documentation_url": "https://frappe.io/framework",
  "idx": 0,
  "is_complete": 0,
- "modified": "2026-12-07 16:03:07.613946",
+ "modified": "2026-12-07 23:31:35.457304",
  "modified_by": "Administrator",
  "module": "Omnexa Projects PM",
  "name": "ERPGENEX \u2014 projects",
@@ -29,13 +29,13 @@
    "step": "ERPGENEX-WS-projects-03-page-project_control_center"
   },
   {
-   "step": "ERPGENEX-WS-projects-04-pm_program"
+   "step": "ERPGENEX-WS-projects-04-project"
   },
   {
    "step": "ERPGENEX-WS-projects-home"
   }
  ],
  "subtitle": "Guided setup for this workspace.",
- "success_message": "You are ready to work in projects.",
- "title": "projects"
+ "success_message": "You are ready to work in Projects.",
+ "title": "Projects"
 }
