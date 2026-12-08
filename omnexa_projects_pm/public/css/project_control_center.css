@@ -207,3 +207,8 @@
 .pcc-badge.s-awaiting-approval, .pcc-badge.s-on-hold { background: #fdf3e0; color: #8a5a00; }
 .pcc-badge.s-in-progress, .pcc-badge.s-under-review { background: #e8f0fe; color: #1a56c4; }
 .pcc-badge.s-cancelled { background: #eee; color: #888; text-decoration: line-through; }
+
+/* hierarchy: task rows nested under milestones */
+.pcc-task-row td { background: #F8FAFD; font-size: 11px; }
+.pcc-task-cell { padding-inline-start: 22px !important; color: #26364A; }
+.pcc-task-count { font-size: 10px; color: #64748B; background: #EDF2F8; border-radius: 8px; padding: 1px 7px; }

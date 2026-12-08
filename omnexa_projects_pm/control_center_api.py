@@ -431,19 +431,49 @@ def _hierarchy(project_name, contract_name):
 	by_stage = {}
 	for m in milestones:
 		by_stage.setdefault(m.stage or "", []).append(m)
+
+	# Tasks nest under milestones; stage-direct and fully unassigned tasks
+	# surface separately so nothing is hidden.
+	tasks = []
+	if contract_name and _has_doctype("PM WBS Task"):
+		tasks = frappe.get_all(
+			"PM WBS Task",
+			filters={"project": contract_name, "docstatus": ["<", 2]},
+			fields=["name", "task_name", "milestone", "stage", "status",
+			        "progress_percent", "planned_start", "planned_end",
+			        "actual_start", "actual_end", "planned_cost", "actual_cost"],
+			order_by="sequence_no asc, planned_start asc",
+			limit_page_length=1000,
+		)
+	tasks_by_milestone = {}
+	tasks_by_stage = {}
+	unassigned_tasks = []
+	for t in tasks:
+		if t.milestone:
+			tasks_by_milestone.setdefault(t.milestone, []).append(t)
+		elif t.stage:
+			tasks_by_stage.setdefault(t.stage, []).append(t)
+		else:
+			unassigned_tasks.append(t)
+	for m in milestones:
+		m["tasks"] = tasks_by_milestone.get(m.name, [])
+		m["task_count"] = len(m["tasks"])
 	for s in stages:
 		s["milestones"] = by_stage.get(s.name, [])
 		s["milestone_count"] = len(s["milestones"])
+		s["direct_tasks"] = tasks_by_stage.get(s.name, [])
+		s["task_count"] = len(s["direct_tasks"]) + sum(len(mm.get("tasks") or []) for mm in s["milestones"])
 	# Orphan milestones (no stage) surface under a virtual bucket.
 	orphans = by_stage.get("", [])
 	totals = {
 		"stages": len(stages),
 		"milestones": len(milestones),
+		"tasks": len(tasks),
 		"planned_cost": sum(flt(s.get("planned_cost")) for s in stages),
 		"actual_cost": sum(flt(s.get("actual_cost")) for s in stages),
 		"progress": _weighted_avg(stages),
 	}
-	return {"stages": stages, "orphans": orphans, "totals": totals}
+	return {"stages": stages, "orphans": orphans, "unassigned_tasks": unassigned_tasks, "totals": totals}
 
 
 def _weighted_avg(rows):

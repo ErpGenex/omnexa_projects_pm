@@ -492,6 +492,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			html = `<div class="pcc-fin-grid" style="margin-bottom:12px">
 				<div class="pcc-fin-card"><div class="lbl">${__("Stages")}</div><div class="val">${htot.stages || 0}</div></div>
 				<div class="pcc-fin-card"><div class="lbl">${__("Milestones")}</div><div class="val">${htot.milestones || 0}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Tasks")}</div><div class="val">${htot.tasks || 0}</div></div>
 				<div class="pcc-fin-card"><div class="lbl">${__("Progress (weighted)")}</div><div class="val">${flt(htot.progress).toFixed(1)}%</div></div>
 				<div class="pcc-fin-card"><div class="lbl">${__("Planned / Actual Cost")}</div><div class="val" style="font-size:14px">${fmtMoney(htot.planned_cost)} / ${fmtMoney(htot.actual_cost)}</div></div>
 				</div>`;
@@ -502,9 +503,13 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 					<div class="s">${fmtDate(s.planned_start)} → ${fmtDate(s.planned_end)}${s.actual_end ? " · done " + fmtDate(s.actual_end) : ""} · ${fmtMoney(s.planned_cost)} / ${fmtMoney(s.actual_cost)}</div>
 					<div class="bar"><i style="width:${pct}%"></i></div>
 					<table class="pcc-table" style="margin-top:6px"><thead><tr><th>${__("Milestone")}</th><th>${__("Status")}</th><th>${__("Progress")}</th><th>${__("Planned")}</th><th>${__("Actual")}</th><th>${__("Planned Date")}</th><th>${__("Actual Date")}</th></tr></thead><tbody>`;
+				const taskRow = (tk) => `<tr class="pcc-task-row" data-link="PM WBS Task|${esc(tk.name)}"><td class="pcc-task-cell">${esc(tk.task_name || tk.name)}</td><td>${esc(tk.status)}</td><td>${flt(tk.progress_percent).toFixed(0)}%</td><td>${fmtMoney(tk.planned_cost)}</td><td>${fmtMoney(tk.actual_cost)}</td><td>${fmtDate(tk.planned_start)}</td><td>${fmtDate(tk.actual_start)}</td></tr>`;
 				(s.milestones || []).forEach((m) => {
-					html += `<tr data-link="PM Milestone|${esc(m.name)}"><td>${esc(m.milestone_name || m.name)}</td><td>${esc(m.status)}</td><td>${flt(m.progress_percent).toFixed(0)}%</td><td>${fmtMoney(m.planned_cost)}</td><td>${fmtMoney(m.actual_cost)}</td><td>${fmtDate(m.planned_date)}</td><td>${fmtDate(m.actual_date)}</td></tr>`;
+					const tcount = (m.tasks || []).length;
+					html += `<tr data-link="PM Milestone|${esc(m.name)}"><td>${esc(m.milestone_name || m.name)}${tcount ? ` <span class="pcc-task-count">${tcount} ${__("tasks")}</span>` : ""}</td><td>${esc(m.status)}</td><td>${flt(m.progress_percent).toFixed(0)}%</td><td>${fmtMoney(m.planned_cost)}</td><td>${fmtMoney(m.actual_cost)}</td><td>${fmtDate(m.planned_date)}</td><td>${fmtDate(m.actual_date)}</td></tr>`;
+					(m.tasks || []).forEach((tk) => { html += taskRow(tk); });
 				});
+				(s.direct_tasks || []).forEach((tk) => { html += taskRow(tk); });
 				html += `</tbody></table>`;
 				try {
 					const bd = s.cost_breakdown ? JSON.parse(s.cost_breakdown) : {};
@@ -522,6 +527,15 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 					<table class="pcc-table"><thead><tr><th>${__("Milestone")}</th><th>${__("Status")}</th><th>${__("Progress")}</th><th>${__("Planned Date")}</th></tr></thead><tbody>`;
 				orphans.slice(0, 50).forEach((m) => {
 					html += `<tr data-link="PM Milestone|${esc(m.name)}"><td>${esc(m.milestone_name || m.name)}</td><td>${esc(m.status)}</td><td>${flt(m.progress_percent).toFixed(0)}%</td><td>${fmtDate(m.planned_date)}</td></tr>`;
+				});
+				html += `</tbody></table>`;
+			}
+			const unassigned = hh.unassigned_tasks || [];
+			if (unassigned.length) {
+				html += `<h5 style="margin-top:14px">${__("Tasks without milestone or stage")} (${unassigned.length})</h5>
+					<table class="pcc-table"><thead><tr><th>${__("Task")}</th><th>${__("Status")}</th><th>${__("Progress")}</th><th>${__("Planned")}</th><th>${__("Actual")}</th></tr></thead><tbody>`;
+				unassigned.slice(0, 50).forEach((tk) => {
+					html += `<tr data-link="PM WBS Task|${esc(tk.name)}"><td>${esc(tk.task_name || tk.name)}</td><td>${esc(tk.status)}</td><td>${flt(tk.progress_percent).toFixed(0)}%</td><td>${fmtMoney(tk.planned_cost)}</td><td>${fmtMoney(tk.actual_cost)}</td></tr>`;
 				});
 				html += `</tbody></table>`;
 			}
