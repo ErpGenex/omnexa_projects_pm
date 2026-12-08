@@ -112,12 +112,14 @@ def get_wizard_context(setup_name: str | None = None) -> dict:
 			"companies": _lookup("Company", {"status": "Active"}, ["name", "company_name", "default_currency"], 50),
 			"branches": _lookup("Branch", {"status": "Active"}, ["name", "branch_name", "company"], 200),
 			"activities": _lookup("Activity", {"status": "Active"}, ["name", "activity_name_en", "activity_name_ar"], 200),
-			"customers": _lookup("Customer", {"status": "Active"}, ["name", "customer_name"], 500),
-			"suppliers": _lookup("Supplier", {"status": "Active"}, ["name", "supplier_name"], 500),
-			"employees": _lookup("Employee", {"status": "Active"}, ["name", "employee_name"], 500),
+			"customers": _lookup("Customer", {"status": "Active"}, ["name", "customer_name", "activity"], 500),
+			"suppliers": _lookup("Supplier", {"status": "Active"}, ["name", "supplier_name", "activity"], 500),
+			"employees": _lookup("Employee", {"status": "Active"}, ["name", "employee_name", "activity"], 500),
 			"users": _lookup("User", {"enabled": 1}, ["name", "full_name"], 500),
+			"items": _lookup("Item", {"disabled": 0}, ["name", "item_name", "item_name_ar", "activity", "stock_uom"], 1000),
 			"currencies": _lookup("Currency", {}, ["name"], 200),
 			"cost_centers": _lookup("Cost Center", {}, ["name"], 200),
+			"branch_activities": _lookup("Branch Activity", {"status": "Active"}, ["branch", "activity", "company"], 2000),
 		},
 		"defaults": {"company": company},
 	}
@@ -155,11 +157,11 @@ def save_wizard_step(setup_name: str, step: int, data: str | dict | None = None)
 	# section payloads stored per step key
 	payload[step_key or f"step_{step}"] = incoming
 
-	# promote flat known fields to columns
+	# promote flat known fields to columns (empty string clears the column)
 	flat = incoming.get("fields") if isinstance(incoming.get("fields"), dict) else incoming
 	for key in _PROMOTED:
-		if key in flat and flat[key] not in (None, ""):
-			setattr(setup, key, flat[key])
+		if key in flat and flat[key] is not None:
+			setattr(setup, key, flat[key] or None)
 	if isinstance(incoming.get("fields"), dict):
 		# keep promoted values also inside fields bag for UI round-trip
 		pass
@@ -203,7 +205,8 @@ def select_template(setup_name: str, template_name: str) -> dict:
 	setup.payload = json.dumps(payload, ensure_ascii=False, default=str)
 	setup.save(ignore_permissions=True)
 	return {"ok": True, "template": tpl.name, "profile": payload["template_profile"],
-			"stages": len(payload["template_stages"])}
+			"stages": len(payload["template_stages"]),
+			"template_stages": payload["template_stages"]}
 
 
 @frappe.whitelist()
@@ -213,7 +216,8 @@ def preview_stages(setup_name: str) -> dict:
 	if not setup:
 		frappe.throw(_("Setup not found."), title=_("Wizard"))
 	payload = _payload(setup)
-	stages = payload.get("template_stages") or []
+	from omnexa_projects_pm.wizard.project_bundle import _wizard_stages
+	stages = _wizard_stages(payload)
 	start = getdate(setup.start_date or today())
 	end = getdate(setup.end_date) if setup.end_date else None
 	span = max((end - start).days, 1) if end else sum(int(s.get("duration_days") or 1) for s in stages) or 30

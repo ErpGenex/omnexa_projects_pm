@@ -156,6 +156,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		this.render_context_strip();
 		this.render_steps_bar();
 		this._wizard_loaded = true;
+		this._clear_incompatible_links();
 		this.render_step();
 	}
 
@@ -180,39 +181,106 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 	}
 
 	// ── context strip (company/branch/activity) ──────────────────────────
+	_branch_rows() {
+		const lookups = (this.ctx && this.ctx.lookups) || {};
+		const co = this._current_company();
+		return (lookups.branches || []).filter((r) => !co || !r.company || r.company === co);
+	}
+
+	_activity_rows() {
+		const lookups = (this.ctx && this.ctx.lookups) || {};
+		const br = this._current_branch();
+		const assigned = new Set(
+			(lookups.branch_activities || [])
+				.filter((r) => !br || r.branch === br)
+				.map((r) => r.activity)
+		);
+		// branch with no assignments → unmanaged → all activities allowed
+		const brHasAny = (lookups.branch_activities || []).some((r) => r.branch === br);
+		return (lookups.activities || []).filter((r) =>
+			!br || !brHasAny || assigned.has(r.name));
+	}
+
 	render_context_strip() {
 		if (!this.context_strip) return;
 		const s = this.setup || {};
-		const lookups = (this.ctx && this.ctx.lookups) || {};
 		const opts = (rows, cur) => (rows || []).map((r) =>
 			`<option value="${r.name}" ${r.name === cur ? "selected" : ""}>${frappe.utils.escape_html(this.lookup_label(r))}</option>`).join("");
 		this.context_strip.html(`
 			<div class="wizard-context-bar">
 				<div class="wizard-context-field">
 					<label class="wizard-context-label">${this.t("Company")}</label>
-					<select class="form-control ctx-company">${opts(lookups.companies, s.company)}</select>
+					<select class="form-control ctx-company">${opts((this.ctx.lookups || {}).companies, s.company)}</select>
 				</div>
 				<div class="wizard-context-field">
 					<label class="wizard-context-label">${this.t("Branch")}</label>
-					<select class="form-control ctx-branch">${opts(lookups.branches, s.branch)}</select>
+					<select class="form-control ctx-branch"><option value="">—</option>${opts(this._branch_rows(), s.branch)}</select>
 				</div>
 				<div class="wizard-context-field">
 					<label class="wizard-context-label">${this.t("Activity")}</label>
-					<select class="form-control ctx-activity"><option value="">—</option>${opts(lookups.activities, s.activity)}</select>
+					<select class="form-control ctx-activity"><option value="">—</option>${opts(this._activity_rows(), s.activity)}</select>
 				</div>
 				${s.name ? `<div class="wizard-context-chips"><span class="wizard-chip"><i class="fa fa-file-text-o"></i> <strong>${frappe.utils.escape_html(s.name)}</strong></span></div>` : ""}
 			</div>`);
 		this.context_strip.find(".ctx-company").on("change", (e) => {
-			this.patch_setup({ company: e.target.value });
-			this._fill_branches(e.target.value);
+			const co = e.target.value;
+			const br = this._current_branch();
+			const brOk = this._branch_rows().some((r) => r.name === br);
+			this.patch_setup({ company: co, branch: brOk ? br : "" });
+			this.render_context_strip();
+			this._clear_incompatible_links();
+			if (this._wizard_loaded) this.render_step();
 		});
-		this.context_strip.find(".ctx-branch").on("change", (e) => this.patch_setup({ branch: e.target.value }));
-		this.context_strip.find(".ctx-activity").on("change", (e) => this.patch_setup({ activity: e.target.value }));
+		this.context_strip.find(".ctx-branch").on("change", (e) => {
+			this.patch_setup({ branch: e.target.value });
+			this.render_context_strip();
+			this._clear_incompatible_links();
+			if (this._wizard_loaded) this.render_step();
+		});
+		this.context_strip.find(".ctx-activity").on("change", (e) => {
+			this.patch_setup({ activity: e.target.value });
+			this._clear_incompatible_links();
+			if (this._wizard_loaded) this.render_step();
+		});
 	}
 
-	_fill_branches(company) {
-		// branches are company-scoped; refetch context is heavy — filter client side is not possible,
-		// so keep the full list (Branch names are unique) — selection still validates server-side.
+	// drop link selections that contradict the chosen company/branch/activity
+	_clear_incompatible_links() {
+		const lookups = (this.ctx && this.ctx.lookups) || {};
+		const act = this._current_activity();
+		const br = this._current_branch();
+		const ok = (key, name) => {
+			if (!name) return true;
+			const row = (lookups[key] || []).find((r) => r.name === name);
+			if (!row) return true;
+			if (act && row.activity && row.activity !== act) return false;
+			return true;
+		};
+		const basics = this.fields_data("basics");
+		let basicsChanged = false;
+		if (basics.customer && !ok("customers", basics.customer)) { basics.customer = ""; basicsChanged = true; }
+		if (this.setup && this.setup.customer && !ok("customers", this.setup.customer)) {
+			this.setup.customer = "";
+			basicsChanged = true;
+			this.patch_setup({ customer: "" });
+		}
+		const clearRow = (sec, list, field, key) => {
+			const data = this.section_data(sec);
+			(data[list] || []).forEach((r) => {
+				if (r && r[field] && !ok(key, r[field])) r[field] = "";
+			});
+		};
+		// parties may hold customers/suppliers/employees — check by party_type
+		const pdata = this.section_data("parties");
+		(pdata.parties || []).forEach((r) => {
+			if (!r || !r.party) return;
+			const key = { Customer: "customers", Supplier: "suppliers", Employee: "employees" }[r.party_type];
+			if (key && !ok(key, r.party)) r.party = "";
+		});
+		clearRow("suppliers", "suppliers", "party", "suppliers");
+		clearRow("workforce", "internal_team", "employee", "employees");
+		clearRow("materials", "materials", "item", "items");
+		if (basicsChanged) this.render_step();
 	}
 
 	patch_setup(fields) {
@@ -507,8 +575,13 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				this.template = this.find_template(name);
 				if (r.message && r.message.profile) {
 					this.payload.template_profile = r.message.profile;
-					this.payload.template_stages = this.payload.template_stages || [];
 				}
+				if (r.message && Array.isArray(r.message.template_stages)) {
+					this.payload.template_stages = r.message.template_stages;
+				}
+				// template changed → drop any edited stage list so it re-seeds
+				const sd = this.section_data("stages");
+				sd.stages = null;
 				this.render_step();
 			},
 			error: (r) => { this.set_busy(false); frappe.msgprint({ message: this.server_error_message(r, ""), indicator: "red" }); },
@@ -520,8 +593,8 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		const f = this.fields_data("basics");
 		const lookups = (this.ctx && this.ctx.lookups) || {};
 		const s = this.setup || {};
-		const linkOpts = (rows) => `<option value="">—</option>` + (rows || []).map((r) =>
-			`<option value="${r.name}" ${r.name === f.__tmp ? "selected" : ""}>${frappe.utils.escape_html(this.lookup_label(r))}</option>`).join("");
+		const LINK_MAP = { customer: "customers", project_manager: "users", cost_center: "cost_centers" };
+		const linkOpts = (field) => `<option value="">—</option>` + this._lookup_options(LINK_MAP[field], f[field] || s[field]);
 		this.set_step_body(`
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Project identity")}</h4>
@@ -545,11 +618,11 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 					<div class="wizard-field"><label>${this.t("Budget")}</label>
 						<input type="number" step="any" class="form-control pf-input" data-field="budget" value="${f.budget ?? s.budget ?? ""}"></div>
 					<div class="wizard-field"><label>${this.t("Customer / Owner")}</label>
-						<select class="form-control pf-input" data-field="customer">${linkOpts(lookups.customers)}</select></div>
+						<select class="form-control pf-input" data-field="customer">${linkOpts("customer")}</select></div>
 					<div class="wizard-field"><label>${this.t("Project Manager")}</label>
-						<select class="form-control pf-input" data-field="project_manager">${linkOpts(lookups.users)}</select></div>
+						<select class="form-control pf-input" data-field="project_manager">${linkOpts("project_manager")}</select></div>
 					<div class="wizard-field"><label>${this.t("Cost Center")}</label>
-						<select class="form-control pf-input" data-field="cost_center">${linkOpts(lookups.cost_centers)}</select></div>
+						<select class="form-control pf-input" data-field="cost_center">${linkOpts("cost_center")}</select></div>
 				</div>
 				<div class="wizard-field mt-3"><label>${this.t("Description")}</label>
 					<textarea class="form-control pf-input" data-field="description" rows="3">${frappe.utils.escape_html(f.description || s.description || "")}</textarea></div>
@@ -560,6 +633,19 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			if (v) this.body.find(`.pf-input[data-field="${k}"]`).val(v);
 		}
 		this.bind_profile_inputs("basics");
+		// auto-adopt the customer's activity when none is selected — the
+		// customer dropdown is already activity-filtered, so this only
+		// fires while the activity field is still empty
+		this.body.find('.pf-input[data-field="customer"]').on("change", (e) => {
+			const name = e.target.value;
+			if (!name || this._current_activity()) return;
+			const row = (lookups.customers || []).find((r) => r.name === name);
+			if (row && row.activity && this._activity_rows().some((a) => a.name === row.activity)) {
+				this.patch_setup({ activity: row.activity });
+				this.render_context_strip();
+				frappe.show_alert({ message: `${this.t("Activity")} → ${row.activity}`, indicator: "blue" });
+			}
+		});
 	}
 
 	render_step3() {
@@ -585,106 +671,376 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		this.bind_profile_inputs("specs");
 	}
 
+	// ── lookup-backed select helpers ─────────────────────────────────────
+	_current_company() { return this.context_strip ? this.context_strip.find(".ctx-company").val() : ""; }
+	_current_branch() { return this.context_strip ? this.context_strip.find(".ctx-branch").val() : ""; }
+	_current_activity() { return this.context_strip ? this.context_strip.find(".ctx-activity").val() : ""; }
+
+	// a lookup row is selectable only when its activity tag matches the
+	// activity chosen in the context strip (untagged rows stay shared)
+	_row_context_ok(r) {
+		const act = this._current_activity();
+		if (act && r && r.activity && r.activity !== act) return false;
+		return true;
+	}
+
+	_lookup_options(key, cur) {
+		const rows = (((this.ctx && this.ctx.lookups) || {})[key] || []).filter((r) => this._row_context_ok(r));
+		return rows.map((r) =>
+			`<option value="${r.name}" ${r.name === cur ? "selected" : ""}>${frappe.utils.escape_html(this.lookup_label(r))}</option>`).join("");
+	}
+
+	_select_options(values, cur) {
+		return (values || []).map((o) =>
+			`<option value="${frappe.utils.escape_html(o)}" ${o === cur ? "selected" : ""}>${frappe.utils.escape_html(this.t(o))}</option>`).join("");
+	}
+
+	// dependent party picker: link-type → select from lookups, else free text
+	_party_picker_html(row, idx, cssPrefix) {
+		const ptype = row.party_type || "";
+		const linkMap = { Customer: "customers", Supplier: "suppliers", Employee: "employees" };
+		const lkey = linkMap[ptype];
+		if (lkey) {
+			return `<select class="form-control ${cssPrefix}-party" data-idx="${idx}">
+				<option value="">—</option>${this._lookup_options(lkey, row.party)}</select>`;
+		}
+		return `<input type="text" class="form-control ${cssPrefix}-party" data-idx="${idx}" value="${frappe.utils.escape_html(row.party || "")}">`;
+	}
+
+	bind_party_picker(stepKey, listKey, cssPrefix, extraCols) {
+		const data = this.section_data(stepKey);
+		const rows = data[listKey] || [];
+		this.body.find(`.${cssPrefix}-del`).on("click", (e) => {
+			rows.splice(frappe.utils.cint($(e.currentTarget).data("idx")), 1);
+			this.render_step();
+		});
+		this.body.find(`.${cssPrefix}-add`).on("click", () => {
+			rows.push({});
+			this.render_step();
+		});
+		this.body.find(`.${cssPrefix}-type`).on("change", (e) => {
+			const i = frappe.utils.cint($(e.target).data("idx"));
+			rows[i] = rows[i] || {};
+			rows[i].party_type = $(e.target).val();
+			rows[i].party = "";
+			this.render_step();
+		});
+		this.body.find(`.${cssPrefix}-party`).on("input change", (e) => {
+			const i = frappe.utils.cint($(e.target).data("idx"));
+			rows[i] = rows[i] || {};
+			rows[i].party = $(e.target).val();
+		});
+		(extraCols || []).forEach(([col, css]) => {
+			this.body.find(`.${css}`).on("input", (e) => {
+				const i = frappe.utils.cint($(e.target).data("idx"));
+				rows[i] = rows[i] || {};
+				rows[i][col] = $(e.target).val();
+			});
+		});
+	}
+
 	render_step5() {
 		this._current_key = "parties";
-		const cols = [
-			{ key: "party_type", label: "Type" },
-			{ key: "party", label: "Party (Customer/Supplier/Employee)" },
-			{ key: "role", label: "Role / Scope" },
-			{ key: "contact", label: "Contact" },
-		];
-		const lookups = (this.ctx && this.ctx.lookups) || {};
+		const PARTY_TYPES = ["Customer", "Supplier", "Employee", "Consultant", "Government", "Other"];
 		const data = this.section_data("parties");
 		data.parties = Array.isArray(data.parties) ? data.parties : [];
+		// auto-fetch: seed the chosen customer as first party once
+		const basics = this.fields_data("basics") || {};
+		const cust = basics.customer || (this.setup && this.setup.customer);
+		if (cust && !data._customer_seeded && !data.parties.some((r) => r && r.party === cust)) {
+			data.parties.unshift({ party_type: "Customer", party: cust, role: "Client" });
+			data._customer_seeded = 1;
+		}
+		const bodyRows = data.parties.map((r, i) => `
+			<tr>
+				<td><select class="form-control pt-type" data-idx="${i}">
+					<option value="">—</option>${this._select_options(PARTY_TYPES, r.party_type)}</select></td>
+				<td>${this._party_picker_html(r, i, "pt")}</td>
+				<td><input type="text" class="form-control pt-c" data-idx="${i}" data-col="role" value="${frappe.utils.escape_html(r.role || "")}"></td>
+				<td><input type="text" class="form-control pt-c" data-idx="${i}" data-col="contact" value="${frappe.utils.escape_html(r.contact || "")}"></td>
+				<td><button type="button" class="btn btn-xs btn-danger pt-del" data-idx="${i}"><i class="fa fa-trash"></i></button></td>
+			</tr>`).join("");
 		this.set_step_body(`
 			${this.section_enabled("parties") ? `
 			<div class="wizard-section">
-				<h4 class="section-title">${this.t("Related parties")}</h4>
-				<p class="text-muted">${this.t("Clients, consultants, subcontractors, government entities — links to existing ERP records only.")}</p>
-				${this.repeatable_table("parties", "parties", cols, data.parties)}
+				<h4 class="section-title">${this.t("Customer & parties")}</h4>
+				<p class="text-muted">${this.t("Pick existing customers, suppliers or employees — records are fetched automatically.")}</p>
+				<div class="table-responsive"><table class="table table-bordered table-sm">
+					<thead><tr><th>${this.t("Type")}</th><th>${this.t("Party")}</th><th>${this.t("Role / Scope")}</th><th>${this.t("Contact")}</th><th></th></tr></thead>
+					<tbody>${bodyRows || `<tr><td colspan="5" class="text-muted text-center">${this.t("No parties — click Add row.")}</td></tr>`}</tbody>
+				</table></div>
+				<button type="button" class="btn btn-xs btn-primary pt-add"><i class="fa fa-plus"></i> ${this.t("Add row")}</button>
 				<div class="wizard-form-grid mt-3">
 					<div class="wizard-field"><label>${this.t("Notes")}</label>
 						<textarea class="form-control pf-input" data-field="notes" rows="2">${frappe.utils.escape_html(this.fields_data("parties").notes || "")}</textarea></div>
 				</div>
 			</div>` : `<div class="alert alert-info">${this.t("No parties section for this template.")}</div>`}`);
-		this.bind_repeatable("parties");
+		this.bind_party_picker("parties", "parties", "pt", [["role", "pt-c"], ["contact", "pt-c"]]);
 		this.bind_profile_inputs("parties");
+	}
+
+	// ── step 6: editable stages + per-stage tasks ────────────────────────
+	_ensure_wizard_stages() {
+		const data = this.section_data("stages");
+		if (!Array.isArray(data.stages)) {
+			data.stages = JSON.parse(JSON.stringify(this.payload.template_stages || []));
+		}
+		return data.stages;
+	}
+
+	_next_stage_code(stages) {
+		let max = 0;
+		(stages || []).forEach((s) => {
+			const m = /^ST-(\d+)$/i.exec(s.stage_code || "");
+			if (m) max = Math.max(max, parseInt(m[1], 10));
+		});
+		return `ST-${String(max + 1).padStart(2, "0")}`;
 	}
 
 	render_step6() {
 		this._current_key = "stages";
-		const stages = this.payload.template_stages || [];
-		const rows = stages.map((s) => `
-			<tr>
-				<td>${frappe.utils.escape_html(s.stage_code || "")}</td>
-				<td>${frappe.utils.escape_html(this.t(s.stage_name || ""))}</td>
-				<td>${frappe.utils.escape_html(s.stage_name_ar || "")}</td>
-				<td>${frappe.utils.escape_html(s.stage_type || "")}</td>
-				<td>${s.sequence_no ?? ""}</td>
-				<td>${s.duration_days ?? ""}</td>
-				<td>${s.weight_percent ?? ""}%</td>
-			</tr>`).join("");
+		const stages = this._ensure_wizard_stages();
+		const stageCards = stages.map((s, i) => {
+			s.tasks = Array.isArray(s.tasks) ? s.tasks : [];
+			const taskRows = s.tasks.map((t, j) => `
+				<tr>
+					<td><input type="text" class="form-control wz-task-name" data-s="${i}" data-t="${j}" data-col="task_name" value="${frappe.utils.escape_html(t.task_name || "")}" placeholder="${frappe.utils.escape_html(this.t("Task name"))}"></td>
+					<td style="width:110px"><input type="number" step="any" class="form-control wz-task-num" data-s="${i}" data-t="${j}" data-col="weight_percent" value="${t.weight_percent ?? ""}" placeholder="%"></td>
+					<td style="width:40px"><button type="button" class="btn btn-xs btn-danger wz-task-del" data-s="${i}" data-t="${j}"><i class="fa fa-trash"></i></button></td>
+				</tr>`).join("");
+			return `
+			<div class="wizard-section wz-stage-card">
+				<div class="d-flex justify-between align-items-center mb-2">
+					<strong><span class="badge badge-secondary">${frappe.utils.escape_html(s.stage_code || "")}</span> ${frappe.utils.escape_html(this.t("Stage"))} ${i + 1}</strong>
+					<button type="button" class="btn btn-xs btn-danger wz-stage-del" data-s="${i}"><i class="fa fa-trash"></i> ${this.t("Delete stage")}</button>
+				</div>
+				<div class="wizard-form-grid">
+					<div class="wizard-field"><label>${this.t("Name (EN)")}</label>
+						<input type="text" class="form-control wz-stage-in" data-s="${i}" data-col="stage_name" value="${frappe.utils.escape_html(s.stage_name || "")}"></div>
+					<div class="wizard-field"><label>${this.t("Name (AR)")}</label>
+						<input type="text" class="form-control wz-stage-in" data-s="${i}" data-col="stage_name_ar" value="${frappe.utils.escape_html(s.stage_name_ar || "")}" dir="rtl"></div>
+					<div class="wizard-field"><label>${this.t("Type")}</label>
+						<select class="form-control wz-stage-in" data-s="${i}" data-col="stage_type">
+							${this._select_options(["PHASE", "MILESTONE", "TASK"], s.stage_type)}</select></div>
+					<div class="wizard-field"><label>${this.t("Seq")}</label>
+						<input type="number" class="form-control wz-stage-in" data-s="${i}" data-col="sequence_no" value="${s.sequence_no ?? i + 1}"></div>
+					<div class="wizard-field"><label>${this.t("Days")}</label>
+						<input type="number" class="form-control wz-stage-in" data-s="${i}" data-col="duration_days" value="${s.duration_days ?? ""}"></div>
+					<div class="wizard-field"><label>${this.t("Weight %")}</label>
+						<input type="number" step="any" class="form-control wz-stage-in" data-s="${i}" data-col="weight_percent" value="${s.weight_percent ?? ""}"></div>
+					<div class="wizard-field span-2"><label>${this.t("Depends on (codes)")}</label>
+						<input type="text" class="form-control wz-stage-in" data-s="${i}" data-col="depends_on_codes" value="${frappe.utils.escape_html(s.depends_on_codes || "")}" placeholder="ST-01,ST-02"></div>
+				</div>
+				<div class="mt-2">
+					<div class="d-flex justify-between align-items-center mb-1">
+						<small class="text-muted">${this.t("Tasks in this stage")}</small>
+						<button type="button" class="btn btn-xs btn-default wz-task-add" data-s="${i}"><i class="fa fa-plus"></i> ${this.t("Add task")}</button>
+					</div>
+					<table class="table table-bordered table-sm">
+						<tbody>${taskRows || `<tr><td class="text-muted text-center">${this.t("No tasks")}</td><td></td><td></td></tr>`}</tbody>
+					</table>
+				</div>
+			</div>`;
+		}).join("");
 		this.set_step_body(`
 			<div class="wizard-section">
-				<h4 class="section-title">${this.t("Stages & tasks preview")}</h4>
-				<p class="text-muted">${this.t("Stages are generated from the template when the project is created. Dates follow the schedule window.")}</p>
-				<div class="table-responsive"><table class="table table-bordered table-sm">
-					<thead><tr><th>${this.t("Code")}</th><th>${this.t("Name")}</th><th>${this.t("Name (AR)")}</th><th>${this.t("Type")}</th><th>${this.t("Seq")}</th><th>${this.t("Days")}</th><th>${this.t("Weight")}</th></tr></thead>
-					<tbody>${rows || `<tr><td colspan="7" class="text-muted text-center">${this.t("No template stages — pick a template in step 1.")}</td></tr>`}</tbody>
-				</table></div>
+				<h4 class="section-title">${this.t("Stages & tasks")}</h4>
+				<p class="text-muted">${this.t("Edit template stages or add your own — each stage can hold tasks. Dates are distributed across the schedule window.")}</p>
+				${stageCards || `<div class="alert alert-info">${this.t("No stages — add one below or pick a template in step 1.")}</div>`}
+				<button type="button" class="btn btn-primary btn-sm wz-stage-add"><i class="fa fa-plus"></i> ${this.t("Add stage")}</button>
 			</div>`);
+		this.bind_stage_editor(stages);
+	}
+
+	bind_stage_editor(stages) {
+		const data = this.section_data("stages");
+		this.body.find(".wz-stage-in").on("input change", (e) => {
+			const $el = $(e.target);
+			const s = stages[frappe.utils.cint($el.data("s"))];
+			if (!s) return;
+			const col = $el.data("col");
+			if (["sequence_no", "duration_days", "weight_percent"].includes(col)) {
+				s[col] = $el.val() === "" ? null : parseFloat($el.val());
+			} else {
+				s[col] = $el.val();
+			}
+		});
+		this.body.find(".wz-task-name,.wz-task-num").on("input", (e) => {
+			const $el = $(e.target);
+			const s = stages[frappe.utils.cint($el.data("s"))];
+			if (!s) return;
+			s.tasks = s.tasks || [];
+			const t = s.tasks[frappe.utils.cint($el.data("t"))];
+			if (!t) return;
+			const col = $el.data("col");
+			t[col] = col === "weight_percent" ? ($el.val() === "" ? null : parseFloat($el.val())) : $el.val();
+		});
+		this.body.find(".wz-task-add").on("click", (e) => {
+			const s = stages[frappe.utils.cint($(e.currentTarget).data("s"))];
+			if (!s) return;
+			s.tasks = s.tasks || [];
+			s.tasks.push({ task_name: "", weight_percent: null });
+			this.render_step();
+		});
+		this.body.find(".wz-task-del").on("click", (e) => {
+			const $b = $(e.currentTarget);
+			const s = stages[frappe.utils.cint($b.data("s"))];
+			if (s && s.tasks) s.tasks.splice(frappe.utils.cint($b.data("t")), 1);
+			this.render_step();
+		});
+		this.body.find(".wz-stage-del").on("click", (e) => {
+			stages.splice(frappe.utils.cint($(e.currentTarget).data("s")), 1);
+			this.render_step();
+		});
+		this.body.find(".wz-stage-add").on("click", () => {
+			const seq = stages.reduce((m, s) => Math.max(m, frappe.utils.cint(s.sequence_no) || 0), 0) + 1;
+			stages.push({
+				stage_code: this._next_stage_code(stages),
+				stage_name: "", stage_name_ar: "", stage_type: "TASK",
+				sequence_no: seq, duration_days: 10, weight_percent: 0,
+				depends_on_codes: "", tasks: [],
+			});
+			this.render_step();
+		});
 	}
 
 	render_step7() {
 		this._current_key = "workforce";
-		const cols = [
-			{ key: "employee", label: "Employee / User" },
-			{ key: "role_in_project", label: "Role" },
-			{ key: "allocation_percent", label: "Allocation %" },
-		];
+		const data = this.section_data("workforce");
+		data.internal_team = Array.isArray(data.internal_team) ? data.internal_team : [];
+		const lookups = (this.ctx && this.ctx.lookups) || {};
+		void lookups;
+		const bodyRows = data.internal_team.map((r, i) => `
+			<tr>
+				<td><select class="form-control wf-member" data-idx="${i}">
+					<option value="">—</option>
+					<optgroup label="${frappe.utils.escape_html(this.t("Employees"))}">${this._lookup_options("employees", r.employee || r.member)}</optgroup>
+					<optgroup label="${frappe.utils.escape_html(this.t("Users"))}">${this._lookup_options("users", r.employee || r.member)}</optgroup>
+				</select></td>
+				<td><input type="text" class="form-control wf-c" data-idx="${i}" data-col="role_in_project" value="${frappe.utils.escape_html(r.role_in_project || "")}" placeholder="${frappe.utils.escape_html(this.t("Role"))}"></td>
+				<td style="width:110px"><input type="number" step="any" class="form-control wf-c" data-idx="${i}" data-col="allocation_percent" value="${r.allocation_percent ?? ""}"></td>
+				<td style="width:40px"><button type="button" class="btn btn-xs btn-danger wf-del" data-idx="${i}"><i class="fa fa-trash"></i></button></td>
+			</tr>`).join("");
 		this.set_step_body(`
 			${this.section_enabled("team") || this.section_enabled("resources") ? `
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Workforce & internal team")}</h4>
-				<p class="text-muted">${this.t("Company employees assigned to the project team. Temporary labor and crews can be listed under Suppliers & Subcontractors.")}</p>
-				${this.repeatable_table("workforce", "internal_team", cols)}
+				<p class="text-muted">${this.t("Employees are fetched automatically — pick from existing records. Temporary labor and crews go under Suppliers & Subcontractors.")}</p>
+				<div class="table-responsive"><table class="table table-bordered table-sm">
+					<thead><tr><th>${this.t("Employee / User")}</th><th>${this.t("Role")}</th><th>${this.t("Allocation %")}</th><th></th></tr></thead>
+					<tbody>${bodyRows || `<tr><td colspan="4" class="text-muted text-center">${this.t("No team members — click Add row.")}</td></tr>`}</tbody>
+				</table></div>
+				<button type="button" class="btn btn-xs btn-primary wf-add"><i class="fa fa-plus"></i> ${this.t("Add row")}</button>
 			</div>` : `<div class="alert alert-info">${this.t("No workforce section for this template.")}</div>`}`);
-		this.bind_repeatable("workforce");
+		const rows = data.internal_team;
+		this.body.find(".wf-add").on("click", () => { rows.push({}); this.render_step(); });
+		this.body.find(".wf-del").on("click", (e) => { rows.splice(frappe.utils.cint($(e.currentTarget).data("idx")), 1); this.render_step(); });
+		this.body.find(".wf-member").on("change", (e) => {
+			const i = frappe.utils.cint($(e.target).data("idx"));
+			rows[i] = rows[i] || {};
+			rows[i].employee = $(e.target).val();
+		});
+		this.body.find(".wf-c").on("input", (e) => {
+			const $el = $(e.target);
+			const i = frappe.utils.cint($el.data("idx"));
+			rows[i] = rows[i] || {};
+			rows[i][$el.data("col")] = $el.data("col") === "allocation_percent" && $el.val() !== ""
+				? parseFloat($el.val()) : $el.val();
+		});
 	}
 
 	render_step8() {
 		this._current_key = "suppliers";
-		const cols = [
-			{ key: "party_type", label: "Type" },
-			{ key: "party", label: "Supplier / Subcontractor" },
-			{ key: "scope", label: "Scope of work" },
-		];
+		const data = this.section_data("suppliers");
+		data.suppliers = Array.isArray(data.suppliers) ? data.suppliers : [];
+		const SUPPLIER_TYPES = ["Supplier", "Subcontractor", "Consultant", "Other"];
+		const bodyRows = data.suppliers.map((r, i) => `
+			<tr>
+				<td><select class="form-control sp-type" data-idx="${i}">
+					<option value="">—</option>${this._select_options(SUPPLIER_TYPES, r.party_type)}</select></td>
+				<td>${this._party_picker_html({ party_type: r.party_type === "Subcontractor" ? "Supplier" : r.party_type, party: r.party }, i, "sp")}</td>
+				<td><input type="text" class="form-control sp-c" data-idx="${i}" data-col="scope" value="${frappe.utils.escape_html(r.scope || "")}" placeholder="${frappe.utils.escape_html(this.t("Scope of work"))}"></td>
+				<td style="width:40px"><button type="button" class="btn btn-xs btn-danger sp-del" data-idx="${i}"><i class="fa fa-trash"></i></button></td>
+			</tr>`).join("");
 		this.set_step_body(`
 			${this.section_enabled("parties") ? `
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Suppliers & subcontractors")}</h4>
-				<p class="text-muted">${this.t("Optional — references existing Supplier records. Not required to create the project.")}</p>
-				${this.repeatable_table("suppliers", "suppliers", cols)}
+				<p class="text-muted">${this.t("Suppliers are fetched automatically from existing records. Optional — not required to create the project.")}</p>
+				<div class="table-responsive"><table class="table table-bordered table-sm">
+					<thead><tr><th>${this.t("Type")}</th><th>${this.t("Supplier / Subcontractor")}</th><th>${this.t("Scope of work")}</th><th></th></tr></thead>
+					<tbody>${bodyRows || `<tr><td colspan="4" class="text-muted text-center">${this.t("No suppliers — click Add row.")}</td></tr>`}</tbody>
+				</table></div>
+				<button type="button" class="btn btn-xs btn-primary sp-add"><i class="fa fa-plus"></i> ${this.t("Add row")}</button>
 			</div>` : `<div class="alert alert-info">${this.t("No suppliers section for this template.")}</div>`}`);
-		this.bind_repeatable("suppliers");
+		const rows = data.suppliers;
+		this.body.find(".sp-add").on("click", () => { rows.push({}); this.render_step(); });
+		this.body.find(".sp-del").on("click", (e) => { rows.splice(frappe.utils.cint($(e.currentTarget).data("idx")), 1); this.render_step(); });
+		this.body.find(".sp-type").on("change", (e) => {
+			const i = frappe.utils.cint($(e.target).data("idx"));
+			rows[i] = rows[i] || {};
+			rows[i].party_type = $(e.target).val();
+			rows[i].party = "";
+			this.render_step();
+		});
+		this.body.find(".sp-party").on("input change", (e) => {
+			const i = frappe.utils.cint($(e.target).data("idx"));
+			rows[i] = rows[i] || {};
+			rows[i].party = $(e.target).val();
+		});
+		this.body.find(".sp-c").on("input", (e) => {
+			const $el = $(e.target);
+			const i = frappe.utils.cint($el.data("idx"));
+			rows[i] = rows[i] || {};
+			rows[i][$el.data("col")] = $el.val();
+		});
 	}
 
 	render_step9() {
 		this._current_key = "materials";
-		const cols = [
-			{ key: "item", label: "Item / Material" },
-			{ key: "qty", label: "Qty" },
-			{ key: "uom", label: "UOM" },
-			{ key: "purpose", label: "Purpose" },
-		];
+		const data = this.section_data("materials");
+		data.materials = Array.isArray(data.materials) ? data.materials : [];
+		const bodyRows = data.materials.map((r, i) => `
+			<tr>
+				<td><select class="form-control mt-item" data-idx="${i}">
+					<option value="">—</option>${this._lookup_options("items", r.item)}</select></td>
+				<td style="width:100px"><input type="number" step="any" class="form-control mt-c" data-idx="${i}" data-col="qty" value="${r.qty ?? ""}"></td>
+				<td style="width:90px"><input type="text" class="form-control mt-c" data-idx="${i}" data-col="uom" value="${frappe.utils.escape_html(r.uom || "")}" placeholder="UOM"></td>
+				<td><input type="text" class="form-control mt-c" data-idx="${i}" data-col="purpose" value="${frappe.utils.escape_html(r.purpose || "")}"></td>
+				<td style="width:40px"><button type="button" class="btn btn-xs btn-danger mt-del" data-idx="${i}"><i class="fa fa-trash"></i></button></td>
+			</tr>`).join("");
 		this.set_step_body(`
 			${this.section_enabled("materials") ? `
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Materials & equipment")}</h4>
-				<p class="text-muted">${this.t("Planned materials and equipment — feeds procurement planning. Optional.")}</p>
-				${this.repeatable_table("materials", "materials", cols)}
+				<p class="text-muted">${this.t("Items are fetched automatically from the item master, filtered by the selected activity.")}</p>
+				<div class="table-responsive"><table class="table table-bordered table-sm">
+					<thead><tr><th>${this.t("Item / Material")}</th><th>${this.t("Qty")}</th><th>${this.t("UOM")}</th><th>${this.t("Purpose")}</th><th></th></tr></thead>
+					<tbody>${bodyRows || `<tr><td colspan="5" class="text-muted text-center">${this.t("No rows")}</td></tr>`}</tbody>
+				</table></div>
+				<button type="button" class="btn btn-xs btn-primary mt-add"><i class="fa fa-plus"></i> ${this.t("Add row")}</button>
 			</div>` : `<div class="alert alert-info">${this.t("No materials section for this template.")}</div>`}`);
-		this.bind_repeatable("materials");
+		const rows = data.materials;
+		const lookups = (this.ctx && this.ctx.lookups) || {};
+		this.body.find(".mt-add").on("click", () => { rows.push({}); this.render_step(); });
+		this.body.find(".mt-del").on("click", (e) => { rows.splice(frappe.utils.cint($(e.currentTarget).data("idx")), 1); this.render_step(); });
+		this.body.find(".mt-item").on("change", (e) => {
+			const i = frappe.utils.cint($(e.target).data("idx"));
+			rows[i] = rows[i] || {};
+			rows[i].item = $(e.target).val();
+			const it = (lookups.items || []).find((r) => r.name === rows[i].item);
+			if (it && it.stock_uom && !rows[i].uom) {
+				rows[i].uom = it.stock_uom;
+				this.body.find(`.mt-c[data-idx="${i}"][data-col="uom"]`).val(it.stock_uom);
+			}
+		});
+		this.body.find(".mt-c").on("input", (e) => {
+			const $el = $(e.target);
+			const i = frappe.utils.cint($el.data("idx"));
+			rows[i] = rows[i] || {};
+			const col = $el.data("col");
+			rows[i][col] = col === "qty" && $el.val() !== "" ? parseFloat($el.val()) : $el.val();
+		});
 	}
 
 	render_step10() {
@@ -850,6 +1206,11 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 
 	generate() {
 		if (!this.setup_name) { this.ensure_setup(() => this.generate()); return; }
+		// persist the review-step payload first so nothing is lost
+		this.save_current_step(() => this._do_generate());
+	}
+
+	_do_generate() {
 		frappe.confirm(
 			this.t("Generate the project now? This creates the Project, stages, budget and team."),
 			() => {

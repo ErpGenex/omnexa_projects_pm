@@ -95,6 +95,7 @@ def _execute(setup) -> dict:
 	project = _create_project(setup, payload, specs)
 	stages = _create_stages(project.name, setup, payload)
 	team_count = _apply_team(project, workforce, parties)
+	stakeholder_count = _create_stakeholders(project.name, setup, parties)
 	budget_count = _create_budget(project, setup, budget_sec)
 	# risks stay in the setup payload — Risk Register is contract-bound
 	_risks = len(quality.get("risks") or [])
@@ -115,6 +116,7 @@ def _execute(setup) -> dict:
 		"stage_count": len(stages),
 		"budget_lines": budget_count,
 		"team_members": team_count,
+		"stakeholders": stakeholder_count,
 		"risks": _risks,
 	}
 
@@ -195,8 +197,16 @@ def _map_project_type(project_type: str | None) -> str:
 	return mapping.get(key, "Other")
 
 
+def _wizard_stages(payload: dict) -> list:
+	"""Stages edited in wizard step 6 take precedence over template stages."""
+	edited = _section(payload, "stages").get("stages")
+	if isinstance(edited, list) and edited:
+		return [s for s in edited if isinstance(s, dict)]
+	return payload.get("template_stages") or []
+
+
 def _create_stages(project_name: str, setup, payload: dict) -> list[str]:
-	stages = payload.get("template_stages") or []
+	stages = _wizard_stages(payload)
 	if not stages:
 		return []
 	# allow user-adjusted schedule dates from schedule step
@@ -240,9 +250,99 @@ def _create_stages(project_name: str, setup, payload: dict) -> list[str]:
 		})
 		doc.insert(ignore_permissions=True)
 		created.append(doc.name)
+		_create_stage_tasks(project_name, setup, code, s, sd, ed)
 		if not overrides.get(code, {}).get("end"):
 			cursor = add_days(ed, 1)
 	return created
+
+
+def _create_stage_tasks(project_name: str, setup, stage_code: str, stage: dict, sd, ed) -> int:
+	"""Create PM WBS Task rows for tasks defined under a wizard stage."""
+	if not frappe.db.exists("DocType", "PM WBS Task"):
+		return 0
+	tasks = stage.get("tasks") or []
+	count = 0
+	for t in tasks:
+		if not isinstance(t, dict):
+			continue
+		name = (t.get("task_name") or "").strip()
+		if not name:
+			continue
+		tdoc = frappe.get_doc({
+			"doctype": "PM WBS Task",
+			"project": project_name,
+			"task_name": name,
+			"planned_start": sd,
+			"planned_end": ed,
+			"weight_percent": flt(t.get("weight_percent")),
+			"progress_percent": 0,
+			"status": "Planned",
+			"sequence_no": cint(t.get("sequence_no")) or None,
+			"reporting_tag": stage_code,
+			"description": t.get("description"),
+			"company": setup.company,
+			"branch": setup.branch,
+			"activity": setup.activity,
+		})
+		tdoc.insert(ignore_permissions=True)
+		count += 1
+	return count
+
+
+_PARTY_ROLE_MAP = {
+	"customer": "Client",
+	"client": "Client",
+	"sponsor": "Sponsor",
+	"supplier": "Contractor",
+	"subcontractor": "Contractor",
+	"contractor": "Contractor",
+	"consultant": "Consultant",
+	"government": "Regulator",
+	"regulator": "Regulator",
+	"employee": "Other",
+	"other": "Other",
+}
+
+_PARTY_DOCTYPE = {"Customer": "Customer", "Supplier": "Supplier", "Employee": "Employee"}
+_PARTY_NAME_FIELD = {"Customer": "customer_name", "Supplier": "supplier_name", "Employee": "employee_name"}
+
+
+def _create_stakeholders(project_name: str, setup, parties: dict) -> int:
+	"""Register wizard parties as PM Stakeholder Register rows."""
+	if not frappe.db.exists("DocType", "PM Stakeholder Register"):
+		return 0
+	rows = parties.get("parties") or []
+	count = 0
+	for r in rows:
+		if not isinstance(r, dict):
+			continue
+		party = (r.get("party") or r.get("stakeholder_name") or "").strip()
+		if not party:
+			continue
+		ptype = (r.get("party_type") or "").strip()
+		role = _PARTY_ROLE_MAP.get(ptype.lower(), "Other")
+		organization = r.get("organization")
+		dt = _PARTY_DOCTYPE.get(ptype)
+		if dt and frappe.db.exists(dt, party):
+			organization = organization or frappe.db.get_value(dt, party, _PARTY_NAME_FIELD[dt])
+		contact = (r.get("contact") or "").strip()
+		doc = frappe.get_doc({
+			"doctype": "PM Stakeholder Register",
+			"project": project_name,
+			"stakeholder_name": party,
+			"organization": organization,
+			"role": role,
+			"engagement_strategy": r.get("role"),
+			"contact_email": contact if "@" in contact else None,
+			"contact_phone": None if "@" in contact else (contact or None),
+			"status": "Active",
+			"company": setup.company,
+			"branch": setup.branch,
+			"activity": setup.activity,
+		})
+		doc.insert(ignore_permissions=True)
+		count += 1
+	return count
 
 
 def _apply_team(project_doc, workforce: dict, parties: dict) -> int:

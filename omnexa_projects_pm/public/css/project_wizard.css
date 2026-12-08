@@ -1013,3 +1013,12 @@
 }
 .pm-wizard .rt-input { min-width: 90px; }
 .pm-wizard .table td, .pm-wizard .table th { vertical-align: middle; }
+.pm-wizard .wz-stage-card {
+	border: 1px solid var(--wz-border, #e2e8f0);
+	border-radius: 8px;
+	padding: 12px;
+	margin-bottom: 12px;
+	background: var(--wz-card-bg, #fafbfc);
+}
+.pm-wizard .wz-stage-card .table td { padding: 4px 6px; }
+.pm-wizard [dir="rtl"] .wz-stage-card { text-align: right; }
