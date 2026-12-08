@@ -1,0 +1,22 @@
+{
+ "add_total_row": 1,
+ "columns": [],
+ "doctype": "Report",
+ "filters": [
+  {"fieldname": "company", "fieldtype": "Link", "label": "Company", "options": "Company"},
+  {"fieldname": "branch", "fieldtype": "Link", "label": "Branch", "options": "Branch"},
+  {"fieldname": "project", "fieldtype": "Link", "label": "Project Contract", "options": "Project Contract"},
+  {"fieldname": "only_variance", "fieldtype": "Check", "label": "Only items needing review"}
+ ],
+ "is_standard": "Yes",
+ "module": "Omnexa Projects PM",
+ "name": "Project GL Reconciliation",
+ "ref_doctype": "Project Contract",
+ "report_name": "Project GL Reconciliation",
+ "report_type": "Script Report",
+ "roles": [
+  {"role": "System Manager"},
+  {"role": "Project Manager"},
+  {"role": "Accounts Manager"}
+ ]
+}
