@@ -1,6 +1,139 @@
 // Copyright (c) 2026, Omnexa and contributors
 // License: MIT. See license.txt
 
+/* ── Report-specific visual identity (matches reference palette) ── */
+var REPORT_SLUG = "egx-report-project-cost-ledger";
+
+function ensure_report_extras() {
+	if (!document.body.classList.contains(REPORT_SLUG)) return;
+
+	if (!document.getElementById("pcl-palette-style")) {
+		var st = document.createElement("style");
+		st.id = "pcl-palette-style";
+		st.textContent = [
+			"body." + REPORT_SLUG + " .page-head .title-text { color: #14213D !important; font-weight: 700; }",
+			"body." + REPORT_SLUG + " .page-head .indicator { color: #0756D8 !important; }",
+			"body." + REPORT_SLUG + " .unified-breadcrumbs, body." + REPORT_SLUG + " .unified-breadcrumbs a { color: #4a6fa5 !important; }",
+			"body." + REPORT_SLUG + " .dt-cell.project { color: #0756D8 !important; font-weight: 600; }",
+			"body." + REPORT_SLUG + " .pcc-act { border: none; background: transparent; padding: 2px 5px; cursor: pointer; font-size: 13px; line-height: 1; border-radius: 4px; }",
+			"body." + REPORT_SLUG + " .pcc-act-view, body." + REPORT_SLUG + " .pcc-act-edit { color: #0756D8; }",
+			"body." + REPORT_SLUG + " .pcc-act-del { color: #d64545; }",
+			"body." + REPORT_SLUG + " .pcc-act:hover { background: #E8F0FE; }",
+			"body." + REPORT_SLUG + " .toolbar-right .btn { font-weight: 600; }",
+			"body." + REPORT_SLUG + " .unified-table-toolbar { background: #FFFFFF; border: 1px solid #D8E5F8; border-radius: 8px; padding: 8px 12px; }",
+		].join("\n");
+		document.head.appendChild(st);
+	}
+
+	// subtitle under page title
+	var title = document.querySelector(".page-head .title-text");
+	if (title && title.textContent.trim() === "Project Cost Ledger" && !document.getElementById("pcl-subtitle")) {
+		var sub = document.createElement("div");
+		sub.id = "pcl-subtitle";
+		sub.textContent = "Track and analyze project costs with detailed breakdowns";
+		sub.style.cssText = "color:#5b7290;font-size:13px;font-weight:400;margin-top:2px;";
+		title.parentNode.appendChild(sub);
+	}
+
+	// breadcrumb: Home > Projects > Project Cost Ledger
+	var crumbs = document.querySelector(".unified-breadcrumbs");
+	if (crumbs && !crumbs.querySelector(".pcl-crumbs-fixed") && !crumbs.querySelector("a[href*='/projects']")) {
+		var a = document.createElement("a");
+		a.href = "/app/project";
+		a.textContent = "Projects";
+		a.className = "pcl-crumbs-fixed";
+		crumbs.insertBefore(document.createTextNode(" › "), crumbs.lastChild);
+		crumbs.appendChild(a);
+	}
+
+	ensure_export_buttons();
+}
+
+function get_report_filter_values() {
+	var vals = {};
+	var report = frappe.query_report;
+	if (!report || !report.filters) return vals;
+	report.filters.forEach(function (f) {
+		if (f && f.df && f.get_value) {
+			vals[f.df.fieldname] = f.get_value();
+		}
+	});
+	return vals;
+}
+
+function excel_export() {
+	var vals = get_report_filter_values();
+	var f = document.createElement("form");
+	f.method = "POST";
+	f.action = "/api/method/frappe.desk.query_report.export_query";
+	var fields = {
+		report_name: "Project Cost Ledger",
+		file_format_type: "Excel",
+		filters: JSON.stringify(vals),
+		applied_filters: JSON.stringify(vals),
+		include_filters: "1",
+	};
+	Object.keys(fields).forEach(function (k) {
+		var i = document.createElement("input");
+		i.type = "hidden"; i.name = k; i.value = fields[k];
+		f.appendChild(i);
+	});
+	document.body.appendChild(f);
+	f.submit();
+	f.remove();
+}
+
+function ensure_export_buttons() {
+	var toolbar = document.querySelector(".unified-table-toolbar .toolbar-right");
+	if (!toolbar || document.getElementById("pcl-excel-btn")) return;
+
+	var excel = document.createElement("button");
+	excel.type = "button"; excel.id = "pcl-excel-btn";
+	excel.className = "btn btn-default btn-xs";
+	excel.innerHTML = '<i class="fa fa-file-excel-o" style="color:#1e9e50"></i> Excel';
+	excel.onclick = excel_export;
+
+	var pdf = document.createElement("button");
+	pdf.type = "button"; pdf.id = "pcl-pdf-btn";
+	pdf.className = "btn btn-default btn-xs";
+	pdf.innerHTML = '<i class="fa fa-file-pdf-o" style="color:#c0392b"></i> PDF';
+	pdf.onclick = function () { window.print(); };
+
+	var more = document.createElement("div");
+	more.className = "btn-group pcl-more";
+	more.innerHTML =
+		'<button type="button" class="btn btn-default btn-xs dropdown-toggle" data-toggle="dropdown">' +
+		'<i class="fa fa-ellipsis-v"></i> <span class="caret"></span></button>' +
+		'<ul class="dropdown-menu dropdown-menu-right">' +
+		'<li><a href="#" data-pmore="refresh"><i class="fa fa-refresh"></i> ' + __("Refresh") + '</a></li>' +
+		'<li><a href="#" data-pmore="clear"><i class="fa fa-eraser"></i> ' + __("Clear Filters") + '</a></li>' +
+		'<li><a href="#" data-pmore="details"><i class="fa fa-info-circle"></i> ' + __("Report Details") + '</a></li>' +
+		'</ul>';
+
+	toolbar.insertBefore(more, toolbar.firstChild);
+	toolbar.insertBefore(pdf, toolbar.firstChild);
+	toolbar.insertBefore(excel, toolbar.firstChild);
+
+	more.addEventListener("click", function (e) {
+		var a = e.target.closest("[data-pmore]");
+		if (!a) return;
+		e.preventDefault();
+		var act = a.getAttribute("data-pmore");
+		if (act === "refresh") frappe.query_report.refresh();
+		else if (act === "clear") {
+			frappe.query_report.filters.forEach(function (f) {
+				if (f && f.df && f.set_value) f.set_value("");
+			});
+			frappe.query_report.refresh();
+		} else if (act === "details") {
+			frappe.msgprint({
+				title: __("Project Cost Ledger"),
+				message: __("Financial report: planned budget, actual cost, committed (draft), budget variance, actual revenue and gross profit per project, respecting Company → Branch → Activity context."),
+			});
+		}
+	});
+}
+
 frappe.query_reports["Project Cost Ledger"] = {
 	// Filters are defined in the Report document (from_date, to_date,
 	// company, branch, activity, project, status).
@@ -13,6 +146,7 @@ frappe.query_reports["Project Cost Ledger"] = {
 	after_datatable_render: function () {
 		bind_row_actions();
 		ensure_filter_buttons();
+		ensure_report_extras();
 		var desc = document.querySelector(".unified-stats-panel .stats-description");
 		if (desc) desc.textContent = __("Click to view project statistics and charts");
 	},
@@ -22,9 +156,9 @@ frappe.query_reports["Project Cost Ledger"] = {
 			var p = frappe.utils.escape_html(row.project || "");
 			return (
 				'<div class="pcc-row-actions">' +
-				'<button type="button" class="btn btn-xs btn-default" data-pact="view" data-pname="' + p + '">' + __("View") + "</button> " +
-				'<button type="button" class="btn btn-xs btn-default" data-pact="edit" data-pname="' + p + '">' + __("Edit") + "</button> " +
-				'<button type="button" class="btn btn-xs btn-danger" data-pact="del" data-pname="' + p + '">' + __("Delete") + "</button>" +
+				'<button type="button" class="pcc-act pcc-act-view" data-pact="view" data-pname="' + p + '" title="' + __("View") + '"><i class="fa fa-eye"></i></button>' +
+				'<button type="button" class="pcc-act pcc-act-edit" data-pact="edit" data-pname="' + p + '" title="' + __("Edit") + '"><i class="fa fa-pencil"></i></button>' +
+				'<button type="button" class="pcc-act pcc-act-del" data-pact="del" data-pname="' + p + '" title="' + __("Delete") + '"><i class="fa fa-trash"></i></button>' +
 				"</div>"
 			);
 		}
