@@ -269,27 +269,45 @@ def _resolve_activity(setup, basics: dict) -> str | None:
 	filters = {"status": "Active"}
 	if company:
 		filters["company"] = company
+
+	def _first_dynamic(rows):
+		for r in rows:
+			act = getattr(r, "activity", None)
+			if act and not frappe.db.get_value("Activity", act, "is_system"):
+				return act
+		return None
+
 	if branch and frappe.db.exists("DocType", "Branch Activity"):
 		rows = frappe.get_all(
 			"Branch Activity",
 			filters={**filters, "branch": branch},
 			fields=["activity"],
 			order_by="name",
-			limit_page_length=1,
+			limit_page_length=10,
 		)
-		if rows:
-			return rows[0].activity
+		dyn = _first_dynamic(rows)
+		if dyn:
+			return dyn
 	if frappe.db.exists("DocType", "Branch Activity"):
 		rows = frappe.get_all(
 			"Branch Activity",
 			filters=filters,
 			fields=["activity"],
 			order_by="name",
-			limit_page_length=1,
+			limit_page_length=10,
 		)
-		if rows:
-			return rows[0].activity
-	rows = frappe.get_all("Activity", filters={"status": "Active"}, fields=["name"], order_by="name", limit_page_length=1)
+		dyn = _first_dynamic(rows)
+		if dyn:
+			return dyn
+	# Dynamic activities only — static (is_system=1) activities express apps
+	# and stay inside Company/Branch settings.
+	rows = frappe.get_all(
+		"Activity",
+		filters={"status": "Active", "is_system": 0},
+		fields=["name"],
+		order_by="name",
+		limit_page_length=1,
+	)
 	return rows[0].name if rows else None
 
 
@@ -303,7 +321,9 @@ def _selected_desk_activity() -> str | None:
 
 
 def _activity_assigned(activity: str, company: str | None, branch: str | None) -> bool:
-	"""True when ``activity`` is actively assigned to the branch/company scope."""
+	"""True when ``activity`` is a dynamic activity actively assigned to scope."""
+	if not activity or frappe.db.get_value("Activity", activity, "is_system"):
+		return False
 	if not frappe.db.exists("DocType", "Branch Activity"):
 		return frappe.db.exists("Activity", activity)
 	filters = {"activity": activity, "status": "Active"}

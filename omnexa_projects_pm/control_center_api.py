@@ -42,7 +42,7 @@ def _gl_actuals(cost_center: str | None) -> float:
 		SELECT COALESCE(SUM(ja.debit - ja.credit), 0) AS net
 		FROM `tabJournal Entry Account` ja
 		INNER JOIN `tabJournal Entry` je ON je.name = ja.parent
-		WHERE ja.cost_center = %s AND je.docstatus = 1 AND je.is_cancelled = 0
+		WHERE ja.cost_center = %s AND je.docstatus = 1
 		""",
 		(cost_center,),
 		as_dict=True,

@@ -161,7 +161,9 @@ def get_wizard_context(setup_name: str | None = None) -> dict:
 		"lookups": {
 			"companies": _lookup("Company", {"status": "Active"}, ["name", "company_name", "default_currency"], 50),
 			"branches": _lookup("Branch", {"status": "Active"}, ["name", "branch_name", "company"], 200),
-			"activities": _lookup("Activity", {"status": "Active"}, ["name", "activity_name_en", "activity_name_ar"], 200),
+			# Dynamic activities only — static (is_system=1) activities express
+			# apps and are managed inside Company/Branch settings.
+			"activities": _lookup("Activity", {"status": "Active", "is_system": 0}, ["name", "activity_name_en", "activity_name_ar"], 200),
 			"customers": _lookup_scoped("Customer", ["name", "customer_name", "activity"], 500, {"status": "Active"}),
 			"suppliers": _lookup_scoped("Supplier", ["name", "supplier_name", "activity"], 500, {"status": "Active"}),
 			"employees": _lookup_scoped("Employee", ["name", "employee_name", "activity"], 500, {"status": "Active"}),
