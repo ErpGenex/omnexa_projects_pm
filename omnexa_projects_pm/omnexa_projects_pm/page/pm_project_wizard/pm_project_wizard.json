@@ -1,0 +1,23 @@
+{
+ "doctype": "Page",
+ "name": "pm-project-wizard",
+ "module": "Omnexa Projects PM",
+ "title": "Project Wizard",
+ "icon": "magic",
+ "standard": "Yes",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Project Manager"
+  },
+  {
+   "role": "Projects Manager"
+  },
+  {
+   "role": "Desk User"
+  }
+ ],
+ "page_name": "pm-project-wizard"
+}

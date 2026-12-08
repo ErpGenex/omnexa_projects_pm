@@ -1,0 +1,248 @@
+# Copyright (c) 2026, Omnexa and contributors
+# License: MIT. See license.txt
+
+"""Backend API for the generic Project Wizard (omnexa_projects_pm).
+
+The wizard edits a ``PM Project Setup`` draft; ``generate_project``
+materializes a core ``Project`` + ``PM Project Stage`` rows + optional
+``Project Budget`` + team members. Fully independent of
+omnexa_construction — only shared ERP masters (Company/Branch/Activity/
+Customer/Supplier/Employee/User) are referenced.
+"""
+
+from __future__ import annotations
+
+import json
+
+import frappe
+from frappe import _
+from frappe.utils import cint, flt, getdate, today
+
+from omnexa_projects_pm.wizard.template_engine import (
+	get_template_profile,
+	seed_generic_templates,
+)
+
+WIZARD_STEPS = [
+	{"step": 1, "key": "template", "title": "Template & Type"},
+	{"step": 2, "key": "basics", "title": "Basic Data"},
+	{"step": 3, "key": "scope", "title": "Scope"},
+	{"step": 4, "key": "specs", "title": "Specifications"},
+	{"step": 5, "key": "parties", "title": "Customer & Parties"},
+	{"step": 6, "key": "stages", "title": "Stages & Tasks"},
+	{"step": 7, "key": "workforce", "title": "Workforce & HR"},
+	{"step": 8, "key": "suppliers", "title": "Suppliers & Subcontractors"},
+	{"step": 9, "key": "materials", "title": "Materials & Equipment"},
+	{"step": 10, "key": "budget", "title": "Budget & Costs"},
+	{"step": 11, "key": "documents", "title": "Documents"},
+	{"step": 12, "key": "schedule", "title": "Schedule"},
+	{"step": 13, "key": "quality", "title": "Quality & Risks"},
+	{"step": 14, "key": "review", "title": "Review & Approve"},
+]
+
+# payload keys promoted to real columns on PM Project Setup
+_PROMOTED = {
+	"project_name", "project_code", "project_type", "description",
+	"scope_of_work", "company", "branch", "activity", "customer",
+	"project_manager", "priority", "start_date", "end_date",
+	"currency", "budget",
+}
+
+
+def _payload(setup) -> dict:
+	raw = setup.get("payload")
+	if not raw:
+		return {}
+	try:
+		return json.loads(raw) if isinstance(raw, str) else (raw or {})
+	except Exception:
+		return {}
+
+
+def _lookup(doctype: str, filters: dict | None = None, fields: list | None = None, limit: int = 500):
+	if not frappe.db.exists("DocType", doctype):
+		return []
+	return frappe.get_all(
+		doctype,
+		filters=filters or {},
+		fields=fields or ["name"],
+		limit_page_length=limit,
+		order_by="name asc",
+	)
+
+
+@frappe.whitelist()
+def get_wizard_context(setup_name: str | None = None) -> dict:
+	"""Everything the wizard UI needs in one call."""
+	seed_generic_templates()
+	setup = None
+	payload = {}
+	if setup_name and frappe.db.exists("PM Project Setup", setup_name):
+		setup = frappe.get_doc("PM Project Setup", setup_name)
+		payload = _payload(setup)
+
+	templates = []
+	for t in _lookup(
+		"PM Project Template",
+		filters={"status": "Active"},
+		fields=["name", "template_code", "template_name", "template_name_ar",
+				"project_type", "wizard_profile"],
+	):
+		profile = get_template_profile(t.name)
+		templates.append({
+			"name": t.name,
+			"template_code": t.template_code,
+			"template_name": t.template_name,
+			"template_name_ar": t.template_name_ar,
+			"project_type": t.project_type,
+			"profile": profile,
+		})
+
+	company = frappe.defaults.get_user_default("Company") or (
+		_lookup("Company", {"status": "Active"}, ["name"], 1)[0]["name"]
+		if _lookup("Company", {"status": "Active"}, ["name"], 1) else None
+	)
+
+	return {
+		"setup": setup.as_dict() if setup else None,
+		"payload": payload,
+		"steps": WIZARD_STEPS,
+		"templates": templates,
+		"lookups": {
+			"companies": _lookup("Company", {"status": "Active"}, ["name", "company_name", "default_currency"], 50),
+			"branches": _lookup("Branch", {"status": "Active"}, ["name", "branch_name", "company"], 200),
+			"activities": _lookup("Activity", {"status": "Active"}, ["name", "activity_name_en", "activity_name_ar"], 200),
+			"customers": _lookup("Customer", {"status": "Active"}, ["name", "customer_name"], 500),
+			"suppliers": _lookup("Supplier", {"status": "Active"}, ["name", "supplier_name"], 500),
+			"employees": _lookup("Employee", {"status": "Active"}, ["name", "employee_name"], 500),
+			"users": _lookup("User", {"enabled": 1}, ["name", "full_name"], 500),
+			"currencies": _lookup("Currency", {}, ["name"], 200),
+			"cost_centers": _lookup("Cost Center", {}, ["name"], 200),
+		},
+		"defaults": {"company": company},
+	}
+
+
+@frappe.whitelist()
+def create_setup() -> dict:
+	"""Create a new wizard draft."""
+	setup = frappe.new_doc("PM Project Setup")
+	setup.status = "Draft"
+	setup.wizard_step = 1
+	setup.payload = "{}"
+	setup.company = frappe.defaults.get_user_default("Company") or None
+	setup.insert(ignore_permissions=True)
+	return {"name": setup.name}
+
+
+@frappe.whitelist()
+def save_wizard_step(setup_name: str, step: int, data: str | dict | None = None) -> dict:
+	"""Merge step data into the setup payload + promote known fields."""
+	if not frappe.db.exists("PM Project Setup", setup_name):
+		frappe.throw(_("Setup {0} not found.").format(setup_name), title=_("Wizard"))
+	setup = frappe.get_doc("PM Project Setup", setup_name)
+	payload = _payload(setup)
+	step_key = (WIZARD_STEPS[cint(step) - 1] or {}).get("key") if 1 <= cint(step) <= len(WIZARD_STEPS) else None
+
+	incoming = data
+	if isinstance(incoming, str):
+		try:
+			incoming = json.loads(incoming)
+		except Exception:
+			incoming = {"_raw": incoming}
+	incoming = incoming or {}
+
+	# section payloads stored per step key
+	payload[step_key or f"step_{step}"] = incoming
+
+	# promote flat known fields to columns
+	flat = incoming.get("fields") if isinstance(incoming.get("fields"), dict) else incoming
+	for key in _PROMOTED:
+		if key in flat and flat[key] not in (None, ""):
+			setattr(setup, key, flat[key])
+	if isinstance(incoming.get("fields"), dict):
+		# keep promoted values also inside fields bag for UI round-trip
+		pass
+
+	setup.payload = json.dumps(payload, ensure_ascii=False, default=str)
+	setup.wizard_step = max(cint(setup.wizard_step or 1), cint(step))
+	if setup.status == "Draft":
+		setup.status = "In Progress"
+	setup.flags.ignore_permissions = True
+	setup.save()
+	return {"ok": True, "wizard_step": setup.wizard_step}
+
+
+@frappe.whitelist()
+def select_template(setup_name: str, template_name: str) -> dict:
+	"""Attach a PM Project Template and seed its profile defaults."""
+	if not frappe.db.exists("PM Project Setup", setup_name):
+		frappe.throw(_("Setup {0} not found.").format(setup_name), title=_("Wizard"))
+	if not frappe.db.exists("PM Project Template", template_name):
+		frappe.throw(_("Template {0} not found.").format(template_name), title=_("Wizard"))
+	setup = frappe.get_doc("PM Project Setup", setup_name)
+	tpl = frappe.get_doc("PM Project Template", template_name)
+	setup.template = tpl.name
+	if not setup.project_type:
+		setup.project_type = tpl.project_type or get_template_profile(tpl.name).get("project_type_label")
+	payload = _payload(setup)
+	payload["template_profile"] = get_template_profile(tpl.name)
+	payload["template_stages"] = [
+		{
+			"stage_code": s.stage_code,
+			"stage_name": s.stage_name,
+			"stage_name_ar": s.stage_name_ar,
+			"stage_type": s.stage_type,
+			"sequence_no": s.sequence_no,
+			"duration_days": s.duration_days,
+			"weight_percent": s.weight_percent,
+			"depends_on_codes": s.depends_on_codes,
+		}
+		for s in (tpl.stages or [])
+	]
+	setup.payload = json.dumps(payload, ensure_ascii=False, default=str)
+	setup.save(ignore_permissions=True)
+	return {"ok": True, "template": tpl.name, "profile": payload["template_profile"],
+			"stages": len(payload["template_stages"])}
+
+
+@frappe.whitelist()
+def preview_stages(setup_name: str) -> dict:
+	"""Return the stages that will be generated (dates distributed)."""
+	setup = frappe.get_doc("PM Project Setup", setup_name) if frappe.db.exists("PM Project Setup", setup_name) else None
+	if not setup:
+		frappe.throw(_("Setup not found."), title=_("Wizard"))
+	payload = _payload(setup)
+	stages = payload.get("template_stages") or []
+	start = getdate(setup.start_date or today())
+	end = getdate(setup.end_date) if setup.end_date else None
+	span = max((end - start).days, 1) if end else sum(int(s.get("duration_days") or 1) for s in stages) or 30
+	cursor = start
+	out = []
+	for s in sorted(stages, key=lambda r: int(r.get("sequence_no") or 0)):
+		days = max(1, int(s.get("duration_days") or round(span * flt(s.get("weight_percent")) / 100) or 1))
+		sd = cursor
+		ed = frappe.utils.add_days(cursor, days - 1)
+		out.append({**s, "planned_start": str(sd), "planned_end": str(ed)})
+		cursor = frappe.utils.add_days(ed, 1)
+	return {"stages": out}
+
+
+@frappe.whitelist()
+def generate_project(setup_name: str, force: int | str = 0) -> dict:
+	"""Materialize the wizard draft into a real Project."""
+	from omnexa_projects_pm.wizard.project_bundle import create_project_from_setup
+
+	frappe.flags.in_wizard = True
+	try:
+		return create_project_from_setup(setup_name, force=cint(force))
+	except Exception:
+		if frappe.db.exists("PM Project Setup", setup_name):
+			setup = frappe.get_doc("PM Project Setup", setup_name)
+			setup.status = "Failed"
+			setup.error_log = frappe.get_traceback(with_context=True)
+			setup.flags.ignore_permissions = True
+			setup.save()
+		raise
+	finally:
+		frappe.flags.in_wizard = False

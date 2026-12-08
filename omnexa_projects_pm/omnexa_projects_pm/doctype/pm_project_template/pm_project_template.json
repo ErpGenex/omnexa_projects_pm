@@ -14,6 +14,7 @@
   "is_system",
   "description",
   "stages",
+  "wizard_profile",
   "attachments_section",
   "supporting_attachment"
  ],
@@ -76,6 +77,12 @@
    "label": "Template Stages",
    "options": "PM Template Stage",
    "reqd": 1
+  },
+  {
+   "fieldname": "wizard_profile",
+   "fieldtype": "Long Text",
+   "label": "Wizard Profile (JSON)",
+   "description": "Generic project-wizard configuration: field groups and optional sections for this template."
   },
   {
    "fieldname": "attachments_section",
