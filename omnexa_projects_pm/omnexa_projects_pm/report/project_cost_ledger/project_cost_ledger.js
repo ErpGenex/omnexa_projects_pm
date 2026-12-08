@@ -168,8 +168,19 @@ frappe.query_reports["Project Cost Ledger"] = {
 
 function _filter_control(report, fieldname) {
 	if (!report) return null;
-	var dict = report.filters_dict || report.filters || {};
+	var dict = report.filters_dict || {};
 	var c = dict[fieldname];
+	if (c && typeof c.get_value === "function") return c;
+	if (c && c.df && typeof c.set_value === "function") return c;
+	// frappe.query_report.filters is an ARRAY of controls on this build
+	if (Array.isArray(report.filters)) {
+		for (var i = 0; i < report.filters.length; i++) {
+			var f = report.filters[i];
+			if (f && f.df && f.df.fieldname === fieldname) return f;
+		}
+		return null;
+	}
+	c = (report.filters || {})[fieldname];
 	if (c && typeof c.get_value === "function") return c;
 	if (c && c.df && typeof c.set_value === "function") return c;
 	return null;
