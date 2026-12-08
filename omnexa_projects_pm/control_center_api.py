@@ -33,18 +33,26 @@ def _project_of_contract(contract_name: str) -> str | None:
 	return None
 
 
-def _gl_actuals(cost_center: str | None) -> float:
-	"""Net posted GL movement (debit - credit) on the project's cost center."""
+def _gl_actuals(cost_center: str | None, activity: str | None = None) -> float:
+	"""Net posted GL movement (debit - credit) scoped to the project's
+	cost center AND its activity — warehouses/accounts are activity-bound,
+	so the activity dimension keeps actuals isolated per project activity."""
 	if not cost_center or not _has_doctype("Journal Entry Account"):
 		return 0.0
+	meta = frappe.get_meta("Journal Entry Account")
+	activity_clause = ""
+	params = [cost_center]
+	if activity and meta.has_field("activity"):
+		activity_clause = " AND ja.activity = %s"
+		params.append(activity)
 	row = frappe.db.sql(
-		"""
+		f"""
 		SELECT COALESCE(SUM(ja.debit - ja.credit), 0) AS net
 		FROM `tabJournal Entry Account` ja
 		INNER JOIN `tabJournal Entry` je ON je.name = ja.parent
-		WHERE ja.cost_center = %s AND je.docstatus = 1
+		WHERE ja.cost_center = %s AND je.docstatus = 1{activity_clause}
 		""",
-		(cost_center,),
+		params,
 		as_dict=True,
 	)
 	return flt(row[0].net) if row else 0.0
@@ -342,10 +350,12 @@ def _budget(project_name):
 
 def _finance(project_name, contract_name):
 	cost_center = None
+	activity = None
 	if project_name and frappe.db.exists("Project", project_name):
 		cost_center = frappe.db.get_value("Project", project_name, "cost_center")
-	actual = _gl_actuals(cost_center) if cost_center else 0.0
-	out = {"cost_center": cost_center, "gl_actuals": actual, "contract_value": None,
+		activity = frappe.db.get_value("Project", project_name, "activity")
+	actual = _gl_actuals(cost_center, activity) if cost_center else 0.0
+	out = {"cost_center": cost_center, "activity": activity, "gl_actuals": actual, "contract_value": None,
 	       "approved_budget": None, "kpi_snapshot": None}
 	if project_name and frappe.db.exists("Project", project_name):
 		out["approved_budget"] = flt(frappe.db.get_value("Project", project_name, "approved_budget")
