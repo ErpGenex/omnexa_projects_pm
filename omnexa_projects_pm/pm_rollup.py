@@ -121,21 +121,16 @@ def recompute_stage(stage: str) -> dict:
 
 
 def recompute_project(project_name: str) -> dict:
-	"""Roll stage progress up to the core Project.progress field."""
+	"""Roll stage progress up to the core Project.progress field.
+
+	PM Project Stage.project links the core Project directly (unlike
+	milestones/tasks which link Project Contract).
+	"""
 	if not project_name or not frappe.db.exists("Project", project_name):
-		return {}
-	# Stages link to Project Contract rows; collect contracts for this project.
-	contracts = frappe.get_all(
-		"Project Contract",
-		filters={"project": project_name, "docstatus": ["<", 2]},
-		pluck="name",
-		limit_page_length=200,
-	)
-	if not contracts:
 		return {}
 	stages = frappe.get_all(
 		"PM Project Stage",
-		filters={"project": ["in", contracts], "docstatus": ["<", 2]},
+		filters={"project": project_name, "docstatus": ["<", 2]},
 		fields=["name", "progress_percent", "weight_percent", "planned_cost", "actual_cost"],
 		limit_page_length=5000,
 	)
@@ -191,14 +186,15 @@ def recompute_for_milestone(milestone_name: str) -> None:
 
 
 def recompute_for_stage(stage_name: str) -> None:
-	"""Entry point after a stage save: stage → project."""
+	"""Entry point after a stage save: stage → project.
+
+	PM Project Stage.project links the core Project directly.
+	"""
 	if not stage_name or not frappe.db.exists("PM Project Stage", stage_name):
 		return
-	contract = frappe.db.get_value("PM Project Stage", stage_name, "project")
-	if contract:
-		core = frappe.db.get_value("Project Contract", contract, "project")
-		if core:
-			recompute_project(core)
+	project = frappe.db.get_value("PM Project Stage", stage_name, "project")
+	if project and frappe.db.exists("Project", project):
+		recompute_project(project)
 
 
 def recompute_all_for_contract(project_contract: str) -> dict:
@@ -211,14 +207,16 @@ def recompute_all_for_contract(project_contract: str) -> dict:
 	)
 	for m in milestones:
 		recompute_milestone(m)
+	core = frappe.db.get_value("Project Contract", project_contract, "project")
+	# PM Project Stage links the core Project, not the contract.
+	stage_project = core
 	stages = frappe.get_all(
 		"PM Project Stage",
-		filters={"project": project_contract, "docstatus": ["<", 2]},
+		filters={"project": stage_project, "docstatus": ["<", 2]},
 		pluck="name",
 		limit_page_length=2000,
-	)
+	) if stage_project else []
 	for s in stages:
 		recompute_stage(s)
-	core = frappe.db.get_value("Project Contract", project_contract, "project")
 	project_result = recompute_project(core) if core else {}
 	return {"milestones": len(milestones), "stages": len(stages), "project": project_result}

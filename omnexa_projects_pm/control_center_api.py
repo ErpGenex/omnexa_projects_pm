@@ -102,7 +102,7 @@ def get_control_center(project: str) -> dict:
 	payload["budget"] = _budget(project_name)
 	payload["finance"] = _finance(project_name, contract_name)
 	payload["registers"] = _registers(contract_name)
-	payload["hierarchy"] = _hierarchy(contract_name)
+	payload["hierarchy"] = _hierarchy(project_name, contract_name)
 	payload["cost_breakdown"] = _cost_breakdown(project_name, contract_name)
 	payload["warehouse"] = _warehouse(project_name, contract_name)
 	payload["resources"] = _resources(contract_name)
@@ -387,15 +387,19 @@ def _registers(contract_name):
 	return out
 
 
-def _hierarchy(contract_name):
-	"""Stage → Milestone tree with rolled-up progress/cost/dates (G: full WBS visibility)."""
-	if not contract_name:
+def _hierarchy(project_name, contract_name):
+	"""Stage → Milestone tree with rolled-up progress/cost/dates (G: full WBS visibility).
+
+	PM Project Stage links the core Project; PM Milestone links the
+	Project Contract — query each on its own anchor.
+	"""
+	if not (project_name or contract_name):
 		return {"stages": [], "totals": {}}
 	stages = []
 	if _has_doctype("PM Project Stage"):
 		stages = frappe.get_all(
 			"PM Project Stage",
-			filters={"project": contract_name, "docstatus": ["<", 2]},
+			filters={"project": project_name, "docstatus": ["<", 2]},
 			fields=["name", "stage_code", "stage_name", "stage_name_ar", "status",
 			        "sequence_no", "weight_percent", "progress_percent",
 			        "planned_start", "planned_end", "actual_start", "actual_end",
