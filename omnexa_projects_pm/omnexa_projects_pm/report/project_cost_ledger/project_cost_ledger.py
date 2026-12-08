@@ -65,10 +65,12 @@ def execute(filters=None):
 	projects = frappe.get_all(
 		"Project",
 		filters={"company": filters.company, "docstatus": ["<", 2]},
-		fields=["name", "project_name", "status", "budget", "currency"],
+		fields=["name", "project_name", "status", "budget", "currency", "branch", "activity"],
 	)
 	if filters.get("branch"):
-		projects = [p for p in projects if frappe.db.get_value("Project", p.name, "branch") == filters.branch]
+		projects = [p for p in projects if p.branch == filters.branch]
+	if filters.get("activity"):
+		projects = [p for p in projects if p.activity == filters.activity]
 
 	planned_map = _budget_planned()
 	committed_map = _committed()
