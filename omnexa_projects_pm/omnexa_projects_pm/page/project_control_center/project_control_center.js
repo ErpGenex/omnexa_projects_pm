@@ -373,16 +373,23 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 				html += `</tbody></table>`;
 			} else html = `<div class="pcc-empty">${__("No documents attached to this project or its contract.")}</div>`;
 		} else if (t === "reports") {
+			// Script Reports live under /app/query-report/<name>; pages under /app/<page>
+			const qr = (n) => `/app/query-report/${encodeURIComponent(n)}`;
 			const links = [
-				["Project Cost Ledger", "project_cost_ledger"], ["PM KPI Snapshot Summary", "pm_kpi_snapshot_summary"],
-				["PM Milestone Summary", "pm_milestone_summary"], ["PM Issue Log Summary", "pm_issue_log_summary"],
-				["PM Risk Register Summary", "pm_risk_register_summary"], ["PM Change Request Register", "pm_change_request_register"],
-				["PM Resource Loading", "pm_resource_loading"], ["PM Quality QHSE Summary", "pm_quality_qhse_summary"],
-				["Portfolio Dashboard", "pm_portfolio_dashboard"], ["Schedule Gantt", "pm_schedule_gantt"],
+				["Project Cost Ledger", qr("Project Cost Ledger")],
+				["PM KPI Snapshot Summary", qr("PM KPI Snapshot Summary")],
+				["PM Milestone Summary", qr("PM Milestone Summary")],
+				["PM Issue Log Summary", qr("PM Issue Log Summary")],
+				["PM Risk Register Summary", qr("PM Risk Register Summary")],
+				["PM Change Request Register", qr("PM Change Request Register")],
+				["PM Resource Loading", qr("PM Resource Loading")],
+				["PM Quality QHSE Summary", qr("PM Quality QHSE Summary")],
+				["Portfolio Dashboard", "/app/pm-portfolio-dashboard"],
+				["Schedule Gantt", "/app/pm_schedule_gantt"],
 			];
 			html = `<div class="pcc-links">`;
 			links.forEach(([label, route]) => {
-				html += `<a class="btn btn-default btn-sm" href="/app/${esc(route)}">${esc(__(label))}</a>`;
+				html += `<a class="btn btn-default btn-sm" href="${esc(route)}">${esc(__(label))}</a>`;
 			});
 			html += `</div><p class="text-muted small" style="margin-top:10px">${__("Reports run against live project data; use filters for company/branch/activity where supported.")}</p>`;
 		}

@@ -1,29 +1,43 @@
-Acceptance Criteria,Acceptance Criteria
-Acceptance Criteria is mandatory when milestone is Completed.,Acceptance Criteria is mandatory when milestone is Completed.
-Accountable for monitoring and mitigation actions.,Accountable for monitoring and mitigation actions.
+Abs Variance,Abs انحراف
+Acceptance Criteria,معايير القبول
+Acceptance Criteria is mandatory when milestone is Completed.,قبول معايير هو mandatory عند معلم هو مكتمل.
+Accountable for monitoring and mitigation actions.,Accountable لـ مراقبة و التخفيف إجراءات.
 Accounting,المحاسبة
+Accounting Policies,المحاسبة سياسات
+Accounts Manager,حسابات مدير
 Accounts Payable,الذمم الدائنة
 Accounts Receivable,الذمم المدينة
+Accounts User,حسابات مستخدم
+Action Items / Decisions,Action Items / Decisions
 Actions,إجراءات
 Active,نشط
 Active ITPs,Active ITPs
-Actual / Planned %,Actual / Planned %
-Actual Cost,Actual Cost
-Actual Cost (AC),Actual Cost (AC)
-Actual Date,Actual Date
-Actual Date is mandatory when milestone is Completed.,Actual Date is mandatory when milestone is Completed.
-Actual Duration (Days),Actual Duration (Days)
-Actual End,Actual End
-Actual h,Actual h
-Actual Hours,Actual Hours
-Actual Start,Actual Start
-Actual Units,Actual Units
+Activity,النشاط
+Activity {0} does not exist.,النشاط {0} غير موجود
+Activity {0} is not Active.,النشاط {0} هو لا نشط.
+Activity {0} is not assigned to Branch {1} (company {2}).,النشاط {0} هو لا مُسند إلى الفرع {1} (الشركة {2}).
+Actual / Planned %,فعلي / مخطط %
+Actual Cost,فعلي التكلفة
+Actual Cost (AC),فعلي التكلفة (AC)
+Actual Date,تاريخ فعلي
+Actual Date is mandatory when milestone is Completed.,فعلي التاريخ هو mandatory عند معلم هو مكتمل.
+Actual dates are required when a stage is marked Completed.,فعلي تواريخ هم مطلوب عند a المرحلة هو معلّم مكتمل.
+Actual Duration (Days),فعلي مدة (أيام)
+Actual End,فعلي النهاية
+Actual h,فعلي h
+Actual Hours,الساعات الفعلية
+Actual Revenue,فعلي الإيراد
+Actual Start,فعلي بدء
+Actual Units,فعلي وحدات
 Administrator,المسؤول
+Advanced,متقدم
 Agriculture,الزراعة
 AI & Intelligence,الذكاء الاصطناعي والتحليلات
 All,الكل
 All activities,كل الأنشطة
+All Branches,الكل فروع
 All branches,كل الفروع
+Allow Applying Template to Non-empty Project,السماح Applying قالب إلى غير فارغ مشروع
 ALM,إدارة الأصول والخصوم
 Analytics Dashboard,لوحة التحليلات
 API,واجهة API
@@ -32,53 +46,83 @@ Approval Date,تاريخ موافقة
 APPROVED,معتمد
 Approved,معتمد
 Approved By,معتمد بواسطة
+Approved by,معتمد بواسطة
+Approved On,معتمد في
+Archived,مؤرشف
+As Of,كـ من
 Asset Insurance,تأمين الأصول
 Assigned To,مُسند إلى
 Assigned To Me,المُسند إليّ
 At Risk,في مخاطر
+Attachment,مرفق
 Attachments,المرفقات
 Audit,التدقيق
+Auto Lock Project at 100%,آلي Lock مشروع في 100%
+Auto-recompute CPM on Schedule Change,آلي - recompute CPM في جدولة تغيير
 Avg CPI,Avg CPI
-Avg risk score,Avg risk score
+Avg Progress %,Avg التقدم %
+Avg risk score,Avg خطر درجة
 Avg SPI,Avg SPI
 Avg weight %,Avg weight %
 Balance Sheet,الميزانية العمومية
 Bank Unmatched Statement Lines,بنود كشف بنك غير مطابقة
 Baseline Date,تاريخ خط أساس
 Baseline task name for Construction Schedule sync.,خط أساس مهمة الاسم لـ المقاولات جدولة مزامنة.
+Basic,أساسي
 Billing & collections,الفوترة والتحصيل
-Blocked,محظور
 Bookings & registration,الحجوزات والتسجيل
 BOQ,جدول الكميات
 BOQ Item,جدول الكميات الصنف
 Branch,الفرع
+Branch does not match the project contract.,الفرع يفعل لا مطابقة the مشروع عقد.
+Budget,ميزانية
 Budget & cost control,الميزانية وضبط التكلفة
-Budget at Completion (BAC),Budget at Completion (BAC)
+Budget approved.,ميزانية معتمد.
+Budget at Completion (BAC),ميزانية في إكمال ( BAC )
+Budget Date,تاريخ ميزانية
+Budget is already approved.,ميزانية هو بالفعل معتمد.
+Budget Lines,ميزانية البنود
+Budget Lines Created,ميزانية البنود تاريخ الإنشاء
+Budget Planned,ميزانية مخطط
+Budget Variance,ميزانية انحراف
+Budget Variance Alert %,ميزانية انحراف تنبيه %
+Business Activity,أعمال النشاط
 Buy,المشتريات
+BY BOQ ITEMS,بواسطة جدول الكميات أصناف
+BY DURATION,بواسطة مدة
+BY TASKS,بواسطة مهام
+BY WEIGHTED MILESTONES,BY WEIGHTED MILESTONES
 Calendar days added in the CPM forward pass after the predecessor bound (e.g. FS + 2: successor starts 2 days after predecessor finish).,Calendar days added in the CPM forward pass after the predecessor bound (e.g. FS + 2: successor starts 2 days after predecessor finish).
 CAM & recoveries,المصاريف المشتركة والاستردادات
 CAM Budget,ميزانية المصاريف المشتركة
 Campaign ROI,عائد الحملة
 Cancel,إلغاء
+Cancelled,ملغى
 Car Rental,تأجير السيارات
 Card Break,قسم
 Category,الفئة
-Change Title,Change Title
-Change Type,Change Type
+Change Title,تغيير العنوان
+Change Type,نوع تغيير
 Chart,مخطط
 Chart of Accounts,دليل الحسابات
+Circular stage dependency detected.,Circular stage dependency detected.
 Classification and Ownership,Classification and Ownership
 Classification Code,رمز التصنيف
 Client,العميل
 Closed,مغلق
+Closing Conditions,إغلاق شروط
+Comma-separated stage codes that must finish first,Comma-separated stage codes that must finish first
 Commission Accrual,استحقاق العمولات
 Commission Schedule,جدول العمولات
+Committed (Draft PINV),Committed (Draft PINV)
 Community,مجتمعي
 Company,الشركة
+Company does not match the project contract.,الشركة يفعل لا مطابقة the مشروع عقد.
 Company is required,الشركة مطلوب
 Company is required.,الشركة مطلوب
 Company or Project Contract is required,الشركة أو مشروع عقد مطلوب
 Completed,مكتمل
+Completed setups must reference the generated Project.,مكتمل setups يجب مرجع the مُنشأ مشروع.
 Compliance checks complete,اكتملت فحوصات الامتثال
 Compliance Exceptions,استثناءات الامتثال
 Compliance Exceptions (IFRS),استثناءات الامتثال (IFRS)
@@ -90,16 +134,25 @@ Construction & Engineering,المقاولات والهندسة
 Construction Schedule Baseline is not installed,المقاولات جدولة خط أساس هو لا مُثبَّت
 Consultant,استشاري
 Consumer Finance,التمويل الاستهلاكي
+Content / Minutes,محتوى / دقائق
+Contract,عقد
+Contract already has {0} WBS tasks ({1} BOQ items linked). Pass force=1 to regenerate.,عقد بالفعل لديه {0} WBS مهام ({1} جدول الكميات أصناف مرتبط). Pass force=1 إلى regenerate.
+Contract already has {0} WBS tasks. Pass force=1 to append template stages.,Contract already has {0} WBS tasks. Pass force=1 to append template stages.
+Contract Status,حالة عقد
+Contract Value,عقد قيمة
 Contractor,مقاول
 Core ERP,ERP الأساسي
+CORR-.YYYY.-.####,CORR-.YYYY.-.####
+CORR-.YYYY.-.#####,CORR-.YYYY.-.#####
 Cost,التكلفة
-Cost and Progress,Cost and Progress
+Cost and Progress,التكلفة و التقدم
 Cost Center,مركز التكلفة
 Cost Code,رمز التكلفة
 Cost Health,التكلفة الصحة
-Cost Impact,Cost Impact
+Cost Impact,التكلفة الأثر
 Cost Performance,التكلفة أداء
 Cost Rate,التكلفة السعر
+Cost Source,التكلفة المصدر
 Cost Variance,التكلفة انحراف
 Cost Variance (CV),التكلفة انحراف (سيرة)
 Country,الدولة
@@ -108,8 +161,9 @@ CPM Flag,CPM Flag
 Create,إنشاء
 Create or review your first **PM Milestone** record from this workspace.,أنشئ أو راجع أول سجل **م معلم** من مساحة العمل هذه.
 Create or review your first **PM Program** record from this workspace.,أنشئ أو راجع أول سجل **م برنامج** من مساحة العمل هذه.
-Create or review your first **PM WBS Task** record from this workspace.,Create or review your first **PM WBS Task** record from this workspace.
+Create or review your first **PM WBS Task** record from this workspace.,أنشئ أو راجع أول سجل **م WBS مهمة** من مساحة العمل هذه.
 Create or review your first **Project Contract** record from this workspace.,أنشئ أو راجع أول سجل **مشروع عقد** من مساحة العمل هذه.
+Create or review your first **Project** record from this workspace.,أنشئ أو راجع أول سجل **مشروع** من مساحة العمل هذه.
 Create or review your first **User Branch Access** record from this workspace.,أنشئ أو راجع أول سجل **مستخدم الفرع الوصول** من مساحة العمل هذه.
 Credit Engine,محرك الائتمان
 Credit Risk,مخاطر الائتمان
@@ -120,8 +174,18 @@ Cross-module operations,عمليات متكاملة
 Currency,العملة
 Custom Documents,المستندات المخصصة
 Customer,العميل
+Customer / Owner,العميل / المالك
 Customer Portal,العميل بوابة
+Customers & Suppliers,عملاء و موردون
+DAILY,يومي
 Dashboard,لوحة معلومات
+Date,التاريخ
+Days Overdue,أيام متأخر
+Default Alert Days Before Due,افتراضي تنبيه أيام قبل مستحق
+Default Progress Method,افتراضي التقدم طريقة
+Delay / Hold Reason,Delay / Hold Reason
+Delay / Hold Reason is required when status is {0}.,Delay / Hold السبب هو مطلوب عند الحالة هو {0}.
+Delay Reason,Delay Reason
 Delayed,متأخر
 Delete,حذف
 Deliverable / Output,مخرج / مخرجات
@@ -130,9 +194,11 @@ Dependencies and Status,Dependencies and Status
 Dependency Note,Dependency Note
 Dependency Reference,Dependency Reference
 Dependency Type,Dependency Type
+Depends On (codes),Depends On (codes)
+Depends On (stage codes),Depends On (stage codes)
 Depends On Task,Depends On Task
 Description,الوصف
-Description is mandatory before closing an issue.,Description is mandatory before closing an issue.
+Description is mandatory before closing an issue.,الوصف هو mandatory قبل إغلاق an مشكلة.
 Design & quantities (BOQ),التصميم والكميات (جدول الكميات)
 Desk,المكتب
 Details,التفاصيل
@@ -140,39 +206,52 @@ Development Budget,ميزانية التطوير
 Development Project,مشروع تطوير
 Development Project Register,سجل مشاريع التطوير
 Development project register,سجل مشاريع التطوير
+Direct Labor,Direct Labor
+Direct Material,Direct Material
+Direction,الاتجاه
 Documents & Integration,المستندات والتكامل
 DRAFT,مسودة
 Draft,مسودة
 Due Date,تاريخ الاستحقاق
-Due Date is mandatory while issue is not closed.,Due Date is mandatory while issue is not closed.
+Due Date is mandatory while issue is not closed.,مستحق التاريخ هو mandatory أثناء مشكلة هو لا مغلق.
+Duplicate Stage Code in template.,رمز نسخ المرحلة في قالب.
+Duplicate stage sequence number.,نسخ المرحلة تسلسل الرقم.
 Duration (Days),مدة (أيام)
 E-Invoice,الفاتورة الإلكترونية
-"e.g. hours, days, ton, shift.","e.g. hours, days, ton, shift."
+"e.g. Construction, Marble Supply & Install, Fit-Out","e.g. Construction, Marble Supply & Install, Fit-Out"
+"e.g. hours, days, ton, shift.","e.g. ساعات, أيام, ton, وردية."
 Earned Value (EV),Earned Value (EV)
-Earned Value Metrics,Earned Value Metrics
+Earned Value Metrics,Earned قيمة مقاييس
 Edit,تعديل
 Education,التعليم
 EF,EF
 Email,البريد الإلكتروني
+Employee,الموظف
+End Date,تاريخ النهاية
 Engagement Strategy,ارتباط استراتيجية
 Engineering Consulting,الاستشارات الهندسية
-Equipment,معدات
-"Equipment ID, material description, or external person name.","Equipment ID, material description, or external person name."
+EQUAL,EQUAL
+Equipment,المعدات
+Equipment / Asset,المعدات / أصل
+"Equipment ID, material description, or external person name.","المعدات المعرّف, مادة الوصف, أو خارجي شخص الاسم."
 Erpgenex Property Mgmt,إدارة العقارات
 Erpgenex Realestate Dev,التطوير العقاري
 Erpgenex Realestate Sales,التسويق العقاري
 ERPGENEX · Projects PM,ERPGENEX · Projects PM
 ERPGENEX — Core ERP,ERPGENEX — ERP الأساسي
 ERPGENEX — Dashboard,ERPGENEX — لوحة المعلومات
+Error Log,سجل خطأ
 ES,ES
 Escalated,Escalated
 Escalation Rule,قاعدة تصعيد الإيجار
-Estimate At Completion (EAC),Estimate At Completion (EAC)
-Estimate to Complete (ETC),Estimate to Complete (ETC)
+Estimate At Completion (EAC),تقدير في إكمال ( EAC )
+Estimate to Complete (ETC),تقدير إلى مكتمل (ETC)
 Event,حدث
+Every stage requires a Stage Code.,يتطلب كل المرحلة رمز a المرحلة.
 Executive Dashboard,لوحة المدير التنفيذية
 Explore this workspace,استكشف مساحة العمل
 Factoring,التخصيم
+Failed,فشل
 Failed Inspections,Failed Inspections
 FF,FF
 Field PWA,تطبيق الميدان
@@ -186,12 +265,16 @@ Finance Engine,محرك التمويل
 Finance Group,المجموعة المالية
 Finance SoD Blocks,حظر فصل المهام (SoD)
 Finance Workcenter,مركز عمل المالية
+Financial Risks,مالي مخاطر
+Financial Statements & Reports,Financial Statements & Reports
 Fixed Assets,الأصول الثابتة
 "For delayed milestones, provide Actual Date or Acceptance Criteria note for traceability.","For delayed milestones, provide Actual Date or Acceptance Criteria note for traceability."
-"For Human resources, set User or Resource Name.","For Human resources, set User or Resource Name."
+"For Equipment, set Equipment / Asset or Resource Name.","لـ المعدات, تعيين المعدات / أصل أو مورد الاسم."
+"For Human resources, set User, Employee, or Resource Name.","لـ Human موارد, تعيين مستخدم, الموظف, أو مورد الاسم."
 Forecast,توقعات
 Form,نموذج
 From,من
+From / Sender,من / المرسل
 From Date,تاريخ من
 FS,FS
 Further,المزيد
@@ -199,15 +282,23 @@ Gantt Marker,Gantt Marker
 General Ledger,دفتر الأستاذ العام
 Generated at,أُنشئ في
 Generated by,أُنشئ بواسطة
+Generated Project,مُنشأ مشروع
+Generic project-wizard configuration: field groups and optional sections for this template.,Generic مشروع معالج إعداد: حقل groups و اختياري أقسام لـ هذا قالب.
 Get started with PM Milestone,ابدأ بـ م معلم
 Get started with PM Program,ابدأ بـ م برنامج
-Get started with PM WBS Task,Get started with PM WBS Task
+Get started with PM WBS Task,ابدأ بـ م WBS مهمة
+Get started with Project,ابدأ بـ مشروع
 Get started with Project Contract,ابدأ بـ مشروع عقد
 Get started with User Branch Access,ابدأ بـ مستخدم الفرع الوصول
 GL Account,حساب GL
+GL Actual Cost,GL فعلي التكلفة
+GL Cost Source,GL التكلفة المصدر
+GL vs WBS Variance,GL vs WBS Variance
+GL − WBS Variance,GL − WBS Variance
 Global Defaults,الإعدادات العامة
 Governance,الحوكمة
 Governance Overview,نظرة عامة على الحوكمة
+Gross Margin,Gross Margin
 Guest,زائر
 Handover & defects (snagging),التسليم والعيوب
 Handover Package,حزمة التسليم
@@ -215,21 +306,24 @@ Healthcare,الرعاية الصحية
 Help,مساعدة
 High,مرتفع
 Home,الرئيسية
-Hours cannot be negative.,Hours cannot be negative.
+Hours cannot be negative.,ساعات لا يمكن يكون سالب.
 HR,الموارد البشرية
 Human,Human
 IFRS 16 Liability,التزام الإيجار IFRS 16
-Impact %,Impact %
-Impact Analysis (PMBOK Change),Impact Analysis (PMBOK Change)
-Impact Area,Impact Area
+Impact %,الأثر %
+Impact Analysis (PMBOK Change),الأثر التحليل ( PMBOK تغيير )
+Impact Area,الأثر مساحة
 Implemented,Implemented
 In Progress,قيد التنفيذ
 Inactive,غير نشط
+Incoming,Incoming
 Industry Solutions,حلول القطاعات
 Influence,Influence
 Insights,رؤى وتحليلات
 Interest,فائدة
-Internal person when resource is Human.,Internal person when resource is Human.
+Internal person when resource is Human.,داخلي شخص عند مورد هو Human.
+Invalid status transition: {0} → {1}.,غير صالح الحالة transition: {0} → {1}.
+Inventory,مخزون
 Inventory & development context,المخزون وسياق التطوير
 Inventory KPI Dashboard,لوحة مؤشرات المخزون
 Inventory KPIs,مؤشرات المخزون
@@ -241,9 +335,12 @@ Issue Title,مشكلة العنوان
 Issues,مشاكل
 Item,الصنف
 Journal Entry,قيد يومية
-Jump to the **PM Schedule (Gantt)** page.,Jump to the **PM Schedule (Gantt)** page.
+Jump to the **PM Schedule (Gantt)** page.,انتقل إلى صفحة **م جدولة (مخطط جantt)**.
 Jump to the **Portfolio Dashboard** page.,انتقل إلى صفحة **لوحة محفظة**.
-Lag (Days),Lag (Days)
+Jump to the **Project Control Center** page.,انتقل إلى صفحة **مشروع التحكم مركز**.
+Jump to the **Project Wizard** page.,انتقل إلى صفحة **مشروع معالج**.
+KPI Snapshot Frequency,KPI لقطة التكرار
+Lag (Days),Lag (أيام)
 Land & project charter,الأرض وميثاق المشروع
 Land Parcel,قطعة أرض
 Language,اللغة
@@ -253,38 +350,52 @@ Lead acquisition & qualification,اكتساب العملاء وتأهيلهم
 Leasing & occupancy (IFRS 16 / IPSAS rent),التأجير والإشغال (IFRS 16 / IPSAS)
 Leasing Finance,التمويل التأجيري
 Leasing Mandate,تفويض تأجير
+Letter,رسالة
 LF,LF
-Links WBS to BOQ/GL cost allocation.,Links WBS to BOQ/GL cost allocation.
+Liabilities,التزامات
+Links WBS to BOQ/GL cost allocation.,روابط WBS إلى جدول الكميات/GL التكلفة تخصيص.
 List,قائمة
 Login,تسجيل الدخول
 Logout,تسجيل الخروج
 Low,منخفض
 Lower number = higher priority across the enterprise portfolio.,Lower number = higher priority across the enterprise portfolio.
-Lower number = higher priority within the program.,Lower number = higher priority within the program.
+Lower number = higher priority within the program.,Lower الرقم = higher الأولوية ضمن the برنامج.
 LS,LS
 Maintenance — service requests,الصيانة — طلبات الخدمة
 Management Agreement,اتفاقية إدارة
+MANUAL,دليل
 Manufacturing,التصنيع
 Maps this WBS node to a named deliverable or output (ISO 21500 / PMBOK).,Maps this WBS node to a named deliverable or output (ISO 21500 / PMBOK).
+Margin %,هامش %
+Margin (Revised - Actual),Margin (Revised - Actual)
 Material,مادة
 Medium,متوسط
+Meeting Minutes,اجتماع دقائق
 Menu,القائمة
+MILESTONE,معلم
 Milestone Name,اسم معلم
 Milestones,Milestones
+Missing required field: {0},مطلوب حقل: {0} مفقود
 Mitigated,Mitigated
-Mitigation Plan,تخفيف الخطة
-Mitigation Plan is mandatory before closing a risk.,Mitigation Plan is mandatory before closing a risk.
-Mitigation Plan is mandatory for open/mitigated risks.,Mitigation Plan is mandatory for open/mitigated risks.
+Mitigation Plan,التخفيف الخطة
+Mitigation Plan is mandatory before closing a risk.,التخفيف الخطة هو mandatory قبل إغلاق a خطر.
+Mitigation Plan is mandatory for open/mitigated risks.,التخفيف الخطة هو mandatory لـ مفتوح/mitigated مخاطر.
+MONTHLY,شهري
 Mortgage Finance,التمويل العقاري
 My work,عملي
 Name,الاسم
 New,جديد
+Next Follow-up,التالي Follow أعلى
 Next Review Date,تاريخ التالي مراجعة
-Next Review Date is mandatory for open/mitigated risks.,Next Review Date is mandatory for open/mitigated risks.
+Next Review Date is mandatory for open/mitigated risks.,التالي مراجعة التاريخ هو mandatory لـ مفتوح/mitigated مخاطر.
+No BOQ items found for contract {0}.,لا جدول الكميات أصناف وُجد لـ عقد {0}.
 None,لا شيء
-Normalized effort for loading views (optional if using units only).,Normalized effort for loading views (optional if using units only).
+Normal,Normal
+Normalized effort for loading views (optional if using units only).,Normalized effort لـ جاري التحميل views (اختياري إذا باستخدام وحدات فقط).
 Not Synced,لا متزامن
 Notes,ملاحظات
+Notes to Financial Statements,ملاحظات إلى مالي Statements
+Notice,إشعار
 Notifications,الإشعارات
 Number Card,بطاقة رقمية
 Occupancy,الإشغال
@@ -299,29 +410,34 @@ On Hold,معلّق
 On Track,في مسار
 Open,مفتوح
 Open Inspections,Open Inspections
-Open NCRs,Open NCRs
-Open PM Schedule (Gantt),Open PM Schedule (Gantt)
+Open NCRs,مفتوح NCRs
+Open PM Schedule (Gantt),فتح م جدولة (مخطط جantt)
 Open Portfolio Dashboard,لوحة فتح محفظة
+Open Project Control Center,فتح مشروع التحكم مركز
+Open Project Wizard,فتح مشروع معالج
 Open report Compliance Exceptions Dashboard,فتح تقرير لوحة استثناءات الامتثال
 Operating Scenarios,سيناريوهات التشغيل
 Operational Risk,المخاطر التشغيلية
 Operations Desk,عمليات المكتب
-Optional link to a WBS task (schedule / deliverable driver).,Optional link to a WBS task (schedule / deliverable driver).
-Optional link to the WBS node this milestone tracks.,Optional link to the WBS node this milestone tracks.
-Optional task this allocation supports.,Optional task this allocation supports.
-Optional WBS task affected by this issue.,Optional WBS task affected by this issue.
+Optional link to a WBS task (schedule / deliverable driver).,اختياري رابط إلى a WBS مهمة (جدول / مخرج سائق).
+Optional link to the WBS node this milestone tracks.,اختياري رابط إلى the WBS عقدة هذا معلم tracks.
+Optional task this allocation supports.,اختياري مهمة هذا تخصيص supports.
+Optional WBS task affected by this issue.,اختياري WBS مهمة متأثر بواسطة هذا مشكلة.
 Organization,منظمة
 Other,أخرى
+Outgoing,Outgoing
 Over Budget,فوق ميزانية
 Overdue,متأخر
+Overhead,Overhead
 Overview,نظرة عامة
 Owner,المالك
-Owner is mandatory before closing an issue.,Owner is mandatory before closing an issue.
-Owner is mandatory while issue is not closed.,Owner is mandatory while issue is not closed.
+Owner is mandatory before closing an issue.,المالك هو mandatory قبل إغلاق an مشكلة.
+Owner is mandatory while issue is not closed.,المالك هو mandatory أثناء مشكلة هو لا مغلق.
 Owner reporting & trust accounting,تقارير الملاك والحسابات الائتمانية
 Owner Statement,كشف حساب المالك
+Owning business activity (org scope).,Owning أعمال نشاط (org نطاق).
 P6 Activity ID,P6 النشاط المعرّف
-P6 Activity Object ID,P6 Activity Object ID
+P6 Activity Object ID,P6 النشاط Object المعرّف
 P6 Last Sync,P6 آخر مزامنة
 P6 Sync Status,حالة P6 مزامنة
 Page,صفحة
@@ -331,28 +447,34 @@ Payment Plan Item,بند خطة السداد
 PENDING,قيد الانتظار
 Pending,قيد الانتظار
 PENDING_APPROVAL,قيد الموافقة
+Period,الفترة
 Permit Milestone,معلم التصريح
+PHASE,مرحلة
 Phone,الهاتف
 Planned,مخطط
+Planned Amount,مخطط المبلغ
 Planned Budget,مخطط ميزانية
 Planned Cost,مخطط التكلفة
 Planned Date,التاريخ المخطط
 Planned Duration (Days),مخطط مدة (أيام)
+Planned Duration (days),مخطط مدة (أيام)
 Planned End,مخطط النهاية
 Planned h,مخطط h
 Planned Hours,مخطط ساعات
-Planned review for treatment effectiveness (ISO 31000 / risk process).,Planned review for treatment effectiveness (ISO 31000 / risk process).
+Planned review for treatment effectiveness (ISO 31000 / risk process).,مخطط مراجعة لـ علاج الفعالية (ISO 31000 / خطر عملية).
 Planned Start,مخطط بدء
 Planned Units,مخطط وحدات
-Planned Value (PV),مخطط القيمة (PV)
+Planned Value (PV),مخطط قيمة (PV)
 Planning Units,Planning Units
 Platform & Administration,المنصة والإدارة
 PM,م
 PM Baseline Snapshot,م خط أساس لقطة
 PM Baseline Snapshot Register,سجل م خط أساس لقطة
-PM Change Request,PM Change Request
-PM Change Request Register,PM Change Request Register
+PM Change Request,PM تغيير طلب
+PM Change Request Register,سجل PM تغيير طلب
+PM Correspondence,PM Correspondence
 PM CPM Groundwork,PM CPM Groundwork
+PM Delayed Tasks Report,م Delayed مهام تقرير
 PM Issue Log,سجل م مشكلة
 PM Issue Log Register,سجل سجل م مشكلة
 PM Issue Log Summary,ملخص سجل م مشكلة
@@ -366,16 +488,22 @@ PM Portfolio Dashboard,لوحة م محفظة
 PM Program,م برنامج
 PM Program Project,م برنامج مشروع
 PM Program Register,سجل م برنامج
+PM Project Setup,م مشروع الإعداد
+PM Project Stage,م مشروع المرحلة
+PM Project Template,م مشروع قالب
 PM Quality QHSE Summary,ملخص م الجودة QHSE
 PM Resource Assignment,PM Resource Assignment
 PM Resource Assignment Register,PM Resource Assignment Register
 PM Resource Loading,م مورد تحميل
 PM Risk Register Summary,ملخص سجل م مخاطر
-PM Schedule (Gantt),PM Schedule (Gantt)
+PM Schedule (Gantt),م جدولة (مخطط جantt)
+PM Settings,إعدادات م
 PM Stakeholder Register,PM Stakeholder Register
 PM Stakeholder Register Register,PM Stakeholder Register Register
 PM Task Dependency,PM Task Dependency
-PM WBS Task,PM WBS Task
+PM Template Stage,م قالب المرحلة
+PM User,م مستخدم
+PM WBS Task,م WBS مهمة
 PMC Lease Liability Schedule,جدول التزام الإيجار IFRS 16
 PMC Leasing Mandate,تفويض تأجير
 PMC Management Agreement,اتفاقية إدارة
@@ -393,6 +521,9 @@ Portfolio & asset registry,المحفظة وسجل الأصول
 Portfolio Priority,محفظة الأولوية
 Portfolio Weight,محفظة وزن
 Posting,ترحيل
+Prepared by,مُعد بواسطة
+Printed at,مطبوع في
+Priority,الأولوية
 Priority Rank,الأولوية الترتيب
 Probability %,Probability %
 Profile,الملف الشخصي
@@ -400,19 +531,36 @@ Profit and Loss,الأرباح والخسائر
 Program Manager,برنامج مدير
 Program Projects,برنامج مشاريع
 Program Title,برنامج العنوان
-Progress %,Progress %
+Progress %,التقدم %
+Project,مشروع
+Project Budget,مشروع ميزانية
+Project Budget Line,مشروع ميزانية خط
+Project Code,رمز مشروع
 Project Contract,مشروع عقد
 Project Contract is required,مشروع عقد مطلوب
 Project Contract is required.,مشروع عقد مطلوب
+Project Contract {0} not found.,لم يُعثر على مشروع عقد {0}
+Project Control Center,مشروع التحكم مركز
+Project Cost Ledger,مشروع التكلفة دفتر
 Project EV,القيمة المكتسبة للمشروع
+Project GL Reconciliation,مشروع GL تسوية
 Project is required,مشروع مطلوب
 Project Manager,مشروع مدير
-Project {0} appears more than once in this program.,Project {0} appears more than once in this program.
+Project Name,اسم مشروع
+Project Profitability Report,Project Profitability تقرير
+Project Progress Report,تقرير مشروع التقدم
+Project Template,مشروع قالب
+Project Type,نوع مشروع
+Project Wizard,مشروع معالج
+Project {0} already generated. Use force=1 to regenerate.,مشروع {0} بالفعل مُنشأ. الاستخدام force=1 إلى regenerate.
+Project {0} appears more than once in this program.,مشروع {0} appears المزيد من مرة في هذا برنامج.
+"Project {0} belongs to company {1}, not {2}.","مشروع {0} ينتمي إلى الشركة {1}, لا {2}."
 Projects,مشاريع
-projects,مشاريع
 Projects & Services,المشاريع والخدمات
+Projects Manager,مشاريع مدير
 Projects PM,إدارة المشاريع
 Projects PM Workcenter,مشاريع م مركز العمل
+Projects User,مشاريع مستخدم
 Property,عقار
 Property Management,إدارة العقارات
 Property Sales Booking Register,سجل حجوزات البيع
@@ -431,12 +579,20 @@ RE Subcontract Commitment,التزام مقاول باطن
 RE Unit Inventory,مخزون وحدات التطوير
 RE unit inventory (sales),مخزون وحدات البيع
 RE Unit Inventory Overview,نظرة عامة على مخزون الوحدات
+Ready,جاهز
 Real Estate,العقارات
+Received,مستلم
+Reconciled,Reconciled
+Reconciliation,تسوية
+Ref No.,Ref No.
 Refresh,تحديث
 Regulator,Regulator
 REJECTED,مرفوض
 Rejected,مرفوض
+Related Parties,Related Parties
+Related Task/Stage,Related مهمة/المرحلة
 Related WBS Task,Related WBS Task
+Relative weight for weighted progress calculation,Relative weight for weighted progress calculation
 Reload,إعادة تحميل
 Rent Aging,أعمار الإيجارات
 Rent billing register,سجل فوترة الإيجار
@@ -448,6 +604,8 @@ Report,تقرير
 Reporting Tag,وسم التقرير
 Request Date,تاريخ طلب
 Requested By,طُلب بواسطة
+Require Approval Before Stage Completion,Require موافقة قبل المرحلة إكمال
+Requires Approval to Close,يتطلب موافقة إلى إغلاق
 Reservation register,سجل الحجوزات
 Reservations & unit holds,الحجوزات وحجز الوحدات
 Resource,مورد
@@ -458,9 +616,12 @@ Restaurant,المطاعم
 "Return here for shortcuts, charts, and lists for **Core ERP**.",ارجع هنا للاختصارات والمخططات والقوائم لـ **ERP الأساسي**.
 "Return here for shortcuts, charts, and lists for **Projects PM**.",ارجع هنا للاختصارات والمخططات والقوائم لـ **إدارة المشاريع**.
 "Return here for shortcuts, charts, and lists for **Projects**.",ارجع هنا للاختصارات والمخططات والقوائم لـ **مشاريع**.
-Risk Impact,Risk Impact
+Review,مراجعة
+Reviewed by,Reviewed by
+Revised Value,Revised Value
+Risk Impact,مخاطر الأثر
 Risk Owner,مخاطر المالك
-Risk Owner is mandatory for open/mitigated risks.,Risk Owner is mandatory for open/mitigated risks.
+Risk Owner is mandatory for open/mitigated risks.,مخاطر المالك هو mandatory لـ مفتوح/mitigated مخاطر.
 Risk Register,سجل مخاطر
 Risk Score,مخاطر درجة
 Risk Title,مخاطر العنوان
@@ -477,9 +638,9 @@ Sales Portal,بوابة المبيعات
 Sales Register,سجل المبيعات
 Save,حفظ
 Schedule,جدولة
-Schedule Baseline Ref,Schedule Baseline Ref
+Schedule Baseline Ref,جدولة خط أساس Ref
 Schedule Health,جدولة الصحة
-Schedule Impact (Days),Schedule Impact (Days)
+Schedule Impact (Days),جدولة الأثر (أيام)
 Schedule Integration,جدولة تكامل
 Schedule link,جدولة رابط
 Schedule Performance,جدولة أداء
@@ -487,15 +648,21 @@ Schedule Variance (Days),جدولة انحراف (أيام)
 Schedule Variance (SV),جدولة انحراف (SV)
 Schedule Window,Schedule Window
 Scope,نطاق
-Scope Impact,Scope Impact
+Scope Impact,نطاق الأثر
+Scope of Work,نطاق من عمل
 Search or type a command,ابحث أو اكتب أمرًا
 Search or type a command ({0}),ابحث أو اكتب أمرًا ({0})
 Sell,المبيعات
+Sent,مُرسل
 Sequence,تسلسل
+Series,سلسلة
 Services,الخدمات
-"Set Resource Name for equipment, material, or other types.","اسم تعيين مورد لـ معدات, مادة, أو أخرى أنواع."
+Set Resource Name for material or other types.,اسم تعيين مورد لـ مادة أو أخرى أنواع.
 Set {0} before linking a PM WBS Task.,Set {0} before linking a PM WBS Task.
 Settings,الإعدادات
+Setup already completed. Generated Project: {0},الإعداد بالفعل مكتمل. مُنشأ مشروع: {0}
+Setup not found.,لم يُعثر على الإعداد
+Setup {0} not found.,لم يُعثر على الإعداد {0}
 Severity,الشدة
 SF,SF
 Shortcut,اختصار
@@ -507,38 +674,71 @@ Snapshots,Snapshots
 SPI,SPI
 Sponsor,Sponsor
 SS,SS
+Stage Code,رمز المرحلة
+Stage Name,اسم المرحلة
+Stage Name (AR),المرحلة الاسم (AR)
+Stage Name (Arabic),المرحلة الاسم (Arabic)
+Stage Name (EN),المرحلة الاسم (EN)
+Stage Type,نوع المرحلة
+Stage Weight Policy,المرحلة وزن سياسة
+Stage {0} depends on unknown stage code {1}.,المرحلة {0} depends في غير معروف المرحلة الرمز {1}.
+Stages,Stages
+Stages Created,Stages تاريخ الإنشاء
 Stakeholder Name,Stakeholder Name
+Start Date,تاريخ البدء
+Start Requirements,بدء متطلبات
 Status,الحالة
 Stock,المخزون
 Strategic Objective,Strategic Objective
 Strategic Score,Strategic Score
 Subcontract,مقاول باطن
+Subject,الموضوع
 Submit,إرسال
-Sum of (planned cost * progress percent) on WBS tasks.,Sum of (planned cost * progress percent) on WBS tasks.
-Sum of actual cost on WBS tasks (enter project actuals on tasks; GL integration is a future phase).,Sum of actual cost on WBS tasks (enter project actuals on tasks; GL integration is a future phase).
-Sum of WBS planned cost (PMBOK BAC).,Sum of WBS planned cost (PMBOK BAC).
+Subsequent Events,Subsequent Events
+Sum of (planned cost * progress percent) on WBS tasks.,مجموع من (مخطط التكلفة * التقدم نسبة) في WBS مهام.
+Sum of actual cost on WBS tasks (enter project actuals on tasks; GL integration is a future phase).,مجموع من فعلي التكلفة في WBS مهام ( enter مشروع actuals في مهام ; GL تكامل هو a future مرحلة ) .
+Sum of WBS planned cost (PMBOK BAC).,مجموع من WBS مخطط التكلفة (PMBOK BAC).
 Supplier,المورد
 Supporting Attachment,مرفق داعم
 Sync Failed,مزامنة فشل
 Synced,متزامن
 System Manager,مدير النظام
+System Template,النظام قالب
+System template — generic project wizard,النظام قالب — generic مشروع معالج
+TASK,مهمة
 Task,مهمة
+Task / Stage,مهمة / المرحلة
+Task cannot be Completed while progress is {0}%.,مهمة لا يمكن يكون مكتمل أثناء التقدم هو {0}%.
 Task List,قائمة المهام
 Task Name,اسم مهمة
+Tasks,مهام
 TCPI (BAC),TCPI (BAC)
+Team Members Created,فريق أعضاء تاريخ الإنشاء
+Template Code,رمز قالب
+Template Name (AR),قالب الاسم (AR)
+Template Name (EN),قالب الاسم (EN)
+Template Stages,Template Stages
+Template {0} has no stages.,قالب {0} لديه لا stages.
+Template {0} is not Active.,قالب {0} هو لا نشط.
+Template {0} not found.,لم يُعثر على قالب {0}
 Tenant (Customer),المستأجر (العميل)
 This Month,هذا الشهر
 This Week,هذا الأسبوع
-Time-phased planned value from WBS planned dates and planned cost (daily snapshot job rolls up from tasks).,Time-phased planned value from WBS planned dates and planned cost (daily snapshot job rolls up from tasks).
+Time-phased planned value from WBS planned dates and planned cost (daily snapshot job rolls up from tasks).,الوقت phased مخطط قيمة من WBS مخطط تواريخ و مخطط التكلفة (يومي snapshot وظيفة rolls أعلى من مهام).
 Timezone,المنطقة الزمنية
 Title,العنوان
 To,إلى
+To / Recipient,إلى / المستلم
 To Date,تاريخ إلى
 To Date cannot be before From Date.,إلى التاريخ لا يمكن يكون قبل من التاريخ.
 Today,اليوم
 ToDo,مهمة
+Tolerance,تسامح
 Total,الإجمالي
-Total Float,Total Float
+Total Float,الإجمالي Float
+Total Planned,الإجمالي مخطط
+Total weight of sibling tasks/stages cannot exceed 100% (current: {0}%).,Total weight of sibling tasks/stages cannot exceed 100% (current: {0}%).
+Totals,Totals
 Tourism,السياحة
 Trading,التجارة
 Trading & Manufacturing,التجارة والتصنيع
@@ -553,23 +753,33 @@ Unit inventory overview,نظرة عامة على مخزون الوحدات
 Unit of Measure,الوحدة من قياس
 Unit Reservation,حجز وحدة
 Unit Reservation Register,سجل حجز الوحدات
-Units cannot be negative.,Units cannot be negative.
+Units cannot be negative.,وحدات لا يمكن يكون سالب.
 Update,تحديث
+Urgent,عاجل
 User,مستخدم
-Variance at Completion (VAC),Variance at Completion (VAC)
+Validation,التحقق
+Variance at Completion (VAC),انحراف في إكمال ( VAC )
 Variances & Health,Variances & Health
 Vehicle Finance,تمويل المركبات
 Verify,تحقق
 Warehouse,المستودع
-WBS Sync,WBS Sync
-WBS Task,WBS Task
+WBS Actual Cost,WBS فعلي التكلفة
+WBS Sync,WBS مزامنة
+WBS Task,WBS مهمة
+WEEKLY,أسبوعي
 Weight %,وزن %
+Weight percent cannot be negative.,وزن نسبة لا يمكن يكون سالب.
+Wizard,معالج
+Wizard Data,معالج بيانات
+Wizard Payload (JSON),Wizard Payload (JSON)
+Wizard Profile (JSON),معالج الملف الشخصي (JSON)
+Wizard Step,معالج خطوة
 Workspace,مساحة العمل
 Workspaces,مساحات العمل
-XER content is required,XER content is required
+XER content is required,XER محتوى مطلوب
 Yesterday,أمس
 You are ready to work in Core ERP.,أنت جاهز للعمل في ERP الأساسي.
-{0} belongs to a different Project Contract.,{0} belongs to a different Project Contract.
+{0} belongs to a different Project Contract.,{0} ينتمي إلى a different مشروع عقد.
 Σ AC,AC
 Σ EV,EV
 Σ PV,PV
@@ -597,16 +807,97 @@ You are ready to work in Core ERP.,أنت جاهز للعمل في ERP الأس�
 🔗 Integration,🔗 التكامل
 🚚 Field operations,🚚 العمليات الميدانية
 🛡️ Compliance,🛡️ الامتثال
-Ready,جاهز
-Sunday,الأحد
-Monday,الاثنين
-Tuesday,الثلاثاء
-Wednesday,الأربعاء
-Thursday,الخميس
-Friday,الجمعة
-Saturday,السبت
-EVM unavailable for this contract.,مؤشرات القيمة المكتسبة (EVM) غير متاحة لهذا العقد.
+AC,القيمة عند الإكمال (AC)
+Actual Cost (GL),التكلفة الفعلية (GL)
+Actuals are posted Journal Entries on the project cost center. Budgets are managed in Project Budget documents.,الفعلية هي قيود يومية مرحّلة على مركز تكلفة المشروع. تُدار الموازنات في مستندات موازنة المشروع.
+Alerts,التنبيهات
+Apply,تطبيق
+Apply Project Template,تطبيق قالب المشروع
+Apply Template,تطبيق القالب
+Applying template…,جارٍ تطبيق القالب…
+Approved Budget,الميزانية المعتمدة
+Attached To,مرفق بـ
+BAC,الميزانية عند الإكمال (BAC)
+BOQ Items,بنود جدول الكميات
+Blocked,محظور
+Board,اللوحة
+Budget Planned (Docs),الميزانية المخططة (مستندات)
+Budget Remaining,الميزانية المتبقية
+CV,التباين الزمني (CV)
+Calendar,التقويم
+Change Request,طلب تغيير
+Change Requests,طلبات التغيير
+Code,الكود
+Days Remaining,الأيام المتبقية
+Documents,المستندات
+Done,منجز
+EAC,التكلفة التقديرية عند الإكمال (EAC)
+EV,القيمة المكتسبة (EV)
+EVM unavailable for this contract.,مؤشرات القيمة المكتسبة غير متاحة لهذا العقد.
+End,النهاية
+Executed Qty,الكمية المنفذة
+Failed to load,فشل التحميل
+File,الملف
+Finance & Budget,المالية والميزانية
+GL Actuals (Cost Center),الفعلية من GL (مركز التكلفة)
+In Review,قيد المراجعة
+Issue,مشكلة
+Issue Log,سجل المشكلات
+Items,البنود
+Latest EVM Snapshot,آخر لقطة مؤشرات
+Latest Tasks,أحدث المهام
+Loading control center…,جارٍ تحميل مركز التحكم…
+Loading…,جارٍ التحميل…
+New BOQ Item,بند جديد
+New Stage,مرحلة جديدة
+New Task,مهمة جديدة
+Next ›,التالي ›
+No BOQ items for this contract yet.,لا توجد بنود كميات لهذا العقد بعد.
+No active project templates found.,لا توجد قوالب مشاريع نشطة.
+No alerts.,لا توجد تنبيهات.
+No contract,لا يوجد عقد
+No contract.,لا يوجد عقد.
+No documents attached to this project or its contract.,لا توجد مستندات مرفقة بهذا المشروع أو عقده.
+No projects,لا توجد مشاريع
+No resource assignments.,لا توجد تعيينات موارد.
 No scheduled tasks.,لا توجد مهام مجدولة.
-Red bars = critical path (CPM). Bar fill = progress. Vertical line = today.,الأشرطة الحمراء = المسار الحرج (CPM). امتلاء الشريط = الإنجاز. الخط العمودي = اليوم.
+No stages yet — create WBS tasks with no parent to define stages.,لا توجد مراحل بعد — أنشئ مهام WBS بدون أب لتعريف المراحل.
+No stages.,لا توجد مراحل.
+No tasks.,لا توجد مهام.
+No templates,لا توجد قوالب
+Open Contract,فتح العقد
+Open Issues,المشكلات المفتوحة
+Open Project,فتح المشروع
+Open Risks,المخاطر المفتوحة
+Overdue Tasks,مهام متأخرة
+PO / Contract Ref,مرجع أمر الشراء / العقد
+PV,القيمة المخططة (PV)
+Pending Changes,التغييرات المعلقة
+Progress,التقدم
+Project / Contract,المشروع / العقد
+Project Details,تفاصيل المشروع
+Project Stages,مراحل المشروع
+Red bars = critical path (CPM). Bar fill = progress. Vertical line = today.,الأشرطة الحمراء = المسار الحرج (CPM). تعبئة الشريط = التقدم. الخط الرأسي = اليوم.
+Registers,السجلات
+Reports,التقارير
+Reports run against live project data; use filters for company/branch/activity where supported.,التقارير تعمل على بيانات المشروع الحية؛ استخدم الفلاتر للشركة/الفرع/النشاط حيثما يدعم.
+Resource Assignments,تعيينات الموارد
+Resources,الموارد
+Retention Held,الاستقطاع المحتجز
 Rev/Status,المراجعة/الحالة
+Risk,مخاطرة
+SV,انحراف الجدول (SV)
+Select a project that has a Project Contract.,اختر مشروعاً له عقد مشروع.
+Source,المصدر
+Stage,المرحلة
+Start,البداية
+Status updated,تم تحديث الحالة
+Table,جدول
 Tasks have no planned dates.,المهام ليس لها تواريخ مخططة.
+Template,القالب
+To Do,للقيام به
+VAC,القيمة عند الإنجاز (VAC)
+Workflow,سير العمل
+contract,العقد
+— Select —,— اختر —
+‹ Prev,‹ السابق
