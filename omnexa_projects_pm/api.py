@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import frappe
-from frappe.utils import add_days, getdate
+from frappe import _
+from frappe.utils import add_days, getdate, today
 
 from omnexa_projects_pm.cpm_engine import _compute_cpm_for_project
 
@@ -13,7 +14,11 @@ def cpm_timeline(project: str | None = None):
 		task_filters["project"] = project
 	tasks = frappe.get_all(
 		"PM WBS Task",
-		fields=["name", "project", "task_name", "planned_start", "planned_end", "status"],
+		fields=[
+			"name", "project", "task_name", "planned_start", "planned_end",
+			"actual_start", "actual_end", "progress_percent",
+			"baseline_start", "baseline_end", "status", "milestone",
+		],
 		filters=task_filters,
 		limit_page_length=5000,
 	)
@@ -36,17 +41,34 @@ def cpm_timeline(project: str | None = None):
 		task_names = {t.name for t in project_tasks}
 		project_deps = [d for d in dependencies if d.parent in task_names and d.depends_on_task in task_names]
 		cpm_rows = _compute_cpm_for_project(project_tasks, project_deps, project_name)
-		for r in cpm_rows:
+		cpm_by_name = {r["name"]: r for r in cpm_rows}
+		preds = {}
+		for d in project_deps:
+			preds.setdefault(d.parent, []).append(
+				{"task": d.depends_on_task, "type": d.dependency_type, "lag": d.lag_days}
+			)
+		for t in project_tasks:
+			r = cpm_by_name.get(t.name) or {}
 			items.append(
 				{
-					"id": r["name"],
-					"project": r["project"],
-					"title": r["task_name"],
-					"start_offset": r["es"],
-					"end_offset": r["ef"],
-					"float_days": r["total_float"],
-					"is_critical": r["cpm_flag"] == "Critical",
-					"marker": r.get("gantt_marker") or ""
+					"id": t.name,
+					"project": t.project,
+					"title": t.task_name,
+					"start_offset": r.get("es"),
+					"end_offset": r.get("ef"),
+					"float_days": r.get("total_float"),
+					"is_critical": r.get("cpm_flag") == "Critical",
+					"marker": r.get("gantt_marker") or "",
+					"planned_start": str(t.planned_start) if t.planned_start else None,
+					"planned_end": str(t.planned_end) if t.planned_end else None,
+					"actual_start": str(t.actual_start) if t.actual_start else None,
+					"actual_end": str(t.actual_end) if t.actual_end else None,
+					"progress": t.progress_percent or 0,
+					"baseline_start": str(t.baseline_start) if t.baseline_start else None,
+					"baseline_end": str(t.baseline_end) if t.baseline_end else None,
+					"status": t.status,
+					"milestone": t.milestone,
+					"predecessors": preds.get(t.name, []),
 	}
 			)
 
@@ -125,3 +147,66 @@ def preview_sector_kpi(scenario: str | None = None, params: str | None = None) -
 
 	return _core_preview("projects_pm", scenario=scenario, params=params)
 
+
+
+@frappe.whitelist()
+def reschedule_wbs_task(task: str, new_start: str, new_end: str | None = None) -> dict:
+	"""Drag-drop reschedule: shift a WBS task's planned window.
+
+	``new_end`` may be omitted to keep the original duration. Dependency
+	constraints are NOT enforced here — CPM recalculates on next load and
+	surfaces violations via float/critical flags.
+	"""
+	if not frappe.db.exists("PM WBS Task", task):
+		frappe.throw(_("PM WBS Task {0} does not exist.").format(task))
+	start = getdate(new_start)
+	doc = frappe.get_doc("PM WBS Task", task)
+	if doc.status in ("Completed", "Cancelled"):
+		frappe.throw(_("Cannot reschedule a {0} task.").format(doc.status))
+	if new_end:
+		end = getdate(new_end)
+	else:
+		old_start, old_end = getdate(doc.planned_start), getdate(doc.planned_end)
+		days = max(0, (old_end - old_start).days) if old_start and old_end else 0
+		end = add_days(start, days)
+	if end < start:
+		frappe.throw(_("Planned end cannot be before planned start."))
+	doc.planned_start = start
+	doc.planned_end = end
+	doc.save(ignore_permissions=True)
+	return {"task": task, "planned_start": str(start), "planned_end": str(end)}
+
+
+@frappe.whitelist()
+def capture_schedule_baseline(project_contract: str) -> dict:
+	"""Snapshot current planned dates as the schedule baseline.
+
+	Writes baseline_start/baseline_end on every WBS task of the contract
+	and creates a PM Baseline Snapshot header for variance reporting.
+	"""
+	if not frappe.db.exists("Project Contract", project_contract):
+		frappe.throw(_("Project Contract {0} does not exist.").format(project_contract))
+	tasks = frappe.get_all(
+		"PM WBS Task",
+		filters={"project": project_contract, "docstatus": ["<", 2]},
+		fields=["name", "planned_start", "planned_end"],
+		limit_page_length=5000,
+	)
+	count = 0
+	for t in tasks:
+		if not t.planned_start:
+			continue
+		frappe.db.set_value(
+			"PM WBS Task", t.name,
+			{"baseline_start": t.planned_start, "baseline_end": t.planned_end or t.planned_start},
+			update_modified=False,
+		)
+		count += 1
+	snap = frappe.get_doc({
+		"doctype": "PM Baseline Snapshot",
+		"project": project_contract,
+		"baseline_date": today(),
+		"snapshot_reference": "Gantt capture",
+	})
+	snap.insert(ignore_permissions=True)
+	return {"tasks": count, "snapshot": snap.name}

@@ -21,6 +21,8 @@
   "schedule_section",
   "planned_start",
   "planned_end",
+  "baseline_start",
+  "baseline_end",
   "actual_start",
   "actual_end",
   "cost_section",
@@ -139,6 +141,16 @@
    "fieldname": "planned_end",
    "fieldtype": "Date",
    "label": "Planned End"
+  },
+  {
+   "fieldname": "baseline_start",
+   "fieldtype": "Date",
+   "label": "Baseline Start"
+  },
+  {
+   "fieldname": "baseline_end",
+   "fieldtype": "Date",
+   "label": "Baseline End"
   },
   {
    "fieldname": "actual_start",
