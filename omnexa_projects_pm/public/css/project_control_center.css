@@ -182,3 +182,8 @@
 .pcc-gantt-fill { height: 100%; background: rgba(255,255,255,.35); }
 .pcc-gantt-today { position: absolute; top: 0; bottom: 0; width: 2px; background: #e67e22; opacity: .8; }
 .pcc-crit-badge { font-size: 9px; font-weight: 800; background: #c62828; color: #fff; border-radius: 3px; padding: 0 4px; }
+
+/* ---- field formatting: numeric/date clarity ---- */
+.pcc-table td.num { text-align: end; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+.pcc-table th { white-space: nowrap; }
+.pcc-table td { vertical-align: top; }
