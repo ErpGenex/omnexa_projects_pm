@@ -12,6 +12,7 @@ frappe.query_reports["Project Cost Ledger"] = {
 
 	after_datatable_render: function () {
 		bind_row_actions();
+		ensure_filter_buttons();
 		var desc = document.querySelector(".unified-stats-panel .stats-description");
 		if (desc) desc.textContent = __("Click to view project statistics and charts");
 	},
@@ -94,6 +95,39 @@ function apply_org_context_defaults(report) {
 				}
 			});
 		},
+	});
+}
+
+var _filter_btns_added = false;
+function ensure_filter_buttons() {
+	if (_filter_btns_added) return;
+	var form = document.querySelector(".page-form, .filter-section, .standard-filter-section");
+	if (!form) return;
+	_filter_btns_added = true;
+	var wrap = document.createElement("div");
+	wrap.style.cssText = "margin-inline-start:auto;display:flex;gap:8px;align-items:flex-end;";
+	wrap.innerHTML =
+		'<button type="button" class="btn btn-primary btn-sm" id="pcc-load-data"><i class="fa fa-search"></i> ' + __("Load Data") + "</button>" +
+		'<button type="button" class="btn btn-default btn-sm" id="pcc-reset-filters"><i class="fa fa-refresh"></i> ' + __("Reset") + "</button>";
+	form.appendChild(wrap);
+	wrap.querySelector("#pcc-load-data").addEventListener("click", function () {
+		if (frappe.query_report && frappe.query_report.refresh) frappe.query_report.refresh();
+	});
+	wrap.querySelector("#pcc-reset-filters").addEventListener("click", function () {
+		var rep = frappe.query_report;
+		if (rep && rep.filters) {
+			Object.keys(rep.filters).forEach(function (k) {
+				var f = rep.filters[k];
+				try {
+					if (f && typeof f.set_input === "function") f.set_input("");
+					else if (f && typeof f.set_value === "function") f.set_value("");
+				} catch (e) {}
+			});
+		}
+		document.querySelectorAll(".page-form [data-fieldname] input, .page-form [data-fieldname] select").forEach(function (el) {
+			try { el.value = ""; } catch (e) {}
+		});
+		if (rep && rep.refresh) rep.refresh();
 	});
 }
 
