@@ -4,16 +4,21 @@
 import frappe
 from frappe import _
 
+from omnexa_projects_pm.pm_report_scope import report_scope_condition
+
 
 def execute(filters=None):
+	_scope, _values = report_scope_condition('PM Stakeholder Register', filters)
 	data = frappe.db.sql(
-		"""
+		f"""
 		SELECT `name`, `project`, `stakeholder_name`, `organization`, `status`, `company`
 		FROM `tabPM Stakeholder Register`
+		WHERE 1=1{_scope}
 		ORDER BY modified DESC
 		LIMIT 500
 		""",
 		as_dict=True,
+		values=_values,
 	)
 	columns = [
 		{"label": _("Name"), "fieldname": "name", "fieldtype": "Link", "width": 140},

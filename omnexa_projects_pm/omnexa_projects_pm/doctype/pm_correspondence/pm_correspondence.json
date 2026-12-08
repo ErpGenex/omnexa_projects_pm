@@ -13,6 +13,8 @@
   "priority",
   "project",
   "related_wbs_task",
+  "sender_party",
+  "recipient_party",
   "company",
   "branch",
   "activity",
@@ -92,6 +94,18 @@
    "fieldtype": "Link",
    "label": "Related Task/Stage",
    "options": "PM WBS Task"
+  },
+  {
+   "fieldname": "sender_party",
+   "fieldtype": "Link",
+   "label": "Sender Party",
+   "options": "Party"
+  },
+  {
+   "fieldname": "recipient_party",
+   "fieldtype": "Link",
+   "label": "Recipient Party",
+   "options": "Party"
   },
   {
    "fieldname": "company",

@@ -3,12 +3,22 @@ from frappe import _
 from frappe.model.document import Document
 
 from omnexa_projects_pm.pm_org_scope import apply_pm_scope
+from omnexa_projects_pm.pm_approvals import (
+	require_pm_approver,
+	stage_completion_requires_approval,
+	stamp_approval,
+)
 
 
 class PMProjectStage(Document):
 	def validate(self):
 		apply_pm_scope(self)
-		if self.status == "Completed" and not self.actual_end and not self.actual_start:
-			frappe.throw(_("Actual dates are required when a stage is marked Completed."))
+		if self.status == "Completed":
+			if not self.actual_end and not self.actual_start:
+				frappe.throw(_("Actual dates are required when a stage is marked Completed."))
+			# PM Settings gate: stage completion needs an approver role.
+			if stage_completion_requires_approval() and not self.approved_by:
+				require_pm_approver(_("complete a stage"))
+			stamp_approval(self)
 		if self.weight_percent and self.weight_percent < 0:
 			frappe.throw(_("Weight percent cannot be negative."))

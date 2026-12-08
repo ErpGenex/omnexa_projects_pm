@@ -4,6 +4,11 @@ from frappe.model.document import Document
 
 from omnexa_projects_pm.wbs_integration import validate_linked_pm_wbs_task
 from omnexa_projects_pm.pm_org_scope import apply_pm_scope
+from omnexa_projects_pm.pm_approvals import (
+	require_pm_approver,
+	stage_completion_requires_approval,
+	stamp_approval,
+)
 
 
 class PMMilestone(Document):
@@ -11,6 +16,10 @@ class PMMilestone(Document):
 		apply_pm_scope(self)
 		validate_linked_pm_wbs_task(self.project, self.related_wbs_task, label="Related WBS Task")
 		self._validate_milestone_lifecycle_controls()
+		if self.status == "Completed":
+			if stage_completion_requires_approval() and not self.approved_by:
+				require_pm_approver(_("complete a milestone"))
+			stamp_approval(self)
 
 	def _validate_milestone_lifecycle_controls(self):
 		if self.status == "Completed":

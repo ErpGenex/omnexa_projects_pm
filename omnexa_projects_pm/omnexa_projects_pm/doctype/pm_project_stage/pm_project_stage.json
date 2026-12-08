@@ -26,6 +26,9 @@
   "owner_user",
   "tab_details",
   "description",
+  "depends_on_stage",
+  "approved_by",
+  "approved_on",
   "company",
   "branch",
   "activity"
@@ -150,6 +153,23 @@
    "fieldname": "description",
    "fieldtype": "Small Text",
    "label": "Description"
+  },
+  {
+   "fieldname": "depends_on_stage",
+   "fieldtype": "Link",
+   "label": "Depends On Stage",
+   "options": "PM Project Stage"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User"
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Date",
+   "label": "Approved On"
   },
   {
    "fieldname": "company",

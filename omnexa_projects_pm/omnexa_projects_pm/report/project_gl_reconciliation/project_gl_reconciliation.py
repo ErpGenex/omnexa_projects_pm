@@ -34,6 +34,9 @@ def execute(filters=None):
 	if filters.get("branch"):
 		conditions.append("c.branch = %(branch)s")
 		params["branch"] = filters.branch
+	if filters.get("activity"):
+		conditions.append("c.activity = %(activity)s")
+		params["activity"] = filters.activity
 	if filters.get("project"):
 		conditions.append("c.name = %(project)s")
 		params["project"] = filters.project

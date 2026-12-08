@@ -25,7 +25,7 @@ def _resolve_parent(doc):
 			"Project Contract", doc.project,
 			["project", "company", "branch"], as_dict=True,
 		)
-		if not row:
+		if not row or isinstance(row, str):
 			return None, None, None, None
 		activity = (
 			frappe.db.get_value("Project", row.project, "activity")
@@ -37,7 +37,7 @@ def _resolve_parent(doc):
 			"Project", doc.project,
 			["company", "branch", "activity"], as_dict=True,
 		)
-		if not row:
+		if not row or isinstance(row, str):
 			return None, None, None, None
 		return row.company, row.branch, row.activity, doc.project
 	return None, None, None, None

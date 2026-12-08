@@ -102,6 +102,17 @@ def _check_org_scope(setup) -> None:
 	)
 
 
+def _wizard_insert(doc):
+	"""Insert wizard-generated docs bypassing the view-branch UI guard.
+
+	The wizard already validates company/branch/activity scope up front;
+	doc.flags.wizard_save tells branch_access.enforce_branch_access to skip
+	the "viewing branch X only" check that is meant for interactive saves.
+	"""
+	doc.flags.wizard_save = True
+	return doc.insert(ignore_permissions=True)
+
+
 def _execute(setup) -> dict:
 	payload = _payload(setup)
 	specs = _fields(_section(payload, "specs"))
@@ -125,6 +136,7 @@ def _execute(setup) -> dict:
 	stakeholder_count = _create_stakeholders(pm_anchor, setup, parties, suppliers)
 	risk_count = _create_risks(pm_anchor, setup, quality)
 	material_count = _create_material_boq(pm_anchor, setup, materials)
+	resource_count = _create_resource_assignments(pm_anchor, setup, workforce, suppliers, materials)
 	doc_count = _create_document_log(pm_anchor, setup, documents)
 	budget_count = _create_budget(project.name, setup, budget_sec)
 
@@ -148,6 +160,7 @@ def _execute(setup) -> dict:
 		"stakeholders": stakeholder_count,
 		"risks": risk_count,
 		"materials": material_count,
+		"resource_assignments": resource_count,
 		"documents": doc_count,
 	}
 
@@ -192,7 +205,7 @@ def _create_project(setup, payload: dict, specs: dict):
 	meta = frappe.get_meta("Project")
 	doc = frappe.get_doc({k: v for k, v in candidate.items()
 					   if k == "doctype" or meta.has_field(k)})
-	doc.insert(ignore_permissions=True)
+	_wizard_insert(doc)
 	return doc
 
 
@@ -228,7 +241,7 @@ def _ensure_contract(project, setup):
 	meta = frappe.get_meta("Project Contract")
 	doc = frappe.get_doc({k: v for k, v in candidate.items()
 					   if k == "doctype" or meta.has_field(k)})
-	doc.insert(ignore_permissions=True)
+	_wizard_insert(doc)
 	return doc
 
 
@@ -419,7 +432,7 @@ def _create_stages(project_name: str, setup, payload: dict, pm_anchor: str | Non
 			"branch": setup.branch,
 			"activity": setup.activity,
 		})
-		doc.insert(ignore_permissions=True)
+		_wizard_insert(doc)
 		created.append(doc.name)
 		_create_stage_tasks(pm_anchor, setup, code, s, sd, ed)
 		if not overrides.get(code, {}).get("end"):
@@ -461,7 +474,7 @@ def _create_stage_tasks(contract_name: str | None, setup, stage_code: str, stage
 			"branch": setup.branch,
 			"activity": setup.activity,
 		})
-		tdoc.insert(ignore_permissions=True)
+		_wizard_insert(tdoc)
 		count += 1
 	return count
 
@@ -482,6 +495,68 @@ _PARTY_ROLE_MAP = {
 
 _PARTY_DOCTYPE = {"Customer": "Customer", "Supplier": "Supplier", "Employee": "Employee"}
 _PARTY_NAME_FIELD = {"Customer": "customer_name", "Supplier": "supplier_name", "Employee": "employee_name"}
+
+_PROFILE_FOR_PTYPE = {
+	"Contractor": "Contractor Profile",
+	"Subcontractor": "Subcontractor Profile",
+	"Consultant": "Consultant Profile",
+}
+
+
+def _find_party_for(party_val: str) -> str | None:
+	"""Resolve a Customer/Supplier/Employee/Party pick to its Party master."""
+	if not party_val:
+		return None
+	if frappe.db.exists("Party", party_val):
+		return party_val
+	for link_field in ("customer", "supplier", "employee"):
+		row = frappe.db.get_value(
+			"Party",
+			{link_field: party_val, "status": "Active"},
+			"name",
+		)
+		if row:
+			return row
+	return None
+
+
+def _find_profile(profile_dt: str, party_val: str) -> str | None:
+	"""Find a trade profile by Party name or by linked supplier/customer."""
+	if not frappe.db.exists("DocType", profile_dt):
+		return None
+	party_name = _find_party_for(party_val) or party_val
+	for flt in ({"party": party_name}, {"linked_supplier": party_val}, {"linked_customer": party_val}):
+		name = frappe.db.get_value(profile_dt, flt, "name")
+		if name:
+			return name
+	return None
+
+
+def _party_link_fields(party_val: str, ptype: str) -> dict:
+	"""Map a wizard party pick to real Link fields on PM Stakeholder Register
+	/ PM Resource Assignment (party master + typed party/profile links)."""
+	out = {}
+	if not party_val:
+		return out
+	ptype_l = (ptype or "").strip().lower()
+	if frappe.db.exists("Customer", party_val):
+		out["customer"] = party_val
+	if frappe.db.exists("Supplier", party_val):
+		out["supplier"] = party_val
+	out["party"] = _find_party_for(party_val)
+	profile_dt = _PROFILE_FOR_PTYPE.get((ptype or "").strip())
+	if profile_dt:
+		prof = _find_profile(profile_dt, party_val)
+		if prof:
+			out[profile_dt.lower().replace(" ", "_")] = prof
+	# best-effort: fill whichever profile exists for this party
+	for ptype_key, pdt in _PROFILE_FOR_PTYPE.items():
+		field = pdt.lower().replace(" ", "_")
+		if field not in out:
+			prof = _find_profile(pdt, party_val)
+			if prof:
+				out[field] = prof
+	return {k: v for k, v in out.items() if v}
 
 
 def _iter_party_rows(parties: dict, suppliers: dict):
@@ -539,8 +614,9 @@ def _create_stakeholders(contract_name: str | None, setup, parties: dict, suppli
 			"company": setup.company,
 			"branch": setup.branch,
 			"activity": setup.activity,
+			**_party_link_fields(party, ptype),
 		})
-		doc.insert(ignore_permissions=True)
+		_wizard_insert(doc)
 		_ensure_trade_profile(setup, party, ptype)
 		count += 1
 	return count
@@ -550,7 +626,8 @@ def _ensure_trade_profile(setup, party: str, ptype: str) -> None:
 	"""Auto-register subcontractor/contractor parties in the profile registry
 	(Omnexa Customer Core) so construction workflows can pick them up."""
 	profile_dt = {"Subcontractor": "Subcontractor Profile",
-				  "Contractor": "Contractor Profile"}.get(ptype)
+				  "Contractor": "Contractor Profile",
+				  "Consultant": "Consultant Profile"}.get(ptype)
 	if not profile_dt or not frappe.db.exists("DocType", profile_dt):
 		return
 	party_rec = party if frappe.db.exists("Party", party) else None
@@ -560,7 +637,7 @@ def _ensure_trade_profile(setup, party: str, ptype: str) -> None:
 		party_rec = frappe.db.get_value("Party", {"supplier": party}, "name")
 	if not party_rec or frappe.db.exists(profile_dt, {"party": party_rec}):
 		return
-	frappe.get_doc({
+	prof = frappe.get_doc({
 		"doctype": profile_dt,
 		"party": party_rec,
 		"linked_supplier": linked_supplier,
@@ -568,7 +645,8 @@ def _ensure_trade_profile(setup, party: str, ptype: str) -> None:
 		"branch": setup.branch,
 		"activity": setup.activity,
 		"status": "Active",
-	}).insert(ignore_permissions=True)
+	})
+	_wizard_insert(prof)
 
 
 def _create_risks(contract_name: str | None, setup, quality: dict) -> int:
@@ -599,7 +677,7 @@ def _create_risks(contract_name: str | None, setup, quality: dict) -> int:
 			"branch": setup.branch,
 			"activity": setup.activity,
 		})
-		doc.insert(ignore_permissions=True)
+		_wizard_insert(doc)
 		count += 1
 	return count
 
@@ -644,8 +722,81 @@ def _create_material_boq(contract_name: str | None, setup, materials: dict) -> i
 		if entry["uom"] and not frappe.db.exists("UOM", entry["uom"]):
 			entry["uom"] = None
 		doc.append("material_bom", {k: v for k, v in entry.items() if v not in (None, "")})
-	doc.insert(ignore_permissions=True)
+	_wizard_insert(doc)
 	return len(doc.material_bom or [])
+
+
+def _create_resource_assignments(contract_name: str | None, setup, workforce: dict,
+								  suppliers: dict, materials: dict) -> int:
+	"""Register wizard workforce/suppliers/materials as PM Resource Assignments.
+
+	Each row carries real party/item/profile links (G-02).
+	"""
+	if not contract_name or not frappe.db.exists("DocType", "PM Resource Assignment"):
+		return 0
+	if not frappe.db.exists("Project Contract", contract_name):
+		return 0
+	meta = frappe.get_meta("PM Resource Assignment")
+	fields = {f.fieldname for f in meta.fields}
+	count = 0
+
+	def _save(data):
+		nonlocal count
+		doc = frappe.get_doc({
+			"doctype": "PM Resource Assignment",
+			"project": contract_name,
+			"company": setup.company,
+			"branch": setup.branch,
+			"activity": setup.activity,
+			**{k: v for k, v in data.items() if v not in (None, "")},
+		})
+		_wizard_insert(doc)
+		count += 1
+
+	# Workforce members → Human resources
+	for row in (workforce.get("internal_team") or workforce.get("members") or []):
+		if not isinstance(row, dict):
+			continue
+		who = (row.get("user") or row.get("employee") or row.get("member")
+			   or row.get("name") or "").strip()
+		if not who:
+			continue
+		data = {"resource_type": "Human", "resource_label": who,
+				"planned_hours": flt(row.get("hours")) or None,
+				"from_date": row.get("from_date"), "to_date": row.get("to_date")}
+		if frappe.db.exists("Employee", who):
+			data["employee"] = who
+		elif frappe.db.exists("User", who):
+			data["user"] = who
+		_save(data)
+
+	# Parties/suppliers → typed resource rows with party links
+	for r in _iter_party_rows({}, suppliers):
+		party = (r.get("party") or "").strip()
+		if not party:
+			continue
+		ptype = (r.get("party_type") or "Supplier").strip()
+		rtype = {"Supplier": "Subcontractor", "Contractor": "Contractor",
+				 "Subcontractor": "Subcontractor", "Consultant": "Consultant"}.get(ptype, "Service")
+		data = {"resource_type": rtype, "resource_label": party,
+				"cost_rate": flt(r.get("rate")) or None, "notes": r.get("scope")}
+		data.update(_party_link_fields(party, ptype))
+		_save(data)
+
+	# Materials → Material resource rows with item links
+	for r in (materials.get("materials") or []):
+		if not isinstance(r, dict):
+			continue
+		item = (r.get("item") or "").strip()
+		if not item:
+			continue
+		data = {"resource_type": "Material", "resource_label": item,
+				"planned_units": flt(r.get("qty")) or None,
+				"unit_of_measure": r.get("uom"),
+				"item": item if frappe.db.exists("Item", item) else None}
+		_save(data)
+
+	return count
 
 
 def _create_document_log(contract_name: str | None, setup, documents: dict) -> int:
@@ -679,7 +830,7 @@ def _create_document_log(contract_name: str | None, setup, documents: dict) -> i
 			"branch": setup.branch,
 			"activity": setup.activity,
 		})
-		doc.insert(ignore_permissions=True)
+		_wizard_insert(doc)
 		count += 1
 	return count
 
@@ -755,5 +906,5 @@ def _create_budget(project_name: str, setup, budget_sec: dict) -> int:
 			budget.append("lines", entry)
 	if not budget.lines:
 		return 0
-	budget.insert(ignore_permissions=True)
+	_wizard_insert(budget)
 	return len(budget.lines or [])

@@ -6,26 +6,28 @@
  "engine": "InnoDB",
  "field_order": [
   "tab_break_overview",
-  "project",
   "tab_break_1",
+  "project",
   "schedule_section",
   "related_wbs_task",
   "risk_title",
   "category",
   "classification_code",
-  "column_break_omnexa_1",
   "risk_owner",
   "probability",
   "impact",
   "risk_score",
   "mitigation_plan",
-  "column_break_omnexa_2",
   "next_review_date",
   "status",
+  "linked_issue",
+  "linked_change_request",
   "company",
   "branch",
   "activity",
   "owner_user",
+  "column_break_omnexa_1",
+  "column_break_omnexa_2",
   "attachments_section",
   "supporting_attachment"
  ],
@@ -122,6 +124,18 @@
    "default": "Open",
    "reqd": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "linked_issue",
+   "fieldtype": "Link",
+   "label": "Linked Issue",
+   "options": "PM Issue Log"
+  },
+  {
+   "fieldname": "linked_change_request",
+   "fieldtype": "Link",
+   "label": "Linked Change Request",
+   "options": "PM Change Request"
   },
   {
    "fieldname": "company",

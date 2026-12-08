@@ -34,6 +34,9 @@ def execute(filters=None):
 	if filters.get("branch"):
 		conditions.append("t.branch = %(branch)s")
 		params["branch"] = filters.branch
+	if filters.get("activity"):
+		conditions.append("t.activity = %(activity)s")
+		params["activity"] = filters.activity
 	allowed = get_allowed_branches(company=filters.company) if filters.get("company") else None
 	if allowed is not None:
 		if not allowed:

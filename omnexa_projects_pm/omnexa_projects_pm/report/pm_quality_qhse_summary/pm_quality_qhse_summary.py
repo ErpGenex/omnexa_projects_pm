@@ -18,6 +18,8 @@ def execute(filters=None):
 	contract_filters = {"company": company, "docstatus": ["<", 2]}
 	if filters.get("branch"):
 		contract_filters["branch"] = filters.get("branch")
+	if filters.get("activity"):
+		contract_filters["activity"] = filters.get("activity")
 	if filters.get("project_contract"):
 		contract_filters["name"] = filters.get("project_contract")
 

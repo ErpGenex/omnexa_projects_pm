@@ -18,6 +18,8 @@ def execute(filters=None):
 	conditions = ["r.company = %(company)s"]
 	if filters.get("branch"):
 		conditions.append("r.branch = %(branch)s")
+	if filters.get("activity"):
+		conditions.append("r.activity = %(activity)s")
 	if filters.get("project"):
 		conditions.append("r.project = %(project)s")
 

@@ -11,14 +11,77 @@
   "description",
   "cost_category",
   "planned_amount",
-  "notes"
+  "notes",
+  "gl_account",
+  "cost_center",
+  "item",
+  "supplier",
+  "pm_wbs_task"
  ],
  "fields": [
-  {"fieldname": "cost_code", "fieldtype": "Data", "label": "Cost Code", "in_list_view": 1},
-  {"fieldname": "description", "fieldtype": "Data", "label": "Description", "reqd": 1, "in_list_view": 1},
-  {"fieldname": "cost_category", "fieldtype": "Select", "label": "Category", "options": "\nDirect Material\nDirect Labor\nEquipment\nSubcontract\nOverhead\nOther", "in_list_view": 1},
-  {"fieldname": "planned_amount", "fieldtype": "Currency", "label": "Planned Amount", "reqd": 1, "options": "currency", "in_list_view": 1},
-  {"fieldname": "notes", "fieldtype": "Small Text", "label": "Notes"}
+  {
+   "fieldname": "cost_code",
+   "fieldtype": "Data",
+   "label": "Cost Code",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Data",
+   "label": "Description",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cost_category",
+   "fieldtype": "Select",
+   "label": "Category",
+   "options": "\nDirect Material\nDirect Labor\nEquipment\nSubcontract\nOverhead\nOther",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "planned_amount",
+   "fieldtype": "Currency",
+   "label": "Planned Amount",
+   "reqd": 1,
+   "options": "currency",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "gl_account",
+   "fieldtype": "Link",
+   "label": "GL Account",
+   "options": "GL Account"
+  },
+  {
+   "fieldname": "cost_center",
+   "fieldtype": "Link",
+   "label": "Cost Center",
+   "options": "Cost Center"
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item"
+  },
+  {
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "label": "Supplier",
+   "options": "Supplier"
+  },
+  {
+   "fieldname": "pm_wbs_task",
+   "fieldtype": "Link",
+   "label": "PM WBS Task",
+   "options": "PM WBS Task"
+  }
  ],
  "istable": 1,
  "links": [],

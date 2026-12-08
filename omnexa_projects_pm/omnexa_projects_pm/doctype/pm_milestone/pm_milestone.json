@@ -6,20 +6,23 @@
  "engine": "InnoDB",
  "field_order": [
   "tab_break_overview",
+  "tab_break_1",
   "project",
   "milestone_name",
-  "tab_break_1",
   "schedule_section",
   "related_wbs_task",
   "planned_date",
   "actual_date",
   "weight_percent",
-  "column_break_omnexa_1",
   "status",
   "acceptance_criteria",
+  "approved_by",
+  "approved_on",
+  "acceptance_document",
   "company",
   "branch",
   "activity",
+  "column_break_omnexa_1",
   "attachments_section",
   "supporting_attachment"
  ],
@@ -90,6 +93,22 @@
    "fieldname": "acceptance_criteria",
    "fieldtype": "Small Text",
    "label": "Acceptance Criteria"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User"
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Date",
+   "label": "Approved On"
+  },
+  {
+   "fieldname": "acceptance_document",
+   "fieldtype": "Attach",
+   "label": "Acceptance Document"
   },
   {
    "fieldname": "company",

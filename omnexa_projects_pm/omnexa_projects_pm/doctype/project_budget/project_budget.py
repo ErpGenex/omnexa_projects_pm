@@ -33,6 +33,9 @@ class ProjectBudget(Document):
 
 	@frappe.whitelist()
 	def approve_budget(self):
+		from omnexa_projects_pm.pm_approvals import require_pm_approver
+
+		require_pm_approver(_("approve a budget"))
 		if self.status == "Approved":
 			frappe.throw(_("Budget is already approved."))
 		self.db_set({

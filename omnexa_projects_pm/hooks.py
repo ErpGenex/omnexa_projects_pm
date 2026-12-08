@@ -123,6 +123,16 @@ after_migrate = "omnexa_projects_pm.omnexa_projects_pm.install.after_migrate"
 # permission_query_conditions = {
 # 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
 # }
+
+permission_query_conditions = {
+	"Risk Register": "omnexa_projects_pm.permissions.risk_register_query_conditions",
+	"PM Issue Log": "omnexa_projects_pm.permissions.pm_issue_log_query_conditions",
+	"PM KPI Snapshot": "omnexa_projects_pm.permissions.pm_kpi_snapshot_query_conditions",
+	"PM WBS Task": "omnexa_projects_pm.permissions.pm_wbs_task_query_conditions",
+	"PM Baseline Snapshot": "omnexa_projects_pm.permissions.pm_baseline_snapshot_query_conditions",
+	"PM Milestone": "omnexa_projects_pm.permissions.pm_milestone_query_conditions",
+	"PM Resource Assignment": "omnexa_projects_pm.permissions.pm_resource_assignment_query_conditions",
+}
 #
 # has_permission = {
 # 	"Event": "frappe.desk.doctype.event.event.has_permission",
@@ -173,6 +183,7 @@ doc_events = {
 scheduler_events = {
 	"daily": [
 		"omnexa_projects_pm.tasks.capture_daily_kpi_snapshot",
+		"omnexa_projects_pm.tasks.send_pm_alerts",
 	]}
 
 # Testing

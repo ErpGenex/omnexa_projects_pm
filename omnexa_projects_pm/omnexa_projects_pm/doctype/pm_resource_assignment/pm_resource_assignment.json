@@ -6,32 +6,38 @@
  "engine": "InnoDB",
  "field_order": [
   "tab_break_overview",
+  "tab_break_1",
+  "tab_break_2",
   "project",
   "pm_wbs_task",
-  "column_break_omnexa_2",
   "resource_type",
   "user",
   "resource_label",
   "equipment_asset",
   "employee",
-  "tab_break_1",
   "planning_section",
   "unit_of_measure",
   "planned_units",
-  "column_break_omnexa_3",
   "actual_units",
   "planned_hours",
   "actual_hours",
-  "tab_break_2",
   "schedule_section",
   "from_date",
   "to_date",
   "cost_rate",
-  "column_break_omnexa_1",
   "notes",
+  "party",
+  "supplier",
+  "contractor_profile",
+  "subcontractor_profile",
+  "consultant_profile",
+  "item",
   "company",
   "branch",
   "activity",
+  "column_break_omnexa_1",
+  "column_break_omnexa_2",
+  "column_break_omnexa_3",
   "attachments_section",
   "supporting_attachment"
  ],
@@ -70,7 +76,7 @@
    "fieldname": "resource_type",
    "fieldtype": "Select",
    "label": "Resource Type",
-   "options": "Human\nEquipment\nMaterial\nOther",
+   "options": "Human\nContractor\nSubcontractor\nConsultant\nEquipment\nMaterial\nService\nOther",
    "reqd": 1,
    "default": "Human",
    "in_list_view": 1
@@ -165,6 +171,42 @@
    "fieldname": "notes",
    "fieldtype": "Small Text",
    "label": "Notes"
+  },
+  {
+   "fieldname": "party",
+   "fieldtype": "Link",
+   "label": "Party",
+   "options": "Party"
+  },
+  {
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "label": "Supplier",
+   "options": "Supplier"
+  },
+  {
+   "fieldname": "contractor_profile",
+   "fieldtype": "Link",
+   "label": "Contractor Profile",
+   "options": "Contractor Profile"
+  },
+  {
+   "fieldname": "subcontractor_profile",
+   "fieldtype": "Link",
+   "label": "Subcontractor Profile",
+   "options": "Subcontractor Profile"
+  },
+  {
+   "fieldname": "consultant_profile",
+   "fieldtype": "Link",
+   "label": "Consultant Profile",
+   "options": "Consultant Profile"
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item"
   },
   {
    "fieldname": "company",
