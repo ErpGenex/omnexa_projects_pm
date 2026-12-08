@@ -20,6 +20,13 @@ class ProjectBudget(Document):
 					),
 					title=_("Validation"),
 				)
+		if self.project and not self.project_contract and frappe.db.exists("DocType", "Project Contract"):
+			self.project_contract = frappe.db.get_value(
+				"Project Contract",
+				{"project": self.project, "docstatus": ["<", 2]},
+				"name",
+				order_by="creation desc",
+			)
 		self.total_planned = sum(flt(line.planned_amount) for line in self.lines or [])
 
 	def on_update(self):

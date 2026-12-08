@@ -7,3 +7,4 @@
 omnexa_projects_pm.patches.v1_0.sync_projects_pm_report_roles
 omnexa_projects_pm.patches.v1_0.sync_projects_pm_workspace_full
 omnexa_projects_pm.patches.v1_0.backfill_pm_activity
+omnexa_projects_pm.patches.v1_0.backfill_project_contract_anchor
