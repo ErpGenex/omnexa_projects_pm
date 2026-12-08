@@ -31,6 +31,11 @@
   "tab_details",
   "description",
   "depends_on_stage",
+  "requires_approval",
+  "forecast_cost",
+  "deliverables",
+  "exit_criteria",
+  "entry_criteria",
   "approved_by",
   "approved_on",
   "company",
@@ -170,6 +175,31 @@
    "fieldtype": "Link",
    "label": "Depends On Stage",
    "options": "PM Project Stage"
+  },
+  {
+   "fieldname": "requires_approval",
+   "fieldtype": "Check",
+   "label": "Requires Approval to Complete"
+  },
+  {
+   "fieldname": "forecast_cost",
+   "fieldtype": "Currency",
+   "label": "Forecast Cost"
+  },
+  {
+   "fieldname": "deliverables",
+   "fieldtype": "Small Text",
+   "label": "Deliverables"
+  },
+  {
+   "fieldname": "exit_criteria",
+   "fieldtype": "Small Text",
+   "label": "Exit Criteria"
+  },
+  {
+   "fieldname": "entry_criteria",
+   "fieldtype": "Small Text",
+   "label": "Entry Criteria"
   },
   {
    "fieldname": "approved_by",

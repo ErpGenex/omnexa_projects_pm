@@ -12,6 +12,10 @@
   "schedule_section",
   "related_wbs_task",
   "planned_date",
+  "requires_approval",
+  "responsible_user",
+  "forecast_date",
+  "is_critical",
   "actual_date",
   "weight_percent",
   "actual_cost",
@@ -74,6 +78,27 @@
    "fieldtype": "Date",
    "label": "Planned Date",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "requires_approval",
+   "fieldtype": "Check",
+   "label": "Requires Formal Approval"
+  },
+  {
+   "fieldname": "responsible_user",
+   "fieldtype": "Link",
+   "label": "Responsible Owner",
+   "options": "User"
+  },
+  {
+   "fieldname": "forecast_date",
+   "fieldtype": "Date",
+   "label": "Forecast Date"
+  },
+  {
+   "fieldname": "is_critical",
+   "fieldtype": "Check",
+   "label": "Critical Milestone"
   },
   {
    "fieldname": "actual_date",

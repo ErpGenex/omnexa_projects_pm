@@ -40,6 +40,13 @@
   "item",
   "responsible_party",
   "milestone",
+  "remaining_duration",
+  "estimated_duration",
+  "forecast_cost",
+  "actual_hours",
+  "planned_hours",
+  "priority",
+  "stage",
   "company",
   "branch",
   "activity",
@@ -252,6 +259,44 @@
    "options": "PM Milestone"
   },
   {
+   "fieldname": "remaining_duration",
+   "fieldtype": "Int",
+   "label": "Remaining Duration (days)"
+  },
+  {
+   "fieldname": "estimated_duration",
+   "fieldtype": "Int",
+   "label": "Estimated Duration (days)"
+  },
+  {
+   "fieldname": "forecast_cost",
+   "fieldtype": "Currency",
+   "label": "Forecast Cost"
+  },
+  {
+   "fieldname": "actual_hours",
+   "fieldtype": "Float",
+   "label": "Actual Hours"
+  },
+  {
+   "fieldname": "planned_hours",
+   "fieldtype": "Float",
+   "label": "Planned Hours"
+  },
+  {
+   "fieldname": "priority",
+   "fieldtype": "Select",
+   "label": "Priority",
+   "options": "Low\nMedium\nHigh\nCritical"
+  },
+  {
+   "fieldname": "stage",
+   "fieldtype": "Link",
+   "label": "Stage",
+   "options": "PM Project Stage",
+   "description": "Derived from milestone when set; required for stage-level rollup."
+  },
+  {
    "fieldname": "company",
    "fieldtype": "Link",
    "label": "Company",
@@ -442,8 +487,9 @@
    "fieldname": "cost_category",
    "fieldtype": "Select",
    "label": "Cost Category",
-   "options": "Direct Material\nDirect Labor\nEquipment\nSubcontract\nOverhead\nOther",
-   "insert_after": "cost_code"
+   "options": "Direct Material\nDirect Labor\nEquipment\nSubcontractor\nProcurement\nTransportation\nOperational\nOther Direct\nAllocated Indirect\nOverhead\nOther",
+   "insert_after": "cost_code",
+   "description": "Cost category per ISO 21508 / PMBOK cost management."
   }
  ],
  "links": [

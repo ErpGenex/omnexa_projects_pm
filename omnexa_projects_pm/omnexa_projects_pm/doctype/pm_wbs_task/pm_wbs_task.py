@@ -29,8 +29,11 @@ class PMWBSTask(Document):
 		apply_pm_scope(self)
 		before = self.get_doc_before_save()
 		old_status = before.status if before else None
+		self._derive_stage()
+		self._validate_hierarchy_anchor()
 		self._validate_transition(old_status)
 		self._validate_hold_reason()
+		self._validate_dependencies_acyclic()
 		self._stamp_dates(old_status)
 		self._validate_weight_total()
 
@@ -73,6 +76,63 @@ class PMWBSTask(Document):
 		if self.status in _TERMINAL and not self.actual_end:
 			self.actual_end = nowdate()
 
+	def _derive_stage(self):
+		"""Stage is derived from the milestone; kept in sync for rollups."""
+		if self.milestone:
+			stage = frappe.db.get_value("PM Milestone", self.milestone, "stage")
+			if stage and stage != self.stage:
+				self.stage = stage
+		elif self.parent_task:
+			parent_stage = frappe.db.get_value("PM WBS Task", self.parent_task, "stage")
+			if parent_stage and not self.stage:
+				self.stage = parent_stage
+
+	def _validate_hierarchy_anchor(self):
+		"""Every task must anchor to the hierarchy: milestone, stage, or parent.
+
+		Unanchored tasks (BOQ sync, template import, manual entry) are
+		auto-attached to the contract's default milestone so progress and
+		cost always roll up — the WBS tree never has orphans.
+		"""
+		if self.milestone or self.stage or self.parent_task:
+			return
+		if not self.is_new():
+			return
+		self.milestone = _ensure_default_milestone(self.project)
+		if self.milestone:
+			self.stage = frappe.db.get_value("PM Milestone", self.milestone, "stage")
+
+	def _validate_dependencies_acyclic(self):
+		"""Reject dependencies that would create a cycle in the project graph."""
+		deps = [d.depends_on_task for d in (self.dependencies or []) if d.depends_on_task]
+		if not deps:
+			return
+		# BFS from each predecessor — reaching self means a cycle.
+		project_deps = frappe.get_all(
+			"PM Task Dependency",
+			filters={"parent": ["!=", self.name]},
+			fields=["parent", "depends_on_task"],
+			limit_page_length=10000,
+		)
+		graph = {}
+		for d in project_deps:
+			graph.setdefault(d.parent, []).append(d.depends_on_task)
+		for d in (self.dependencies or []):
+			if not d.depends_on_task:
+				continue
+			seen, stack = set(), [d.depends_on_task]
+			while stack:
+				node = stack.pop()
+				if node == self.name:
+					frappe.throw(
+						_("Circular dependency detected: {0} already depends (directly or indirectly) on this task.").format(d.depends_on_task),
+						title=_("Validation"),
+					)
+				if node in seen:
+					continue
+				seen.add(node)
+				stack.extend(graph.get(node, []))
+
 	def _validate_weight_total(self):
 		# Sum of sibling weights (same parent under same project) must not exceed 100%
 		if self.weight_percent in (None, 0):
@@ -89,6 +149,35 @@ class PMWBSTask(Document):
 				_("Total weight of sibling tasks/stages cannot exceed 100% (current: {0}%).").format(total),
 				title=_("Validation"),
 			)
+
+
+def _ensure_default_milestone(project_contract):
+	"""Find-or-create the contract's default milestone for unanchored tasks."""
+	if not project_contract or not frappe.db.exists("DocType", "PM Milestone"):
+		return None
+	name = frappe.db.get_value(
+		"PM Milestone",
+		{"project": project_contract, "milestone_name": "Contract Work Packages", "docstatus": ["<", 2]},
+		"name",
+	)
+	if name:
+		return name
+	contract = frappe.db.get_value(
+		"Project Contract", project_contract,
+		["company", "branch", "activity", "planned_start"], as_dict=True,
+	) or {}
+	doc = frappe.get_doc({
+		"doctype": "PM Milestone",
+		"project": project_contract,
+		"milestone_name": "Contract Work Packages",
+		"planned_date": contract.get("planned_start") or nowdate(),
+		"status": "Planned",
+		"company": contract.get("company"),
+		"branch": contract.get("branch"),
+		"activity": contract.get("activity"),
+	})
+	doc.insert(ignore_permissions=True)
+	return doc.name
 
 
 def flt_safe(v):

@@ -100,7 +100,19 @@ def recompute_stage(stage: str) -> dict:
 		fields=["name", "progress_percent", "weight_percent", "planned_cost", "actual_cost", "cost_breakdown"],
 		limit_page_length=5000,
 	)
-	values = _rollup_values(milestones, with_breakdown=False)
+	# Tasks anchored directly to the stage (no milestone, not subtasks)
+	# roll up alongside milestones — milestone-linked tasks are already
+	# counted inside their milestone, so they are excluded here.
+	direct_tasks = frappe.get_all(
+		"PM WBS Task",
+		filters={
+			"stage": stage, "docstatus": ["<", 2],
+			"milestone": ["is", "not set"], "parent_task": ["is", "not set"],
+		},
+		fields=["name", "progress_percent", "weight_percent", "planned_cost", "actual_cost", "cost_category"],
+		limit_page_length=5000,
+	)
+	values = _rollup_values(milestones + direct_tasks, with_breakdown=False)
 	# Merge child category breakdowns so the stage shows the same split.
 	merged: dict[str, dict] = {}
 	for m in milestones:
@@ -111,6 +123,11 @@ def recompute_stage(stage: str) -> dict:
 				bucket["actual"] += flt(b.get("actual"))
 		except Exception:
 			continue
+	for t in direct_tasks:
+		cat = (t.cost_category or "Other").strip() or "Other"
+		bucket = merged.setdefault(cat, {"planned": 0.0, "actual": 0.0})
+		bucket["planned"] += flt(t.planned_cost)
+		bucket["actual"] += flt(t.actual_cost)
 	if merged:
 		for b in merged.values():
 			b["planned"] = round(b["planned"], 2)
@@ -149,20 +166,47 @@ def recompute_project(project_name: str) -> dict:
 	return values
 
 
+def _rollup_parent_task(parent_name: str) -> None:
+	"""Parent task progress/cost = weighted aggregate of its subtasks."""
+	if not parent_name or not frappe.db.exists("PM WBS Task", parent_name):
+		return
+	children = frappe.get_all(
+		"PM WBS Task",
+		filters={"parent_task": parent_name, "docstatus": ["<", 2]},
+		fields=["name", "progress_percent", "weight_percent", "planned_cost", "actual_cost", "cost_category"],
+		limit_page_length=5000,
+	)
+	if not children:
+		return
+	_db_set("PM WBS Task", parent_name, _rollup_values(children, with_breakdown=True))
+
+
 def recompute_for_task(task_name: str) -> None:
-	"""Entry point after a WBS task save: task → milestone → stage → project."""
+	"""Entry point after a WBS task save: subtask → task → milestone → stage → project."""
 	if not task_name or not frappe.db.exists("PM WBS Task", task_name):
 		return
 	row = frappe.db.get_value(
-		"PM WBS Task", task_name, ["milestone", "project"], as_dict=True
+		"PM WBS Task", task_name,
+		["milestone", "project", "stage", "parent_task"], as_dict=True,
 	)
 	if not row:
 		return
-	if row.milestone:
-		recompute_milestone(row.milestone)
-		stage = frappe.db.get_value("PM Milestone", row.milestone, "stage")
-	else:
-		stage = None
+	# Subtask saved → refresh the parent task's rollup first.
+	if row.parent_task:
+		_rollup_parent_task(row.parent_task)
+		parent = frappe.db.get_value(
+			"PM WBS Task", row.parent_task,
+			["milestone", "stage", "project"], as_dict=True,
+		) or {}
+		row.milestone = row.milestone or parent.get("milestone")
+		row.stage = row.stage or parent.get("stage")
+		row.project = row.project or parent.get("project")
+	milestone = row.milestone
+	stage = row.stage
+	if milestone:
+		recompute_milestone(milestone)
+		if not stage:
+			stage = frappe.db.get_value("PM Milestone", milestone, "stage")
 	if stage:
 		recompute_stage(stage)
 	_core_project = frappe.db.get_value("Project Contract", row.project, "project") if row.project else None

@@ -17,7 +17,11 @@ class PMMilestone(Document):
 		validate_linked_pm_wbs_task(self.project, self.related_wbs_task, label="Related WBS Task")
 		self._validate_milestone_lifecycle_controls()
 		if self.status == "Completed":
-			if stage_completion_requires_approval() and not self.approved_by:
+			if not self.actual_date:
+				frappe.throw(_("Actual Achievement Date is required to complete a milestone."))
+			if self.requires_approval and not self.approved_by:
+				require_pm_approver(_("accept this milestone"))
+			elif stage_completion_requires_approval() and not self.approved_by:
 				require_pm_approver(_("complete a milestone"))
 			stamp_approval(self)
 

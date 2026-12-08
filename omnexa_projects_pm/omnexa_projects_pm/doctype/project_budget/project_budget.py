@@ -20,7 +20,7 @@ class ProjectBudget(Document):
 					),
 					title=_("Validation"),
 				)
-		if self.project and not self.project_contract and frappe.db.exists("DocType", "Project Contract"):
+		if self.project and not self.get("project_contract") and frappe.db.exists("DocType", "Project Contract"):
 			self.project_contract = frappe.db.get_value(
 				"Project Contract",
 				{"project": self.project, "docstatus": ["<", 2]},

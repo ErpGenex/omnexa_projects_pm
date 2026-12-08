@@ -301,17 +301,26 @@ def _resolve_activity(setup, basics: dict) -> str | None:
 	company-wide Branch Activity → first Active Activity.
 	"""
 	company, branch = setup.company, setup.branch
+	try:
+		from omnexa_core.omnexa_core.org_scope import allowed_activities
+		allowed = allowed_activities()
+	except Exception:
+		allowed = None
+
+	def _in_scope(act):
+		return not allowed or not act or act in allowed
+
 	customer = setup.customer or basics.get("customer")
 	act = _party_activity(customer, company, branch)
-	if act:
+	if act and _in_scope(act):
 		return act
 	for cand in (setup.activity, basics.get("activity")):
-		if cand and _activity_assigned(cand, company, branch):
+		if cand and _in_scope(cand) and _activity_assigned(cand, company, branch):
 			return cand
 	# Stale pick from a previous org context (or an explicit choice that does
 	# not belong to this branch) — fall through and re-resolve coherently.
 	selected = _selected_desk_activity()
-	if selected and _activity_assigned(selected, company, branch):
+	if selected and _in_scope(selected) and _activity_assigned(selected, company, branch):
 		return selected
 	filters = {"status": "Active"}
 	if company:
@@ -320,7 +329,7 @@ def _resolve_activity(setup, basics: dict) -> str | None:
 	def _first_dynamic(rows):
 		for r in rows:
 			act = getattr(r, "activity", None)
-			if act and not frappe.db.get_value("Activity", act, "is_system"):
+			if act and _in_scope(act) and not frappe.db.get_value("Activity", act, "is_system"):
 				return act
 		return None
 
@@ -349,9 +358,12 @@ def _resolve_activity(setup, basics: dict) -> str | None:
 			return dyn
 	# Dynamic activities only — static (is_system=1) activities express apps
 	# and stay inside Company/Branch settings.
+	act_filters = {"status": "Active", "is_system": 0}
+	if allowed:
+		act_filters["name"] = ["in", allowed]
 	rows = frappe.get_all(
 		"Activity",
-		filters={"status": "Active", "is_system": 0},
+		filters=act_filters,
 		fields=["name"],
 		order_by="name",
 		limit_page_length=1,
@@ -472,13 +484,13 @@ def _create_stages(project_name: str, setup, payload: dict, pm_anchor: str | Non
 		})
 		_wizard_insert(doc)
 		created.append(doc.name)
-		_create_stage_tasks(pm_anchor, setup, code, s, sd, ed)
+		_create_stage_tasks(pm_anchor, setup, code, s, sd, ed, stage_name=doc.name)
 		if not overrides.get(code, {}).get("end"):
 			cursor = add_days(ed, 1)
 	return created
 
 
-def _create_stage_tasks(contract_name: str | None, setup, stage_code: str, stage: dict, sd, ed) -> int:
+def _create_stage_tasks(contract_name: str | None, setup, stage_code: str, stage: dict, sd, ed, stage_name: str | None = None) -> int:
 	"""Create PM WBS Task rows for tasks defined under a wizard stage.
 
 	PM WBS Task links to Project Contract — skip when no contract anchor
@@ -507,6 +519,7 @@ def _create_stage_tasks(contract_name: str | None, setup, stage_code: str, stage
 			"status": "Planned",
 			"sequence_no": cint(t.get("sequence_no")) or None,
 			"reporting_tag": stage_code,
+			"stage": stage_name,
 			"description": t.get("description"),
 			"company": setup.company,
 			"branch": setup.branch,

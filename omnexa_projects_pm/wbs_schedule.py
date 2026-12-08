@@ -5,6 +5,31 @@ from frappe import _
 from frappe.utils import add_days, cint, flt, getdate
 
 
+def _ensure_boq_milestone(contract) -> str | None:
+	"""Every BOQ-generated task anchors to a milestone (WBS hierarchy rule)."""
+	if not frappe.db.exists("DocType", "PM Milestone"):
+		return None
+	name = frappe.db.get_value(
+		"PM Milestone",
+		{"project": contract.name, "milestone_name": "Contract Work Packages", "docstatus": ["<", 2]},
+		"name",
+	)
+	if name:
+		return name
+	doc = frappe.get_doc({
+		"doctype": "PM Milestone",
+		"project": contract.name,
+		"milestone_name": "Contract Work Packages",
+		"planned_date": contract.planned_start or getdate(),
+		"status": "Planned",
+		"company": contract.company,
+		"branch": contract.branch,
+		"activity": getattr(contract, "activity", None),
+	})
+	doc.insert(ignore_permissions=True)
+	return doc.name
+
+
 @frappe.whitelist()
 def sync_wbs_from_boq(project_contract: str, *, chain_dependencies: int = 1) -> dict:
 	"""Create/update PM WBS tasks from BOQ lines and optional FS dependency chain."""
@@ -35,6 +60,7 @@ def sync_wbs_from_boq(project_contract: str, *, chain_dependencies: int = 1) -> 
 
 	created = updated = linked = 0
 	task_names: list[str] = []
+	milestone_name = _ensure_boq_milestone(contract)
 	n = len(boq_rows) or 1
 
 	for i, row in enumerate(boq_rows):
@@ -67,6 +93,7 @@ def sync_wbs_from_boq(project_contract: str, *, chain_dependencies: int = 1) -> 
 					"planned_cost": flt(row.planned_cost),
 					"sequence_no": (i + 1) * 10,
 					"status": "Planned",
+					"milestone": milestone_name,
 					"company": contract.company,
 					"branch": contract.branch
 	}
