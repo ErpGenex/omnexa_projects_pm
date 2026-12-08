@@ -248,14 +248,48 @@ def _ensure_contract(project, setup):
 _PARTY_DOCTYPES = ("Customer", "Supplier", "Employee")
 
 
-def _party_activity(party_name: str | None) -> str | None:
-	"""Activity of a party record (Customer/Supplier/Employee), if any."""
+def _party_activity(party_name: str | None, company=None, branch=None) -> str | None:
+	"""Activity of a party record (Customer/Supplier/Employee), if any.
+
+	Static (is_system) activities express apps and can never be a
+	document Activity. A dynamic party activity that is not yet assigned
+	to the setup scope is provisioned onto it — the party itself proves
+	the activity operates in that branch.
+	"""
 	if not party_name:
 		return None
 	for dt in _PARTY_DOCTYPES:
-		if frappe.db.exists(dt, party_name):
-			return frappe.db.get_value(dt, party_name, "activity")
+		if not frappe.db.exists(dt, party_name):
+			continue
+		act = frappe.db.get_value(dt, party_name, "activity")
+		if not act or frappe.db.get_value("Activity", act, "is_system"):
+			return None
+		_ensure_branch_activity(act, company, branch)
+		return act
 	return None
+
+
+def _ensure_branch_activity(activity: str, company=None, branch=None) -> None:
+	"""Create an Active Branch Activity link when missing (dynamic only)."""
+	if not activity or not branch or not frappe.db.exists("DocType", "Branch Activity"):
+		return
+	if frappe.db.get_value("Activity", activity, "is_system"):
+		return
+	if not company:
+		company = frappe.db.get_value("Branch", branch, "company")
+	if not company:
+		return
+	if frappe.db.exists("Branch Activity", {"branch": branch, "activity": activity}):
+		return
+	frappe.get_doc({
+		"doctype": "Branch Activity",
+		"company": company,
+		"branch": branch,
+		"activity": activity,
+		"financial_mode": "branch_dependent",
+		"status": "Active",
+		"effective_from": today(),
+	}).insert(ignore_permissions=True)
 
 
 def _resolve_activity(setup, basics: dict) -> str | None:
@@ -266,11 +300,11 @@ def _resolve_activity(setup, basics: dict) -> str | None:
 	explicit choice → deterministic Branch Activity of the setup branch →
 	company-wide Branch Activity → first Active Activity.
 	"""
+	company, branch = setup.company, setup.branch
 	customer = setup.customer or basics.get("customer")
-	act = _party_activity(customer)
+	act = _party_activity(customer, company, branch)
 	if act:
 		return act
-	company, branch = setup.company, setup.branch
 	for cand in (setup.activity, basics.get("activity")):
 		if cand and _activity_assigned(cand, company, branch):
 			return cand
@@ -311,6 +345,7 @@ def _resolve_activity(setup, basics: dict) -> str | None:
 		)
 		dyn = _first_dynamic(rows)
 		if dyn:
+			_ensure_branch_activity(dyn, company, branch)
 			return dyn
 	# Dynamic activities only — static (is_system=1) activities express apps
 	# and stay inside Company/Branch settings.
@@ -321,7 +356,10 @@ def _resolve_activity(setup, basics: dict) -> str | None:
 		order_by="name",
 		limit_page_length=1,
 	)
-	return rows[0].name if rows else None
+	if rows:
+		_ensure_branch_activity(rows[0].name, company, branch)
+		return rows[0].name
+	return None
 
 
 def _selected_desk_activity() -> str | None:

@@ -274,10 +274,14 @@ class TestProjectWizardContractAnchor(FrappeTestCase):
 			contract = frappe.get_doc("Project Contract", contract_name)
 			self.assertEqual(contract.project, result["project"])
 			self.assertEqual(contract.client, customer)
-			# activity coherence: contract inherits the customer's activity
+			# activity coherence: contract inherits the project's resolved
+			# (dynamic) activity; a static customer tag expresses the app
+			# sector and does not constrain the operational activity.
 			cust_act = frappe.db.get_value("Customer", customer, "activity")
-			if cust_act:
+			if cust_act and not frappe.db.get_value("Activity", cust_act, "is_system"):
 				self.assertEqual(contract.activity, cust_act)
+			else:
+				self.assertEqual(contract.activity, frappe.db.get_value("Project", result["project"], "activity"))
 
 			# PM docs anchored to the contract
 			self.assertTrue(frappe.get_all("PM WBS Task", filters={"project": contract_name}))
