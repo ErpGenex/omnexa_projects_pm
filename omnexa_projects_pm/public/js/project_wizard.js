@@ -56,7 +56,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 	lookup_label(r) {
 		if (!r) return "";
 		return r.customer_name || r.supplier_name || r.employee_name || r.full_name
-			|| r.company_name || r.branch_name || r.activity_name_en || r.activity_name_ar
+			|| r.party_name_en || r.company_name || r.branch_name || r.activity_name_en || r.activity_name_ar
 			|| r.template_name || r.name || "";
 	}
 
@@ -274,7 +274,11 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		const pdata = this.section_data("parties");
 		(pdata.parties || []).forEach((r) => {
 			if (!r || !r.party) return;
-			const key = { Customer: "customers", Supplier: "suppliers", Employee: "employees" }[r.party_type];
+			const key = {
+				Customer: "customers", Supplier: "suppliers", Employee: "employees",
+				Subcontractor: "subcontractors", Contractor: "contractors",
+				Consultant: "suppliers", Government: "suppliers",
+			}[r.party_type];
 			if (key && !ok(key, r.party)) r.party = "";
 		});
 		clearRow("suppliers", "suppliers", "party", "suppliers");
@@ -758,11 +762,29 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 	// dependent party picker: link-type → select from lookups, else free text
 	_party_picker_html(row, idx, cssPrefix) {
 		const ptype = row.party_type || "";
-		const linkMap = { Customer: "customers", Supplier: "suppliers", Employee: "employees" };
+		const linkMap = {
+			Customer: "customers", Supplier: "suppliers", Employee: "employees",
+			Subcontractor: "subcontractors", Contractor: "contractors",
+			Consultant: "suppliers", Government: "suppliers",
+		};
 		const lkey = linkMap[ptype];
 		if (lkey) {
+			// subcontractor/contractor profiles may be empty — merge with suppliers
+			const mergeKeys = (lkey === "subcontractors" || lkey === "contractors")
+				? [lkey, "suppliers"] : [lkey];
+			const seen = new Set();
+			const opts = [];
+			mergeKeys.forEach((k) => {
+				(((this.ctx && this.ctx.lookups) || {})[k] || [])
+					.filter((r) => this._row_context_ok(r))
+					.forEach((r) => {
+						if (seen.has(r.name)) return;
+						seen.add(r.name);
+						opts.push(`<option value="${r.name}" ${r.name === row.party ? "selected" : ""}>${frappe.utils.escape_html(this.lookup_label(r))}</option>`);
+					});
+			});
 			return `<select class="form-control ${cssPrefix}-party" data-idx="${idx}">
-				<option value="">—</option>${this._lookup_options(lkey, row.party)}</select>`;
+				<option value="">—</option>${opts.join("")}</select>`;
 		}
 		return `<input type="text" class="form-control ${cssPrefix}-party" data-idx="${idx}" value="${frappe.utils.escape_html(row.party || "")}">`;
 	}
@@ -801,7 +823,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 
 	render_step5() {
 		this._current_key = "parties";
-		const PARTY_TYPES = ["Customer", "Supplier", "Employee", "Consultant", "Government", "Other"];
+		const PARTY_TYPES = ["Customer", "Supplier", "Employee", "Consultant", "Contractor", "Subcontractor", "Government", "Other"];
 		const data = this.section_data("parties");
 		data.parties = Array.isArray(data.parties) ? data.parties : [];
 		// auto-fetch: seed the chosen customer as first party once
@@ -1018,7 +1040,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			<tr>
 				<td><select class="form-control sp-type" data-idx="${i}">
 					<option value="">—</option>${this._select_options(SUPPLIER_TYPES, r.party_type)}</select></td>
-				<td>${this._party_picker_html({ party_type: r.party_type === "Subcontractor" ? "Supplier" : r.party_type, party: r.party }, i, "sp")}</td>
+				<td>${this._party_picker_html(r, i, "sp")}</td>
 				<td><input type="text" class="form-control sp-c" data-idx="${i}" data-col="scope" value="${frappe.utils.escape_html(r.scope || "")}" placeholder="${frappe.utils.escape_html(this.t("Scope of work"))}"></td>
 				<td style="width:40px"><button type="button" class="btn btn-xs btn-danger sp-del" data-idx="${i}"><i class="fa fa-trash"></i></button></td>
 			</tr>`).join("");

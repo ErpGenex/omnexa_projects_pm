@@ -127,5 +127,13 @@ omnexa_projects_pm.i18n_dict = {
 		"No suppliers — click Add row.": "لا يوجد موردون — اضغط إضافة صف.",
 		"Supplier / Subcontractor": "المورد / المقاول",
 		"Items are fetched automatically from the item master, filtered by the selected activity.": "يتم جلب الأصناف تلقائياً من سجل الأصناف، مفلترة حسب النشاط المحدد.",
+		"Customer": "عميل",
+		"Supplier": "مورد",
+		"Employee": "موظف",
+		"Consultant": "استشاري",
+		"Contractor": "مقاول",
+		"Subcontractor": "مقاول باطن",
+		"Government": "جهة حكومية",
+		"Other": "أخرى",
 	},
 };

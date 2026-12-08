@@ -64,6 +64,7 @@ def create_project_from_setup(setup_name: str, force: int = 0) -> dict:
 		)
 	_validate_setup(setup)
 	sync_setup_activity(setup)
+	_check_org_scope(setup)
 
 	save_point = f"pm_wizard_{frappe.generate_hash(length=10)}"
 	frappe.db.savepoint(save_point)
@@ -80,6 +81,25 @@ def create_project_from_setup(setup_name: str, force: int = 0) -> dict:
 	except Exception:
 		pass
 	return result
+
+
+def _check_org_scope(setup) -> None:
+	"""Fail fast with a clear message when the resolved Activity is outside
+	the user's permitted org scope — before any document is created."""
+	try:
+		from omnexa_core.omnexa_core.org_scope import allowed_activities
+		allowed = allowed_activities()
+	except Exception:
+		return
+	activity = setup.activity
+	if allowed is None or not activity or activity in allowed:
+		return
+	permitted = ", ".join(allowed) if allowed else _("(none)")
+	frappe.throw(
+		_("Org scope: activity {0} is outside your permitted scope ({1}). "
+		  "Ask an administrator to grant it, or pick a customer/party inside your scope.").format(activity, permitted),
+		title=_("Org Scope"),
+	)
 
 
 def _execute(setup) -> dict:
@@ -237,27 +257,61 @@ def _resolve_activity(setup, basics: dict) -> str | None:
 	act = _party_activity(customer)
 	if act:
 		return act
-	activity = setup.activity or basics.get("activity")
-	if activity:
-		return activity
 	company, branch = setup.company, setup.branch
+	for cand in (setup.activity, basics.get("activity")):
+		if cand and _activity_assigned(cand, company, branch):
+			return cand
+	# Stale pick from a previous org context (or an explicit choice that does
+	# not belong to this branch) — fall through and re-resolve coherently.
+	selected = _selected_desk_activity()
+	if selected and _activity_assigned(selected, company, branch):
+		return selected
 	filters = {"status": "Active"}
 	if company:
 		filters["company"] = company
 	if branch and frappe.db.exists("DocType", "Branch Activity"):
-		row = frappe.db.get_value(
+		rows = frappe.get_all(
 			"Branch Activity",
-			{**filters, "branch": branch},
-			"activity",
+			filters={**filters, "branch": branch},
+			fields=["activity"],
 			order_by="name",
+			limit_page_length=1,
 		)
-		if row:
-			return row
+		if rows:
+			return rows[0].activity
 	if frappe.db.exists("DocType", "Branch Activity"):
-		row = frappe.db.get_value("Branch Activity", filters, "activity", order_by="name")
-		if row:
-			return row
-	return frappe.db.get_value("Activity", {"status": "Active"}, "name", order_by="name")
+		rows = frappe.get_all(
+			"Branch Activity",
+			filters=filters,
+			fields=["activity"],
+			order_by="name",
+			limit_page_length=1,
+		)
+		if rows:
+			return rows[0].activity
+	rows = frappe.get_all("Activity", filters={"status": "Active"}, fields=["name"], order_by="name", limit_page_length=1)
+	return rows[0].name if rows else None
+
+
+def _selected_desk_activity() -> str | None:
+	"""Activity picked in the desk top-bar filter, if any."""
+	try:
+		from omnexa_core.omnexa_core.session_context import get_view_context
+		return (get_view_context().get("selected_activity") or "").strip() or None
+	except Exception:
+		return None
+
+
+def _activity_assigned(activity: str, company: str | None, branch: str | None) -> bool:
+	"""True when ``activity`` is actively assigned to the branch/company scope."""
+	if not frappe.db.exists("DocType", "Branch Activity"):
+		return frappe.db.exists("Activity", activity)
+	filters = {"activity": activity, "status": "Active"}
+	if branch:
+		filters["branch"] = branch
+	elif company:
+		filters["company"] = company
+	return bool(frappe.db.exists("Branch Activity", filters))
 
 
 def sync_setup_activity(setup) -> str | None:
@@ -418,12 +472,11 @@ def _iter_party_rows(parties: dict, suppliers: dict):
 	for r in ((suppliers or {}).get("suppliers") or []):
 		if not isinstance(r, dict):
 			continue
-		ptype = (r.get("party_type") or "").strip()
+		ptype = (r.get("party_type") or "Supplier").strip() or "Supplier"
 		yield {
 			"party": r.get("party"),
-			"party_type": {"Supplier": "Supplier", "Subcontractor": "Supplier",
-						   "Consultant": "Consultant"}.get(ptype, "Supplier"),
-			"role": ptype or r.get("role"),
+			"party_type": ptype,
+			"role": ptype,
 			"scope": r.get("scope"),
 		}
 
@@ -449,6 +502,9 @@ def _create_stakeholders(contract_name: str | None, setup, parties: dict, suppli
 		dt = _PARTY_DOCTYPE.get(ptype)
 		if dt and frappe.db.exists(dt, party):
 			organization = organization or frappe.db.get_value(dt, party, _PARTY_NAME_FIELD[dt])
+		elif frappe.db.exists("Party", party):
+			# Subcontractor/Contractor Profile pickers return Party records
+			organization = organization or frappe.db.get_value("Party", party, "party_name_en")
 		contact = (r.get("contact") or "").strip()
 		doc = frappe.get_doc({
 			"doctype": "PM Stakeholder Register",
@@ -465,8 +521,34 @@ def _create_stakeholders(contract_name: str | None, setup, parties: dict, suppli
 			"activity": setup.activity,
 		})
 		doc.insert(ignore_permissions=True)
+		_ensure_trade_profile(setup, party, ptype)
 		count += 1
 	return count
+
+
+def _ensure_trade_profile(setup, party: str, ptype: str) -> None:
+	"""Auto-register subcontractor/contractor parties in the profile registry
+	(Omnexa Customer Core) so construction workflows can pick them up."""
+	profile_dt = {"Subcontractor": "Subcontractor Profile",
+				  "Contractor": "Contractor Profile"}.get(ptype)
+	if not profile_dt or not frappe.db.exists("DocType", profile_dt):
+		return
+	party_rec = party if frappe.db.exists("Party", party) else None
+	linked_supplier = None
+	if not party_rec and frappe.db.exists("Supplier", party):
+		linked_supplier = party
+		party_rec = frappe.db.get_value("Party", {"supplier": party}, "name")
+	if not party_rec or frappe.db.exists(profile_dt, {"party": party_rec}):
+		return
+	frappe.get_doc({
+		"doctype": profile_dt,
+		"party": party_rec,
+		"linked_supplier": linked_supplier,
+		"company": setup.company,
+		"branch": setup.branch,
+		"activity": setup.activity,
+		"status": "Active",
+	}).insert(ignore_permissions=True)
 
 
 def _create_risks(contract_name: str | None, setup, quality: dict) -> int:

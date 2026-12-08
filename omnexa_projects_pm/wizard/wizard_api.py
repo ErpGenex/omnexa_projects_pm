@@ -72,6 +72,50 @@ def _lookup(doctype: str, filters: dict | None = None, fields: list | None = Non
 	)
 
 
+def _scope_activity_filter() -> dict:
+	"""Org-scope filter: restrict lookups to activities the user may touch.
+
+	Returns a frappe filters dict; empty dict = unrestricted (admin or no
+	scope configured). Prevents picking records the user cannot save.
+	"""
+	try:
+		from omnexa_core.omnexa_core.org_scope import allowed_activities
+		allowed = allowed_activities()
+	except Exception:
+		return {}
+	if allowed is None:
+		return {}
+	if not allowed:
+		return {"name": "__out_of_scope__"}
+	return {"activity": ["in", allowed]}
+
+
+def _lookup_scoped(doctype: str, fields: list, limit: int = 500, extra_filters: dict | None = None):
+	filters = dict(extra_filters or {})
+	filters.update(_scope_activity_filter())
+	return _lookup(doctype, filters, fields, limit)
+
+
+def _party_profile_lookup(profile_doctype: str, limit: int = 300) -> list:
+	"""Subcontractor/Contractor Profile → Party rows for pickers."""
+	if not frappe.db.exists("DocType", profile_doctype):
+		return []
+	profiles = _lookup(profile_doctype, {"status": "Active"}, ["party"], limit)
+	party_names = [p.party for p in profiles if p.party]
+	if not party_names:
+		return []
+	scope = _scope_activity_filter()
+	if scope.get("name") == "__out_of_scope__":
+		return []
+	filters = {"name": ["in", party_names]}
+	if "activity" in scope:
+		filters["activity"] = scope["activity"]
+	return [
+		{"name": p.name, "supplier_name": p.party_name_en, "activity": p.activity}
+		for p in _lookup("Party", filters, ["name", "party_name_en", "activity"], limit)
+	]
+
+
 @frappe.whitelist()
 def get_wizard_context(setup_name: str | None = None) -> dict:
 	"""Everything the wizard UI needs in one call."""
@@ -118,11 +162,13 @@ def get_wizard_context(setup_name: str | None = None) -> dict:
 			"companies": _lookup("Company", {"status": "Active"}, ["name", "company_name", "default_currency"], 50),
 			"branches": _lookup("Branch", {"status": "Active"}, ["name", "branch_name", "company"], 200),
 			"activities": _lookup("Activity", {"status": "Active"}, ["name", "activity_name_en", "activity_name_ar"], 200),
-			"customers": _lookup("Customer", {"status": "Active"}, ["name", "customer_name", "activity"], 500),
-			"suppliers": _lookup("Supplier", {"status": "Active"}, ["name", "supplier_name", "activity"], 500),
-			"employees": _lookup("Employee", {"status": "Active"}, ["name", "employee_name", "activity"], 500),
+			"customers": _lookup_scoped("Customer", ["name", "customer_name", "activity"], 500, {"status": "Active"}),
+			"suppliers": _lookup_scoped("Supplier", ["name", "supplier_name", "activity"], 500, {"status": "Active"}),
+			"employees": _lookup_scoped("Employee", ["name", "employee_name", "activity"], 500, {"status": "Active"}),
+			"subcontractors": _party_profile_lookup("Subcontractor Profile"),
+			"contractors": _party_profile_lookup("Contractor Profile"),
 			"users": _lookup("User", {"enabled": 1}, ["name", "full_name"], 500),
-			"items": _lookup("Item", {"disabled": 0}, ["name", "item_name", "item_name_ar", "activity", "stock_uom"], 1000),
+			"items": _lookup_scoped("Item", ["name", "item_name", "item_name_ar", "activity", "stock_uom"], 1000, {"disabled": 0}),
 			"currencies": _lookup("Currency", {}, ["name"], 200),
 			"cost_centers": _lookup("Cost Center", {}, ["name"], 200),
 			"branch_activities": _lookup("Branch Activity", {"status": "Active"}, ["branch", "activity", "company"], 2000),
