@@ -139,7 +139,7 @@ frappe.query_reports["Project Cost Ledger"] = {
 	// company, branch, activity, project, status).
 
 	onload: function (report) {
-		setup_project_cascade(report);
+		setup_org_cascade(report);
 		apply_org_context_defaults(report);
 	},
 
@@ -185,26 +185,86 @@ function _filter_value(report, fieldname) {
 	}
 }
 
-function setup_project_cascade(report) {
+function _set_filter(report, fieldname, value) {
+	var c = _filter_control(report, fieldname);
+	if (!c) return;
+	try {
+		if (typeof c.set_value === "function") c.set_value(value);
+		else if (c.df && typeof c.df.set_value === "function") c.df.set_value(value);
+		else if (c.$input) c.$input.val(value).trigger("change");
+	} catch (e) {}
+}
+
+function _on_filter_change(report, fieldname, handler) {
+	var c = _filter_control(report, fieldname);
+	if (!c || !c.$input) return;
+	var $inp = $(c.$input);
+	if ($inp.data("pcl-cascade-bound")) return;
+	$inp.data("pcl-cascade-bound", true);
+	$inp.on("change", function () { handler(_filter_value(report, fieldname)); });
+}
+
+function setup_org_cascade(report) {
 	var attempts = 0;
 	var try_setup = function () {
 		attempts += 1;
+		var company = _filter_control(report, "company");
+		var branch = _filter_control(report, "branch");
+		var activity = _filter_control(report, "activity");
 		var project = _filter_control(report, "project");
-		if (!project) {
+		if (!company || !branch || !activity || !project) {
 			if (attempts < 30) setTimeout(try_setup, 400);
 			return;
 		}
-		var df = project.df || project;
-		df.get_query = function () {
+
+		// Branch options restricted to the selected Company (Branch.company)
+		var branch_df = branch.df || branch;
+		branch_df.get_query = function () {
 			var filters = {};
-			var company = _filter_value(report, "company");
-			var branch = _filter_value(report, "branch");
-			var activity = _filter_value(report, "activity");
-			if (company) filters.company = company;
-			if (branch) filters.branch = branch;
-			if (activity) filters.activity = activity;
+			var company_v = _filter_value(report, "company");
+			if (company_v) filters.company = company_v;
 			return { filters: filters };
 		};
+
+		// Activity options restricted via Branch Activity scope.
+		// Top-level keys are extended into the link-search call args.
+		var activity_df = activity.df || activity;
+		activity_df.get_query = function () {
+			return {
+				query: "omnexa_core.omnexa_core.session_context.search_activities_for_link",
+				company: _filter_value(report, "company") || "",
+				branch: _filter_value(report, "branch") || "",
+			};
+		};
+
+		// Project options restricted to full org context
+		var project_df = project.df || project;
+		project_df.get_query = function () {
+			var filters = {};
+			var company_v = _filter_value(report, "company");
+			var branch_v = _filter_value(report, "branch");
+			var activity_v = _filter_value(report, "activity");
+			if (company_v) filters.company = company_v;
+			if (branch_v) filters.branch = branch_v;
+			if (activity_v) filters.activity = activity_v;
+			return { filters: filters };
+		};
+
+		// Company change → clear Branch, Activity, Project
+		_on_filter_change(report, "company", function () {
+			_set_filter(report, "branch", "");
+			_set_filter(report, "activity", "");
+			_set_filter(report, "project", "");
+		});
+		// Branch change → clear Activity, Project
+		_on_filter_change(report, "branch", function () {
+			_set_filter(report, "activity", "");
+			_set_filter(report, "project", "");
+		});
+		// Activity change → clear Project
+		_on_filter_change(report, "activity", function () {
+			_set_filter(report, "project", "");
+		});
 	};
 	try_setup();
 }

@@ -123,7 +123,7 @@ def execute(filters=None):
 
 	data = []
 	for idx, p in enumerate(projects, start=1):
-		ac = get_project_actual_cost(p.name)
+		ac = get_project_actual_cost(p.name, as_of_date=date_to)
 		actual = flt(ac.get("total"))
 		planned = planned_map.get(p.name) or flt(p.budget)
 		committed = committed_map.get(p.name, 0.0)
