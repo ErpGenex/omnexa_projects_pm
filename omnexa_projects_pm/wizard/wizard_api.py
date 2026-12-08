@@ -22,6 +22,7 @@ from omnexa_projects_pm.wizard.template_engine import (
 	get_template_profile,
 	seed_generic_templates,
 )
+from omnexa_projects_pm.wizard.project_bundle import sync_setup_activity
 
 WIZARD_STEPS = [
 	{"step": 1, "key": "template", "title": "Template & Type"},
@@ -80,6 +81,11 @@ def get_wizard_context(setup_name: str | None = None) -> dict:
 	if setup_name and frappe.db.exists("PM Project Setup", setup_name):
 		setup = frappe.get_doc("PM Project Setup", setup_name)
 		payload = _payload(setup)
+		# heal stale/empty Activity from the selected customer (coherence)
+		try:
+			sync_setup_activity(setup)
+		except Exception:
+			frappe.clear_last_message()
 
 	templates = []
 	for t in _lookup(
@@ -170,6 +176,11 @@ def save_wizard_step(setup_name: str, step: int, data: str | dict | None = None)
 	setup.wizard_step = max(cint(setup.wizard_step or 1), cint(step))
 	if setup.status == "Draft":
 		setup.status = "In Progress"
+	# keep Activity coherent with the selected customer before saving
+	try:
+		sync_setup_activity(setup)
+	except Exception:
+		frappe.clear_last_message()
 	setup.flags.ignore_permissions = True
 	setup.save()
 	return {"ok": True, "wizard_step": setup.wizard_step}

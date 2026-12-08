@@ -125,9 +125,10 @@ class TestProjectWizardGenerate(FrappeTestCase):
 			self._cleanup(setup_name, result.get("project"))
 
 	def _cleanup(self, setup_name, project_name):
-		for dt, fld in (("PM Project Stage", "project"), ("Project Budget", "project")):
-			for r in frappe.get_all(dt, filters={fld: project_name}, pluck="name"):
-				frappe.delete_doc(dt, r, force=True, ignore_permissions=True)
+		if project_name:
+			for dt, fld in (("PM Project Stage", "project"), ("Project Budget", "project")):
+				for r in frappe.get_all(dt, filters={fld: project_name}, pluck="name"):
+					frappe.delete_doc(dt, r, force=True, ignore_permissions=True)
 		if project_name and frappe.db.exists("Project", project_name):
 			frappe.delete_doc("Project", project_name, force=True, ignore_permissions=True)
 		if frappe.db.exists("PM Project Setup", setup_name):
@@ -196,3 +197,99 @@ class TestProjectWizardGenerate(FrappeTestCase):
 				wizard_api.generate_project(setup_name)
 		finally:
 			self._cleanup(setup_name, result.get("project"))
+
+
+class TestProjectWizardContractAnchor(FrappeTestCase):
+	"""PM documents anchor to Project Contract, not the core Project."""
+
+	def _customer_for_branch(self, branch):
+		acts = frappe.get_all(
+			"Branch Activity",
+			filters={"branch": branch, "status": "Active"},
+			pluck="activity",
+		)
+		for act in acts:
+			c = frappe.db.get_value("Customer", {"activity": act, "status": "Active"}, "name")
+			if c:
+				return c
+		return frappe.db.get_value("Customer", {"status": "Active"}, "name")
+
+	def _cleanup_contract(self, contract_name):
+		if not contract_name:
+			return
+		for dt in ("PM WBS Task", "PM Stakeholder Register", "Risk Register",
+				   "BOQ Item", "PM Correspondence"):
+			for r in frappe.get_all(dt, filters={"project" if dt != "BOQ Item" else "project_contract": contract_name},
+									 pluck="name"):
+				frappe.delete_doc(dt, r, force=True, ignore_permissions=True)
+		if frappe.db.exists("Project Contract", contract_name):
+			frappe.delete_doc("Project Contract", contract_name, force=True, ignore_permissions=True)
+
+	def test_generate_with_customer_creates_contract_and_pm_docs(self):
+		seed_generic_templates()
+		company, branch = _company_branch()
+		customer = self._customer_for_branch(branch)
+		if not customer:
+			self.skipTest("no Customer available")
+		item = frappe.db.get_value("Item", {"disabled": 0}, "name")
+
+		name = f"WIZ-E2E-CTR-{frappe.generate_hash(length=6)}"
+		setup_name = wizard_api.create_setup()["name"]
+		wizard_api.select_template(setup_name, "TPL-SERVICES")
+		wizard_api.save_wizard_step(setup_name, 2, json.dumps({
+			"fields": {
+				"project_name": name, "project_code": name,
+				"customer": customer, "priority": "Medium",
+				"start_date": str(today()), "end_date": str(add_days(today(), 90)),
+				"budget": 25000,
+			},
+		}))
+		setup = frappe.get_doc("PM Project Setup", setup_name)
+		setup.company = company
+		setup.branch = branch
+		setup.save(ignore_permissions=True)
+
+		extra = {
+			6: {"stages": [{"stage_code": "ST-01", "stage_name": "Phase 1",
+							"stage_type": "PHASE", "sequence_no": 1, "duration_days": 30,
+							"tasks": [{"task_name": "Kickoff", "sequence_no": 1}]}]},
+			5: {"parties": [{"party": customer, "party_type": "Customer"}]},
+			8: {"suppliers": [{"party": "SUP-TEST", "party_type": "Subcontractor",
+							   "scope": "Civil works"}]},
+			9: {"materials": [{"item": item, "qty": 10, "uom": "Nos",
+							   "purpose": "Test material"}] if item else []},
+			11: {"documents": [{"title": "Contract", "doc_type": "Contract",
+								"reference": "CNT-REF-1"}]},
+			13: {"risks": [{"risk_title": "Delay risk", "category": "Schedule",
+								"mitigation": "Buffer"}]},
+		}
+		for step, data in extra.items():
+			wizard_api.save_wizard_step(setup_name, step, json.dumps(data))
+
+		result = {}
+		try:
+			result = wizard_api.generate_project(setup_name)
+			contract_name = result.get("contract")
+			self.assertTrue(contract_name, "expected a Project Contract")
+			contract = frappe.get_doc("Project Contract", contract_name)
+			self.assertEqual(contract.project, result["project"])
+			self.assertEqual(contract.client, customer)
+			# activity coherence: contract inherits the customer's activity
+			cust_act = frappe.db.get_value("Customer", customer, "activity")
+			if cust_act:
+				self.assertEqual(contract.activity, cust_act)
+
+			# PM docs anchored to the contract
+			self.assertTrue(frappe.get_all("PM WBS Task", filters={"project": contract_name}))
+			self.assertTrue(frappe.get_all("PM Stakeholder Register", filters={"project": contract_name}))
+			self.assertTrue(frappe.get_all("Risk Register", filters={"project": contract_name}))
+			self.assertTrue(frappe.get_all("PM Correspondence", filters={"project": contract_name}))
+			if item:
+				boq = frappe.get_all("BOQ Item", filters={"project_contract": contract_name})
+				self.assertTrue(boq)
+				self.assertTrue(frappe.get_all("BOQ Item Material",
+												 filters={"parent": boq[0]["name"], "parenttype": "BOQ Item"}))
+		finally:
+			self._cleanup_contract(result.get("contract"))
+			TestProjectWizardGenerate._cleanup(
+				self, setup_name, result.get("project"))

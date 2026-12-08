@@ -63,6 +63,7 @@ def create_project_from_setup(setup_name: str, force: int = 0) -> dict:
 			title=_("Wizard"),
 		)
 	_validate_setup(setup)
+	sync_setup_activity(setup)
 
 	save_point = f"pm_wizard_{frappe.generate_hash(length=10)}"
 	frappe.db.savepoint(save_point)
@@ -91,14 +92,21 @@ def _execute(setup) -> dict:
 	budget_sec = _section(payload, "budget")
 	schedule = _section(payload, "schedule")
 	quality = _section(payload, "quality")
+	documents = _section(payload, "documents")
 
 	project = _create_project(setup, payload, specs)
-	stages = _create_stages(project.name, setup, payload)
+	contract = _ensure_contract(project, setup)
+	# PM WBS Task / Stakeholder / Risk Register / BOQ Item / Correspondence
+	# all link to Project Contract — the PM anchor, not the core Project.
+	pm_anchor = contract.name if contract else None
+
+	stages = _create_stages(project.name, setup, payload, pm_anchor)
 	team_count = _apply_team(project, workforce, parties)
-	stakeholder_count = _create_stakeholders(project.name, setup, parties)
-	budget_count = _create_budget(project, setup, budget_sec)
-	# risks stay in the setup payload — Risk Register is contract-bound
-	_risks = len(quality.get("risks") or [])
+	stakeholder_count = _create_stakeholders(pm_anchor, setup, parties, suppliers)
+	risk_count = _create_risks(pm_anchor, setup, quality)
+	material_count = _create_material_boq(pm_anchor, setup, materials)
+	doc_count = _create_document_log(pm_anchor, setup, documents)
+	budget_count = _create_budget(project.name, setup, budget_sec)
 
 	final = frappe.get_doc("PM Project Setup", setup.name)
 	final.result_project = project.name
@@ -112,18 +120,32 @@ def _execute(setup) -> dict:
 
 	return {
 		"project": project.name,
+		"contract": contract.name if contract else None,
 		"stages": stages,
 		"stage_count": len(stages),
 		"budget_lines": budget_count,
 		"team_members": team_count,
 		"stakeholders": stakeholder_count,
-		"risks": _risks,
+		"risks": risk_count,
+		"materials": material_count,
+		"documents": doc_count,
 	}
 
 
 def _create_project(setup, payload: dict, specs: dict):
 	basics = _fields(_section(payload, "basics"))
 	budget_f = _fields(_section(payload, "budget"))
+	scope = _fields(_section(payload, "scope"))
+	quality_f = _fields(_section(payload, "quality"))
+	description = "\n\n".join(
+		p for p in dict.fromkeys([
+			setup.description,
+			basics.get("description"),
+			scope.get("scope_text"),
+			specs.get("technical_specifications"),
+			("Quality requirements: " + quality_f["quality_requirements"]) if quality_f.get("quality_requirements") else None,
+		]) if p
+	) or None
 	candidate = {
 		"doctype": "Project",
 		"project_name": setup.project_name or basics.get("project_name") or setup.name,
@@ -131,7 +153,7 @@ def _create_project(setup, payload: dict, specs: dict):
 		"project_type": _map_project_type(setup.project_type),
 		"status": "Active",
 		"priority": setup.priority or "Medium",
-		"description": setup.description or basics.get("description"),
+		"description": description,
 		"company": setup.company,
 		"branch": setup.branch,
 		"activity": _resolve_activity(setup, basics),
@@ -154,13 +176,67 @@ def _create_project(setup, payload: dict, specs: dict):
 	return doc
 
 
-def _resolve_activity(setup, basics: dict) -> str | None:
-	"""Project requires an Active Activity scoped to the branch (Branch Activity).
+def _ensure_contract(project, setup):
+	"""Return the Project Contract anchoring all PM documents.
 
-	Fallback chain: explicit choice → activity assigned to the setup's
-	branch → first Active activity assigned to any branch of the company →
-	first Active activity overall.
+	PM WBS Task, PM Stakeholder Register, Risk Register, BOQ Item and PM
+	Correspondence all link to ``Project Contract`` — not the core
+	``Project``. Reuse an existing contract for the project when present.
 	"""
+	if not frappe.db.exists("DocType", "Project Contract"):
+		return None
+	existing = frappe.db.get_value("Project Contract", {"project": project.name}, "name")
+	if existing:
+		return frappe.get_doc("Project Contract", existing)
+	if not project.get("customer"):
+		# client is mandatory on Project Contract — cannot anchor PM docs
+		return None
+	candidate = {
+		"doctype": "Project Contract",
+		"contract_title": f"{project.project_name} — Contract",
+		"contract_type": "Lump Sum",
+		"client": project.customer,
+		"project": project.name,
+		"contract_value": flt(project.get("contract_value") or project.get("budget") or 0),
+		"status": "Draft",
+		"company": setup.company,
+		"branch": setup.branch,
+		"activity": setup.activity,
+		"planned_start": project.get("start_date"),
+		"planned_end": project.get("end_date"),
+	}
+	meta = frappe.get_meta("Project Contract")
+	doc = frappe.get_doc({k: v for k, v in candidate.items()
+					   if k == "doctype" or meta.has_field(k)})
+	doc.insert(ignore_permissions=True)
+	return doc
+
+
+_PARTY_DOCTYPES = ("Customer", "Supplier", "Employee")
+
+
+def _party_activity(party_name: str | None) -> str | None:
+	"""Activity of a party record (Customer/Supplier/Employee), if any."""
+	if not party_name:
+		return None
+	for dt in _PARTY_DOCTYPES:
+		if frappe.db.exists(dt, party_name):
+			return frappe.db.get_value(dt, party_name, "activity")
+	return None
+
+
+def _resolve_activity(setup, basics: dict) -> str | None:
+	"""Resolve the project Activity coherently.
+
+	Priority: the selected customer's Activity — authoritative, because
+	Activity Coherence forbids linking a party of another Activity →
+	explicit choice → deterministic Branch Activity of the setup branch →
+	company-wide Branch Activity → first Active Activity.
+	"""
+	customer = setup.customer or basics.get("customer")
+	act = _party_activity(customer)
+	if act:
+		return act
 	activity = setup.activity or basics.get("activity")
 	if activity:
 		return activity
@@ -173,14 +249,35 @@ def _resolve_activity(setup, basics: dict) -> str | None:
 			"Branch Activity",
 			{**filters, "branch": branch},
 			"activity",
+			order_by="name",
 		)
 		if row:
 			return row
 	if frappe.db.exists("DocType", "Branch Activity"):
-		row = frappe.db.get_value("Branch Activity", filters, "activity")
+		row = frappe.db.get_value("Branch Activity", filters, "activity", order_by="name")
 		if row:
 			return row
-	return frappe.db.get_value("Activity", {"status": "Active"}, "name")
+	return frappe.db.get_value("Activity", {"status": "Active"}, "name", order_by="name")
+
+
+def sync_setup_activity(setup) -> str | None:
+	"""Persist the coherently-resolved Activity onto the setup draft.
+
+	Every generated document reads ``setup.activity`` — resolving once
+	here guarantees Project, stages, tasks, stakeholders and budgets all
+	share the customer's Activity instead of an arbitrary branch pick.
+	"""
+	payload = _payload(setup)
+	basics = _fields(_section(payload, "basics"))
+	activity = _resolve_activity(setup, basics)
+	changed = False
+	if activity and setup.activity != activity:
+		setup.activity = activity
+		changed = True
+	if changed:
+		setup.flags.ignore_permissions = True
+		setup.save()
+	return activity
 
 
 def _map_project_type(project_type: str | None) -> str:
@@ -205,7 +302,7 @@ def _wizard_stages(payload: dict) -> list:
 	return payload.get("template_stages") or []
 
 
-def _create_stages(project_name: str, setup, payload: dict) -> list[str]:
+def _create_stages(project_name: str, setup, payload: dict, pm_anchor: str | None = None) -> list[str]:
 	stages = _wizard_stages(payload)
 	if not stages:
 		return []
@@ -250,15 +347,21 @@ def _create_stages(project_name: str, setup, payload: dict) -> list[str]:
 		})
 		doc.insert(ignore_permissions=True)
 		created.append(doc.name)
-		_create_stage_tasks(project_name, setup, code, s, sd, ed)
+		_create_stage_tasks(pm_anchor, setup, code, s, sd, ed)
 		if not overrides.get(code, {}).get("end"):
 			cursor = add_days(ed, 1)
 	return created
 
 
-def _create_stage_tasks(project_name: str, setup, stage_code: str, stage: dict, sd, ed) -> int:
-	"""Create PM WBS Task rows for tasks defined under a wizard stage."""
-	if not frappe.db.exists("DocType", "PM WBS Task"):
+def _create_stage_tasks(contract_name: str | None, setup, stage_code: str, stage: dict, sd, ed) -> int:
+	"""Create PM WBS Task rows for tasks defined under a wizard stage.
+
+	PM WBS Task links to Project Contract — skip when no contract anchor
+	exists (e.g. project without a customer).
+	"""
+	if not contract_name or not frappe.db.exists("DocType", "PM WBS Task"):
+		return 0
+	if not frappe.db.exists("Project Contract", contract_name):
 		return 0
 	tasks = stage.get("tasks") or []
 	count = 0
@@ -270,7 +373,7 @@ def _create_stage_tasks(project_name: str, setup, stage_code: str, stage: dict, 
 			continue
 		tdoc = frappe.get_doc({
 			"doctype": "PM WBS Task",
-			"project": project_name,
+			"project": contract_name,
 			"task_name": name,
 			"planned_start": sd,
 			"planned_end": ed,
@@ -307,15 +410,36 @@ _PARTY_DOCTYPE = {"Customer": "Customer", "Supplier": "Supplier", "Employee": "E
 _PARTY_NAME_FIELD = {"Customer": "customer_name", "Supplier": "supplier_name", "Employee": "employee_name"}
 
 
-def _create_stakeholders(project_name: str, setup, parties: dict) -> int:
-	"""Register wizard parties as PM Stakeholder Register rows."""
-	if not frappe.db.exists("DocType", "PM Stakeholder Register"):
-		return 0
-	rows = parties.get("parties") or []
-	count = 0
-	for r in rows:
+def _iter_party_rows(parties: dict, suppliers: dict):
+	"""Yield normalized party rows from the parties and suppliers steps."""
+	for r in (parties.get("parties") or []):
+		if isinstance(r, dict):
+			yield r
+	for r in ((suppliers or {}).get("suppliers") or []):
 		if not isinstance(r, dict):
 			continue
+		ptype = (r.get("party_type") or "").strip()
+		yield {
+			"party": r.get("party"),
+			"party_type": {"Supplier": "Supplier", "Subcontractor": "Supplier",
+						   "Consultant": "Consultant"}.get(ptype, "Supplier"),
+			"role": ptype or r.get("role"),
+			"scope": r.get("scope"),
+		}
+
+
+def _create_stakeholders(contract_name: str | None, setup, parties: dict, suppliers: dict | None = None) -> int:
+	"""Register wizard parties/suppliers as PM Stakeholder Register rows.
+
+	PM Stakeholder Register links to Project Contract — skip when the
+	project has no contract anchor.
+	"""
+	if not contract_name or not frappe.db.exists("DocType", "PM Stakeholder Register"):
+		return 0
+	if not frappe.db.exists("Project Contract", contract_name):
+		return 0
+	count = 0
+	for r in _iter_party_rows(parties or {}, suppliers or {}):
 		party = (r.get("party") or r.get("stakeholder_name") or "").strip()
 		if not party:
 			continue
@@ -328,14 +452,127 @@ def _create_stakeholders(project_name: str, setup, parties: dict) -> int:
 		contact = (r.get("contact") or "").strip()
 		doc = frappe.get_doc({
 			"doctype": "PM Stakeholder Register",
-			"project": project_name,
+			"project": contract_name,
 			"stakeholder_name": party,
 			"organization": organization,
 			"role": role,
-			"engagement_strategy": r.get("role"),
+			"engagement_strategy": r.get("scope") or r.get("role"),
 			"contact_email": contact if "@" in contact else None,
 			"contact_phone": None if "@" in contact else (contact or None),
 			"status": "Active",
+			"company": setup.company,
+			"branch": setup.branch,
+			"activity": setup.activity,
+		})
+		doc.insert(ignore_permissions=True)
+		count += 1
+	return count
+
+
+def _create_risks(contract_name: str | None, setup, quality: dict) -> int:
+	"""Materialize wizard risks as Risk Register rows (contract-bound)."""
+	if not contract_name or not frappe.db.exists("DocType", "Risk Register"):
+		return 0
+	if not frappe.db.exists("Project Contract", contract_name):
+		return 0
+	rows = quality.get("risks") or []
+	count = 0
+	for r in rows:
+		if not isinstance(r, dict):
+			continue
+		title = (r.get("risk_title") or r.get("title") or "").strip()
+		if not title:
+			continue
+		doc = frappe.get_doc({
+			"doctype": "Risk Register",
+			"project": contract_name,
+			"risk_title": title,
+			"category": r.get("category"),
+			"mitigation_plan": r.get("mitigation") or r.get("mitigation_plan"),
+			"status": "Open",
+			"risk_owner": setup.project_manager or frappe.session.user,
+			"owner_user": setup.project_manager or frappe.session.user,
+			"next_review_date": getdate(setup.end_date) if setup.end_date else add_days(today(), 30),
+			"company": setup.company,
+			"branch": setup.branch,
+			"activity": setup.activity,
+		})
+		doc.insert(ignore_permissions=True)
+		count += 1
+	return count
+
+
+def _create_material_boq(contract_name: str | None, setup, materials: dict) -> int:
+	"""Register wizard materials as a BOQ Item with a material BOM.
+
+	BOQ Item is the project's materials register (links Project Contract,
+	carries an Item-level BOM child table).
+	"""
+	if not contract_name or not frappe.db.exists("DocType", "BOQ Item"):
+		return 0
+	if not frappe.db.exists("Project Contract", contract_name):
+		return 0
+	rows = [r for r in (materials.get("materials") or []) if isinstance(r, dict)]
+	rows = [r for r in rows if (r.get("item") or "").strip()]
+	if not rows:
+		return 0
+	meta = frappe.get_meta("BOQ Item")
+	fields = {f.fieldname for f in meta.fields}
+	candidate = {
+		"doctype": "BOQ Item",
+		"project_contract": contract_name,
+		"company": setup.company,
+		"branch": setup.branch,
+		"activity": setup.activity,
+		"section_name": "Materials & Equipment",
+		"item_description": "Materials & Equipment",
+		"quantity": sum(flt(r.get("qty")) for r in rows) or len(rows),
+		"unit_of_measure": "Nos",
+		"status": "Draft",
+	}
+	doc = frappe.get_doc({k: v for k, v in candidate.items()
+					   if k == "doctype" or k in fields})
+	for r in rows:
+		entry = {
+			"item_code": r.get("item"),
+			"quantity": flt(r.get("qty")) or 1,
+			"uom": r.get("uom") or None,
+			"spec_description": r.get("purpose"),
+		}
+		if entry["uom"] and not frappe.db.exists("UOM", entry["uom"]):
+			entry["uom"] = None
+		doc.append("material_bom", {k: v for k, v in entry.items() if v not in (None, "")})
+	doc.insert(ignore_permissions=True)
+	return len(doc.material_bom or [])
+
+
+def _create_document_log(contract_name: str | None, setup, documents: dict) -> int:
+	"""Register wizard documents as PM Correspondence log entries."""
+	if not contract_name or not frappe.db.exists("DocType", "PM Correspondence"):
+		return 0
+	if not frappe.db.exists("Project Contract", contract_name):
+		return 0
+	_type_map = {"contract": "Letter", "report": "Report", "letter": "Letter",
+				 "email": "Email", "notice": "Notice", "minutes": "Meeting Minutes"}
+	count = 0
+	for r in (documents.get("documents") or []):
+		if not isinstance(r, dict):
+			continue
+		title = (r.get("title") or r.get("document") or "").strip()
+		if not title:
+			continue
+		doc_type = (r.get("doc_type") or "").strip()
+		reference = (r.get("reference") or r.get("notes") or "").strip()
+		doc = frappe.get_doc({
+			"doctype": "PM Correspondence",
+			"naming_series": "CORR-.YYYY.-.#####",
+			"project": contract_name,
+			"subject": title,
+			"body": "\n".join(p for p in [f"Type: {doc_type}" if doc_type else None, reference] if p) or None,
+			"correspondence_type": _type_map.get(doc_type.lower(), "Other"),
+			"direction": "Incoming",
+			"status": "Received",
+			"correspondence_date": today(),
 			"company": setup.company,
 			"branch": setup.branch,
 			"activity": setup.activity,
