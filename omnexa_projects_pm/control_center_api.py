@@ -102,6 +102,9 @@ def get_control_center(project: str) -> dict:
 	payload["budget"] = _budget(project_name)
 	payload["finance"] = _finance(project_name, contract_name)
 	payload["registers"] = _registers(contract_name)
+	payload["hierarchy"] = _hierarchy(contract_name)
+	payload["cost_breakdown"] = _cost_breakdown(project_name, contract_name)
+	payload["warehouse"] = _warehouse(project_name, contract_name)
 	payload["resources"] = _resources(contract_name)
 	payload["documents"] = _documents(project_name, contract_name)
 	payload["alerts"] = _alerts(project_name, contract_name)
@@ -381,6 +384,151 @@ def _registers(contract_name):
 		for r in out[key]:
 			for k in ("_user_tags", "_comments", "_assign", "_liked_by"):
 				r.pop(k, None)
+	return out
+
+
+def _hierarchy(contract_name):
+	"""Stage → Milestone tree with rolled-up progress/cost/dates (G: full WBS visibility)."""
+	if not contract_name:
+		return {"stages": [], "totals": {}}
+	stages = []
+	if _has_doctype("PM Project Stage"):
+		stages = frappe.get_all(
+			"PM Project Stage",
+			filters={"project": contract_name, "docstatus": ["<", 2]},
+			fields=["name", "stage_code", "stage_name", "stage_name_ar", "status",
+			        "sequence_no", "weight_percent", "progress_percent",
+			        "planned_start", "planned_end", "actual_start", "actual_end",
+			        "planned_cost", "actual_cost", "cost_breakdown"],
+			order_by="sequence_no asc, planned_start asc",
+			limit_page_length=200,
+		)
+	milestones = []
+	if _has_doctype("PM Milestone"):
+		milestones = frappe.get_all(
+			"PM Milestone",
+			filters={"project": contract_name, "docstatus": ["<", 2]},
+			fields=["name", "milestone_name", "stage", "status", "weight_percent",
+			        "progress_percent", "planned_date", "actual_date",
+			        "planned_cost", "actual_cost", "cost_breakdown", "related_wbs_task"],
+			order_by="planned_date asc",
+			limit_page_length=500,
+		)
+	by_stage = {}
+	for m in milestones:
+		by_stage.setdefault(m.stage or "", []).append(m)
+	for s in stages:
+		s["milestones"] = by_stage.get(s.name, [])
+		s["milestone_count"] = len(s["milestones"])
+	# Orphan milestones (no stage) surface under a virtual bucket.
+	orphans = by_stage.get("", [])
+	totals = {
+		"stages": len(stages),
+		"milestones": len(milestones),
+		"planned_cost": sum(flt(s.get("planned_cost")) for s in stages),
+		"actual_cost": sum(flt(s.get("actual_cost")) for s in stages),
+		"progress": _weighted_avg(stages),
+	}
+	return {"stages": stages, "orphans": orphans, "totals": totals}
+
+
+def _weighted_avg(rows):
+	tw = sum(flt(r.get("weight_percent")) for r in rows)
+	if tw > 0:
+		return sum(flt(r.get("progress_percent")) * flt(r.get("weight_percent")) for r in rows) / tw
+	return sum(flt(r.get("progress_percent")) for r in rows) / len(rows) if rows else 0.0
+
+
+_DIRECT_CATEGORIES = {"Direct Material", "Direct Labor", "Equipment", "Subcontract"}
+
+
+def _cost_breakdown(project_name, contract_name):
+	"""Planned cost by category (direct vs indirect) + actuals + labour/material estimates."""
+	out = {"planned_by_category": {}, "planned_direct": 0.0, "planned_indirect": 0.0,
+	       "labor_estimate": 0.0, "material_estimate": 0.0, "actual": None}
+	if project_name:
+		rows = frappe.db.sql(
+			"""SELECT l.cost_category, COALESCE(SUM(l.planned_amount),0) AS amt
+			   FROM `tabProject Budget Line` l
+			   INNER JOIN `tabProject Budget` b ON b.name = l.parent
+			   WHERE b.project = %s AND b.docstatus < 2
+			   GROUP BY l.cost_category""",
+			(project_name,), as_dict=True)
+		for r in rows:
+			cat = r.cost_category or "Other"
+			amt = flt(r.amt)
+			out["planned_by_category"][cat] = amt
+			if cat in _DIRECT_CATEGORIES:
+				out["planned_direct"] += amt
+			else:
+				out["planned_indirect"] += amt
+	if contract_name and _has_doctype("PM Resource Assignment"):
+		res = frappe.get_all(
+			"PM Resource Assignment",
+			filters={"project": contract_name, "docstatus": ["<", 2]},
+			fields=["resource_type", "planned_hours", "actual_hours", "cost_rate",
+			        "planned_units", "actual_units"],
+			limit_page_length=2000,
+		)
+		for r in res:
+			rate = flt(r.cost_rate)
+			if r.resource_type in ("Human", "Equipment"):
+				out["labor_estimate"] += flt(r.actual_hours or r.planned_hours) * rate
+			elif r.resource_type == "Material":
+				out["material_estimate"] += flt(r.actual_units or r.planned_units) * rate
+	fin = _finance(project_name, contract_name)
+	out["actual"] = fin.get("gl_actuals")
+	out["variance"] = (out["planned_direct"] + out["planned_indirect"]) - (out["actual"] or 0.0)
+	return out
+
+
+def _warehouse(project_name, contract_name):
+	"""Material consumption: stock issues against the project + material resource rows."""
+	out = {"stock_entries": [], "items_issued": [], "material_resources": [],
+	       "material_approvals": [], "totals": {"issued_value": 0.0, "issued_qty": 0.0}}
+	core_project = project_name
+	if not core_project and contract_name:
+		core_project = _project_of_contract(contract_name)
+	if core_project and _has_doctype("Stock Entry"):
+		# Header-level or line-level project dimension both count.
+		rows = frappe.db.sql(
+			"""SELECT se.name, se.posting_date, se.purpose, se.docstatus,
+			          se.from_warehouse, se.to_warehouse, se.total_qty
+			   FROM `tabStock Entry` se
+			   WHERE se.docstatus = 1 AND se.purpose = 'Material Issue'
+			     AND (se.project = %s
+			          OR EXISTS (SELECT 1 FROM `tabStock Entry Item` si
+			                     WHERE si.parent = se.name AND si.project = %s))
+			   ORDER BY se.posting_date DESC LIMIT 100""",
+			(core_project, core_project), as_dict=True)
+		qty_rows = frappe.db.sql(
+			"""SELECT COALESCE(si.item_code, si.item) AS item_code,
+			          SUM(si.qty) AS qty, SUM(si.amount) AS amount
+			   FROM `tabStock Entry Item` si
+			   INNER JOIN `tabStock Entry` se ON se.name = si.parent
+			   WHERE se.docstatus = 1 AND se.purpose = 'Material Issue'
+			     AND (se.project = %s OR si.project = %s)
+			   GROUP BY COALESCE(si.item_code, si.item)
+			   ORDER BY qty DESC LIMIT 50""",
+			(core_project, core_project), as_dict=True)
+		out["stock_entries"] = rows
+		out["items_issued"] = qty_rows
+		out["totals"]["issued_value"] = sum(flt(r.amount) for r in qty_rows)
+		out["totals"]["issued_qty"] = sum(flt(r.qty) for r in qty_rows)
+	if contract_name and _has_doctype("PM Resource Assignment"):
+		out["material_resources"] = frappe.get_all(
+			"PM Resource Assignment",
+			filters={"project": contract_name, "resource_type": "Material", "docstatus": ["<", 2]},
+			fields=["name", "resource_label", "item", "planned_units", "actual_units",
+			        "unit_of_measure", "from_date", "to_date"],
+			order_by="modified desc", limit_page_length=100)
+	# Material approval requests (construction app) tied to this contract
+	if contract_name and _has_doctype("Construction Material Approval Request"):
+		out["material_approvals"] = frappe.get_all(
+			"Construction Material Approval Request",
+			filters={"project_contract": contract_name},
+			fields=["name", "status", "request_date", "project_name"],
+			order_by="modified desc", limit_page_length=50)
 	return out
 
 

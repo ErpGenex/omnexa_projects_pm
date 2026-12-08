@@ -144,8 +144,16 @@ def sync_gl_actual_cost_to_wbs(project_contract: str, as_of_date: str | None = N
 				frappe.db.set_value("PM WBS Task", task.name, "actual_cost", amount, update_modified=False)
 				updated += 1
 
-	return {"updated": updated, "total_ac": total_ac, "source": gl.get("source")
+	result = {"updated": updated, "total_ac": total_ac, "source": gl.get("source")
 	}
+	# Refresh the milestone → stage → project rollup after actuals move.
+	try:
+		from omnexa_projects_pm.pm_rollup import recompute_all_for_contract
+
+		result["rollup"] = recompute_all_for_contract(project_contract)
+	except Exception:
+		frappe.log_error(frappe.get_traceback(), "PM Rollup: post-GL-sync refresh failed")
+	return result
 
 
 def _journal_entry_expense_total_by_project(project: str | None, company: str | None, as_of) -> float:

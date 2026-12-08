@@ -33,3 +33,12 @@ class PMMilestone(Document):
 				_("For delayed milestones, provide Actual Date or Acceptance Criteria note for traceability.")
 			)
 
+	def on_update(self):
+		# Roll milestone rollup up to stage → project.
+		try:
+			from omnexa_projects_pm.pm_rollup import recompute_for_milestone
+
+			recompute_for_milestone(self.name)
+		except Exception:
+			frappe.log_error(frappe.get_traceback(), "PM Rollup: milestone -> stage failed")
+

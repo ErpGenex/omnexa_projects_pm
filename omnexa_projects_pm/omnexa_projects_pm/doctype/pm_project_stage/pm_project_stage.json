@@ -16,6 +16,9 @@
   "status",
   "weight_percent",
   "progress_percent",
+  "actual_cost",
+  "cost_breakdown",
+  "planned_cost",
   "tab_schedule",
   "planned_start",
   "planned_end",
@@ -191,6 +194,27 @@
    "label": "Activity",
    "options": "Activity",
    "read_only": 1
+  },
+  {
+   "fieldname": "planned_cost",
+   "fieldtype": "Currency",
+   "label": "Planned Cost",
+   "read_only": 1,
+   "insert_after": "progress_percent"
+  },
+  {
+   "fieldname": "actual_cost",
+   "fieldtype": "Currency",
+   "label": "Actual Cost",
+   "read_only": 1,
+   "insert_after": "planned_cost"
+  },
+  {
+   "fieldname": "cost_breakdown",
+   "fieldtype": "JSON",
+   "label": "Cost Breakdown",
+   "read_only": 1,
+   "insert_after": "actual_cost"
   }
  ],
  "index_web_pages_for_search": 1,

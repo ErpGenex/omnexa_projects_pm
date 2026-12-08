@@ -34,6 +34,15 @@ class PMWBSTask(Document):
 		self._stamp_dates(old_status)
 		self._validate_weight_total()
 
+	def on_update(self):
+		# Roll task progress/cost up to milestone → stage → project.
+		try:
+			from omnexa_projects_pm.pm_rollup import recompute_for_task
+
+			recompute_for_task(self.name)
+		except Exception:
+			frappe.log_error(frappe.get_traceback(), "PM Rollup: task -> milestone failed")
+
 	def _validate_transition(self, old_status):
 		if not old_status or old_status == self.status:
 			return

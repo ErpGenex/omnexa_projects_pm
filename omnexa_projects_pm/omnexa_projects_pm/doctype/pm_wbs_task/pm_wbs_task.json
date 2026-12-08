@@ -13,6 +13,7 @@
   "task_name",
   "deliverable_summary",
   "cost_code",
+  "cost_category",
   "boq_item",
   "schedule_baseline_ref",
   "parent_task",
@@ -424,6 +425,13 @@
    "fetch_if_empty": 0,
    "collapsible": 0,
    "permlevel": 0
+  },
+  {
+   "fieldname": "cost_category",
+   "fieldtype": "Select",
+   "label": "Cost Category",
+   "options": "Direct Material\nDirect Labor\nEquipment\nSubcontract\nOverhead\nOther",
+   "insert_after": "cost_code"
   }
  ],
  "links": [

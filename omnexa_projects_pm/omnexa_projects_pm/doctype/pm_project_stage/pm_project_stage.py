@@ -22,3 +22,12 @@ class PMProjectStage(Document):
 			stamp_approval(self)
 		if self.weight_percent and self.weight_percent < 0:
 			frappe.throw(_("Weight percent cannot be negative."))
+
+	def on_update(self):
+		# Roll stage rollup up to the project.
+		try:
+			from omnexa_projects_pm.pm_rollup import recompute_for_stage
+
+			recompute_for_stage(self.name)
+		except Exception:
+			frappe.log_error(frappe.get_traceback(), "PM Rollup: stage -> project failed")

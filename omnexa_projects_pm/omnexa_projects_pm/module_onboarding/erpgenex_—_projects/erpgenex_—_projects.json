@@ -13,7 +13,7 @@
  "documentation_url": "https://frappe.io/framework",
  "idx": 0,
  "is_complete": 0,
- "modified": "2026-12-08 10:02:56.194798",
+ "modified": "2026-12-08 21:17:32.761143",
  "modified_by": "Administrator",
  "module": "Omnexa Projects PM",
  "name": "ERPGENEX \u2014 projects",
@@ -36,6 +36,6 @@
   }
  ],
  "subtitle": "Guided setup for this workspace.",
- "success_message": "You are ready to work in Projects.",
- "title": "Projects"
+ "success_message": "You are ready to work in projects.",
+ "title": "projects"
 }

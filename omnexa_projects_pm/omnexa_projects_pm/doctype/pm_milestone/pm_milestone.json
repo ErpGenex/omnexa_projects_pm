@@ -14,6 +14,11 @@
   "planned_date",
   "actual_date",
   "weight_percent",
+  "actual_cost",
+  "cost_breakdown",
+  "planned_cost",
+  "progress_percent",
+  "stage",
   "status",
   "acceptance_criteria",
   "approved_by",
@@ -188,6 +193,41 @@
    "fetch_if_empty": 0,
    "collapsible": 0,
    "permlevel": 0
+  },
+  {
+   "fieldname": "stage",
+   "fieldtype": "Link",
+   "label": "Stage",
+   "options": "PM Project Stage",
+   "insert_after": "project"
+  },
+  {
+   "fieldname": "progress_percent",
+   "fieldtype": "Percent",
+   "label": "Progress %",
+   "read_only": 1,
+   "insert_after": "weight_percent"
+  },
+  {
+   "fieldname": "planned_cost",
+   "fieldtype": "Currency",
+   "label": "Planned Cost",
+   "read_only": 1,
+   "insert_after": "progress_percent"
+  },
+  {
+   "fieldname": "actual_cost",
+   "fieldtype": "Currency",
+   "label": "Actual Cost",
+   "read_only": 1,
+   "insert_after": "planned_cost"
+  },
+  {
+   "fieldname": "cost_breakdown",
+   "fieldtype": "JSON",
+   "label": "Cost Breakdown",
+   "read_only": 1,
+   "insert_after": "actual_cost"
   }
  ],
  "module": "Omnexa Projects PM",

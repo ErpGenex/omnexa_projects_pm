@@ -231,7 +231,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			else if (a === "open_contract" && h.contract) openDoc("Project Contract", h.contract);
 		});
 
-		if (!["dashboard","stages","schedule","tasks","boq","finance","registers","resources","documents","reports"].includes(state.tab)) state.tab = "dashboard";
+		if (!["dashboard","stages","schedule","tasks","boq","finance","hierarchy","warehouse","registers","resources","documents","reports"].includes(state.tab)) state.tab = "dashboard";
 
 		// tabs — pill bar with icons, sticky under the page header
 		const tabs = [
@@ -241,6 +241,8 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			["tasks", __("Tasks"), "es-line-checkbox"],
 			["boq", __("BOQ"), "es-line-filetype"],
 			["finance", __("Finance & Budget"), "es-line-payments"],
+			["hierarchy", __("Stages / Milestones"), "es-line-layers"],
+			["warehouse", __("Warehouse & Materials"), "es-line-package"],
 			["registers", __("Registers"), "es-line-notes"],
 			["resources", __("Resources"), "es-line-people"],
 			["documents", __("Documents"), "es-line-attachment"],
@@ -484,6 +486,77 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 					</tbody></table>`;
 			}
 			html += `<p class="text-muted small" style="margin-top:10px">${__("Actuals are posted Journal Entries on the project cost center. Budgets are managed in Project Budget documents.")}</p>`;
+		} else if (t === "hierarchy") {
+			const hh = d.hierarchy || {}, htot = hh.totals || {};
+			html = `<div class="pcc-fin-grid" style="margin-bottom:12px">
+				<div class="pcc-fin-card"><div class="lbl">${__("Stages")}</div><div class="val">${htot.stages || 0}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Milestones")}</div><div class="val">${htot.milestones || 0}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Progress (weighted)")}</div><div class="val">${flt(htot.progress).toFixed(1)}%</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Planned / Actual Cost")}</div><div class="val" style="font-size:14px">${fmtMoney(htot.planned_cost)} / ${fmtMoney(htot.actual_cost)}</div></div>
+				</div>`;
+			(hh.stages || []).forEach((s) => {
+				const pct = Math.min(100, flt(s.progress_percent));
+				html += `<div class="pcc-stage" data-link="PM Project Stage|${esc(s.name)}" style="margin-bottom:8px">
+					<div class="t">${esc(s.stage_name || s.stage_code || s.name)} <span class="text-muted" style="font-weight:400">· ${esc(s.status)} · ${pct.toFixed(0)}%</span></div>
+					<div class="s">${fmtDate(s.planned_start)} → ${fmtDate(s.planned_end)}${s.actual_end ? " · done " + fmtDate(s.actual_end) : ""} · ${fmtMoney(s.planned_cost)} / ${fmtMoney(s.actual_cost)}</div>
+					<div class="bar"><i style="width:${pct}%"></i></div>
+					<table class="pcc-table" style="margin-top:6px"><thead><tr><th>${__("Milestone")}</th><th>${__("Status")}</th><th>${__("Progress")}</th><th>${__("Planned")}</th><th>${__("Actual")}</th><th>${__("Planned Date")}</th><th>${__("Actual Date")}</th></tr></thead><tbody>`;
+				(s.milestones || []).forEach((m) => {
+					html += `<tr data-link="PM Milestone|${esc(m.name)}"><td>${esc(m.milestone_name || m.name)}</td><td>${esc(m.status)}</td><td>${flt(m.progress_percent).toFixed(0)}%</td><td>${fmtMoney(m.planned_cost)}</td><td>${fmtMoney(m.actual_cost)}</td><td>${fmtDate(m.planned_date)}</td><td>${fmtDate(m.actual_date)}</td></tr>`;
+				});
+				html += `</tbody></table>`;
+				try {
+					const bd = s.cost_breakdown ? JSON.parse(s.cost_breakdown) : {};
+					const cats = Object.keys(bd);
+					if (cats.length) {
+						html += `<div class="s" style="margin:4px 0 8px">${cats.map((c) => `${esc(c)}: ${fmtMoney(bd[c].planned)} / ${fmtMoney(bd[c].actual)}`).join(" · ")}</div>`;
+					}
+				} catch (e) {}
+				html += `</div>`;
+			});
+			if (!(hh.stages || []).length) html += `<div class="pcc-empty">${__("No PM stages yet — create PM Project Stage records linked to the contract.")}</div>`;
+			const orphans = hh.orphans || [];
+			if (orphans.length) {
+				html += `<h5 style="margin-top:14px">${__("Milestones without a stage")} (${orphans.length})</h5>
+					<table class="pcc-table"><thead><tr><th>${__("Milestone")}</th><th>${__("Status")}</th><th>${__("Progress")}</th><th>${__("Planned Date")}</th></tr></thead><tbody>`;
+				orphans.slice(0, 50).forEach((m) => {
+					html += `<tr data-link="PM Milestone|${esc(m.name)}"><td>${esc(m.milestone_name || m.name)}</td><td>${esc(m.status)}</td><td>${flt(m.progress_percent).toFixed(0)}%</td><td>${fmtDate(m.planned_date)}</td></tr>`;
+				});
+				html += `</tbody></table>`;
+			}
+		} else if (t === "warehouse") {
+			const w = d.warehouse || {}, wt = w.totals || {};
+			html = `<div class="pcc-fin-grid" style="margin-bottom:12px">
+				<div class="pcc-fin-card"><div class="lbl">${__("Material Issues")}</div><div class="val">${(w.stock_entries || []).length}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Qty Issued")}</div><div class="val">${flt(wt.issued_qty)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Issued Value")}</div><div class="val">${fmtMoney(wt.issued_value)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Material Approvals")}</div><div class="val">${(w.material_approvals || []).length}</div></div>
+				</div>`;
+			const items = w.items_issued || [];
+			if (items.length) {
+				html += `<h5>${__("Items Issued to Project")}</h5><table class="pcc-table"><thead><tr><th>${__("Item")}</th><th>${__("Qty")}</th><th>${__("Amount")}</th></tr></thead><tbody>`;
+				items.forEach((r) => { html += `<tr><td>${esc(r.item_code)}</td><td>${flt(r.qty)}</td><td>${fmtMoney(r.amount)}</td></tr>`; });
+				html += `</tbody></table>`;
+			}
+			const mres = w.material_resources || [];
+			if (mres.length) {
+				html += `<h5 style="margin-top:14px">${__("Planned Materials (Resource Assignments)")}</h5>
+					<table class="pcc-table"><thead><tr><th>${__("Item")}</th><th>${__("Planned")}</th><th>${__("Actual")}</th><th>${__("UOM")}</th><th>${__("From")}</th><th>${__("To")}</th></tr></thead><tbody>`;
+				mres.forEach((r) => {
+					html += `<tr data-link="PM Resource Assignment|${esc(r.name)}"><td>${esc(r.resource_label || r.item || r.name)}</td><td>${flt(r.planned_units)}</td><td>${flt(r.actual_units)}</td><td>${esc(r.unit_of_measure || "")}</td><td>${fmtDate(r.from_date)}</td><td>${fmtDate(r.to_date)}</td></tr>`;
+				});
+				html += `</tbody></table>`;
+			}
+			const appr = w.material_approvals || [];
+			if (appr.length) {
+				html += `<h5 style="margin-top:14px">${__("Material Approval Requests")}</h5>
+					<table class="pcc-table"><thead><tr><th>${__("Request")}</th><th>${__("Project")}</th><th>${__("Date")}</th><th>${__("Status")}</th></tr></thead><tbody>`;
+				appr.forEach((r) => {
+					html += `<tr data-link="Construction Material Approval Request|${esc(r.name)}"><td>${esc(r.name)}</td><td>${esc(r.project_name || "")}</td><td>${fmtDate(r.request_date)}</td><td>${esc(r.status)}</td></tr>`;
+				});
+				html += `</tbody></table>`;
+			}
+			if (!items.length && !mres.length && !appr.length) html += `<div class="pcc-empty">${__("No warehouse/material activity recorded for this project yet.")}</div>`;
 		} else if (t === "registers") {
 			const reg = d.registers || {};
 			["changes", "issues", "risks", "resources", "milestones"].forEach((key) => {
