@@ -187,3 +187,23 @@
 .pcc-table td.num { text-align: end; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
 .pcc-table th { white-space: nowrap; }
 .pcc-table td { vertical-align: top; }
+
+/* ---- Analytics & Intelligence ---- */
+.pcc-an-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+.pcc-an-mode { margin-inline-start: auto; display: flex; gap: 4px; }
+.pcc-an-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.pcc-kpi-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.pcc-an-card { border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; background: #fff; }
+.pcc-an-card .an-title { font-weight: 600; font-size: 12px; color: #12294d; margin-bottom: 6px; }
+.pcc-an-section { margin-bottom: 18px; }
+.pcc-an-section h5 { margin: 0 0 8px; }
+.pcc-kpi-card { border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; background: #fff; border-inline-start: 3px solid #2490EF; }
+.pcc-kpi-card .k-label { font-size: 11px; color: #5a6b85; text-transform: uppercase; letter-spacing: .4px; }
+.pcc-kpi-card .k-value { font-size: 20px; font-weight: 700; color: #12294d; font-variant-numeric: tabular-nums; }
+.pcc-kpi-card .k-sub { font-size: 11px; color: #7a8ba8; margin-top: 2px; }
+.pcc-badge.s-achieved, .pcc-badge.s-completed { background: #e6f6ec; color: #1b7a3d; }
+.pcc-badge.s-delayed, .pcc-badge.s-overdue { background: #fdecec; color: #b3261e; }
+.pcc-badge.s-pending, .pcc-badge.s-not-started { background: #eef1f4; color: #5a6b85; }
+.pcc-badge.s-awaiting-approval, .pcc-badge.s-on-hold { background: #fdf3e0; color: #8a5a00; }
+.pcc-badge.s-in-progress, .pcc-badge.s-under-review { background: #e8f0fe; color: #1a56c4; }
+.pcc-badge.s-cancelled { background: #eee; color: #888; text-decoration: line-through; }

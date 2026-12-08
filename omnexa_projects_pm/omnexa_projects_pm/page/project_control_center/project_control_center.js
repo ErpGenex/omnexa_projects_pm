@@ -9,7 +9,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 
 	const state = { data: null, project: null, tab: "dashboard", taskView: "table", allTasks: null, cal: null };
 	const TAB_LABELS = {
-		dashboard: __("Dashboard"), stages: __("Stages"), schedule: __("Schedule"),
+		analytics: __("Analytics"), dashboard: __("Dashboard"), stages: __("Stages"), schedule: __("Schedule"),
 		tasks: __("Tasks"), boq: __("BOQ"), finance: __("Finance & Budget"),
 		registers: __("Registers"), resources: __("Resources"),
 		documents: __("Documents"), reports: __("Reports"),
@@ -231,10 +231,11 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			else if (a === "open_contract" && h.contract) openDoc("Project Contract", h.contract);
 		});
 
-		if (!["dashboard","stages","schedule","tasks","boq","finance","hierarchy","warehouse","registers","resources","documents","reports"].includes(state.tab)) state.tab = "dashboard";
+		if (!["analytics","dashboard","stages","schedule","tasks","boq","finance","hierarchy","warehouse","registers","resources","documents","reports"].includes(state.tab)) state.tab = "dashboard";
 
 		// tabs — pill bar with icons, sticky under the page header
 		const tabs = [
+			["analytics", __("Analytics"), "es-line-chart"],
 			["dashboard", __("Dashboard"), "es-line-dashboard"],
 			["stages", __("Stages"), "es-line-layers"],
 			["schedule", __("Schedule"), "es-line-calendar"],
@@ -620,7 +621,9 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			html += `</div><p class="text-muted small" style="margin-top:10px">${__("Reports run against live project data; use filters for company/branch/activity where supported.")}</p>`;
 		}
 
+		if (t === "analytics") html = `<div id="pcc-analytics"><div class="pcc-empty">${__("Loading analytics…")}</div></div>`;
 		$panel.html(html);
+		if (t === "analytics") renderAnalytics($panel.find("#pcc-analytics"));
 		if (t === "tasks") renderTasksView($panel);
 		$panel.find("[data-link]").on("click", function () {
 			const [dt, name] = String($(this).data("link")).split("|");
@@ -884,6 +887,286 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			},
 		});
 	});
+
+
+	// ---------- Analytics & Intelligence ----------
+	const ANC = { data: null, mode: "executive", filters: { stage: "", milestone: "", category: "", status: "" } };
+
+	function anChart(el, type, labels, datasets, opts) {
+		try {
+			new frappe.Chart(el, {
+				title: opts && opts.title ? opts.title : "",
+				type: type === "donut" ? "pie" : type,
+				height: opts && opts.height ? opts.height : 260,
+				data: { labels: labels, datasets: datasets },
+				colors: ["#2490EF", "#F59F00", "#6BD490", "#E24C4C", "#7A8BA8", "#9B7EDE", "#3EC9D9", "#F1734F"],
+				axisOptions: { xIsSeries: 1 },
+				lineOptions: { regionFill: 1 },
+				barOptions: { spaceRatio: 0.4 },
+				pieOptions: { donut: type === "donut", donutSolid: true },
+			});
+		} catch (e) { console.error("chart", e); }
+	}
+
+	function kpiCard(title, value, sub, drill) {
+		const d = drill ? ` data-an-drill="${esc(drill)}" style="cursor:pointer"` : "";
+		return `<div class="pcc-kpi-card"${d}>
+			<div class="k-label">${esc(__(title))}</div>
+			<div class="k-value num">${value}</div>
+			${sub ? `<div class="k-sub">${esc(sub)}</div>` : ""}
+		</div>`;
+	}
+
+	function renderAnalytics($box) {
+		if (ANC.data) { drawAnalytics($box); return; }
+		$box.html(`<div class="pcc-empty">${__("Loading analytics…")}</div>`);
+		frappe.call({
+			method: "omnexa_projects_pm.project_analytics_api.get_project_analytics",
+			args: { project: state.project },
+			freeze: false,
+		}).then((r) => {
+			ANC.data = r.message || {};
+			if (ANC.data.error) { $box.html(`<div class="pcc-empty">${esc(ANC.data.error)}</div>`); return; }
+			drawAnalytics($box);
+		}).catch(() => $box.html(`<div class="pcc-empty">${__("Failed to load analytics")}</div>`));
+	}
+
+	function anFiltered() {
+		const f = ANC.filters, d = ANC.data;
+		const stageOk = (r) => !f.stage || r.stage === f.stage || !r.stage;
+		const tasks = (d.hierarchy || []).flatMap((st) =>
+			(st.children || []).flatMap((c) => [c, ...(c.tasks || [])])
+		);
+		return { tasks };
+	}
+
+	function drawAnalytics($box) {
+		const d = ANC.data, e = d.executive || {};
+		const evm = e.evm || {};
+		const stages = d.stages || [], milestones = d.milestones || [];
+		const dist = d.task_distribution || [], cats = d.cost_by_category || [];
+		const res = d.resources || [], risks = d.risks || [], delayed = d.delayed || [];
+		const curves = d.progress_curves || {}, sc = evm.s_curve || {};
+
+		const stageOpts = stages.map((s) => `<option value="${esc(s.name)}">${esc(s.label)} — ${flt(s.progress)}%</option>`).join("");
+		const catOpts = [...new Set(cats.map((c) => c.category))].map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+		const statusOpts = [...new Set(dist.map((x) => x.status))].map((x) => `<option value="${esc(x.status)}">${esc(x.status)}</option>`).join("");
+
+		const execCharts = `
+			<div class="pcc-an-grid">
+				<div class="pcc-an-card"><div class="an-title">${__("Project Progress")}</div><div id="an-progress" style="height:240px"></div></div>
+				<div class="pcc-an-card"><div class="an-title">${__("Planned vs Actual Progress")}</div><div id="an-progress-line" style="height:240px"></div></div>
+				<div class="pcc-an-card"><div class="an-title">${__("Cost Performance")}</div><div id="an-cost-comp" style="height:240px"></div></div>
+				<div class="pcc-an-card"><div class="an-title">${__("EVM Snapshot")}</div><div id="an-evm" style="height:240px"></div></div>
+			</div>`;
+
+		const detailCharts = `
+			<div class="pcc-an-section"><h5>${__("Schedule Analytics")}</h5><div class="pcc-an-grid">
+				<div class="pcc-an-card"><div class="an-title">${__("Stage Performance")}</div><div id="an-stage-bar" style="height:280px"></div></div>
+				<div class="pcc-an-card"><div class="an-title">${__("Milestone Achievement")}</div><div id="an-ms-donut" style="height:280px"></div></div>
+				<div class="pcc-an-card"><div class="an-title">${__("Milestone Timeline")}</div><div id="an-ms-timeline" style="height:280px;overflow:auto"></div></div>
+				<div class="pcc-an-card"><div class="an-title">${__("Stage Timeline")}</div><div id="an-stage-timeline" style="height:280px;overflow:auto"></div></div>
+			</div></div>
+			<div class="pcc-an-section"><h5>${__("Task Analytics")}</h5><div class="pcc-an-grid">
+				<div class="pcc-an-card"><div class="an-title">${__("Task Status Distribution")}</div><div id="an-task-dist" style="height:260px"></div></div>
+				<div class="pcc-an-card"><div class="an-title">${__("Delayed Tasks")}</div><div id="an-delayed" style="height:260px;overflow:auto"></div></div>
+			</div></div>
+			<div class="pcc-an-section"><h5>${__("Financial Analytics")}</h5><div class="pcc-an-grid">
+				<div class="pcc-an-card"><div class="an-title">${__("Cost by Category")}</div><div id="an-cost-cat" style="height:280px"></div></div>
+				<div class="pcc-an-card"><div class="an-title">${__("Stage Cost Comparison")}</div><div id="an-stage-cost" style="height:280px"></div></div>
+				<div class="pcc-an-card"><div class="an-title">${__("S-Curve (PV / EV / AC)")}</div><div id="an-scurve" style="height:280px"></div></div>
+				<div class="pcc-an-card"><div class="an-title">${__("Milestone Cost Analysis")}</div><div id="an-ms-cost" style="height:280px"></div></div>
+			</div></div>
+			<div class="pcc-an-section"><h5>${__("Resources & Risk")}</h5><div class="pcc-an-grid">
+				<div class="pcc-an-card"><div class="an-title">${__("Resource Utilization")}</div><div id="an-resources" style="height:280px"></div></div>
+				<div class="pcc-an-card"><div class="an-title">${__("Risk Matrix")}</div><div id="an-risks" style="height:280px;overflow:auto"></div></div>
+				<div class="pcc-an-card"><div class="an-title">${__("Critical Path")}</div><div id="an-critical" style="height:280px;overflow:auto"></div></div>
+				<div class="pcc-an-card"><div class="an-title">${__("Hierarchy Drill-down")}</div><div id="an-hierarchy" style="height:280px;overflow:auto"></div></div>
+			</div></div>`;
+
+		const kpis = `
+			<div class="pcc-an-grid pcc-kpi-grid">
+				${kpiCard("Progress", `${flt(e.project_progress)}%`, `${__("Planned")} ${flt(e.planned_progress)}% · ${__("Var")} ${flt(e.project_progress) - flt(e.planned_progress)}%`, "PM WBS Task")}
+				${kpiCard("Budget", fmtMoney(e.budget), `${__("Utilization")} ${flt(e.budget_utilization)}%`, "Project Budget")}
+				${kpiCard("Actual Cost", fmtMoney(e.actual_cost), `${__("Committed")} ${fmtMoney(e.committed)} · ${__("FC")} ${fmtMoney(e.forecast_cost)}`, "Project Budget")}
+				${kpiCard("CPI / SPI", `${flt(evm.cpi)} / ${flt(evm.spi)}`, `CV ${fmtMoney(evm.cv)} · SV ${fmtMoney(evm.sv)}`, "PM WBS Task")}
+				${kpiCard("Milestones", `${e.milestones_achieved || 0}/${e.milestones_total || 0}`, `${e.milestones_delayed || 0} ${__("delayed")} · ${e.milestones_pending_approval || 0} ${__("awaiting approval")}`, "PM Milestone")}
+				${kpiCard("Tasks", `${e.tasks_total || 0}`, `${(e.tasks_by_status || {}).Completed || 0} ${__("completed")} · ${e.delayed_tasks || 0} ${__("delayed")}`, "PM WBS Task")}
+				${kpiCard("EAC / VAC", `${fmtMoney(evm.eac)}`, `${__("VAC")} ${fmtMoney(evm.vac)} · ${__("BAC")} ${fmtMoney(evm.bac)}`, "Project Budget")}
+				${kpiCard("Warnings", (e.warnings || []).length, (e.warnings || []).slice(0, 2).join("; "), "")}
+			</div>`;
+
+		const filterBar = `
+			<div class="pcc-an-filters">
+				<select class="form-control input-xs an-f-stage" style="width:150px"><option value="">${__("All Stages")}</option>${stageOpts}</select>
+				<select class="form-control input-xs an-f-milestone" style="width:150px"><option value="">${__("All Milestones")}</option>${milestones.map((m) => `<option value="${esc(m.name)}">${esc(m.milestone)}</option>`).join("")}</select>
+				<select class="form-control input-xs an-f-cat" style="width:140px"><option value="">${__("All Categories")}</option>${catOpts}</select>
+				<select class="form-control input-xs an-f-status" style="width:140px"><option value="">${__("All Statuses")}</option>${statusOpts}</select>
+				<button class="btn btn-xs btn-default an-reset">${__("Reset Filters")}</button>
+				<span class="text-muted small">${__("Updated")} ${esc(d.generated_at || "")}</span>
+				<span class="pcc-an-mode">
+					<button class="btn btn-xs ${ANC.mode === "executive" ? "btn-primary" : "btn-default"}" data-mode="executive">${__("Executive")}</button>
+					<button class="btn btn-xs ${ANC.mode === "detailed" ? "btn-primary" : "btn-default"}" data-mode="detailed">${__("Detailed Analytics")}</button>
+				</span>
+			</div>`;
+
+		$box.html(`
+			${filterBar}
+			${kpis}
+			${ANC.mode === "executive" ? execCharts : detailCharts}
+			<div class="pcc-an-drill" id="an-drill" style="display:none;margin-top:10px"></div>`);
+
+		$box.find(".pcc-an-mode button").on("click", function () { ANC.mode = $(this).data("mode"); drawAnalytics($box); });
+		$box.find(".an-reset").on("click", function () { ANC.filters = { stage: "", milestone: "", category: "", status: "" }; drawAnalytics($box); });
+		["stage", "milestone", "category", "status"].forEach((k) => {
+			$box.find(`.an-f-${k === "category" ? "cat" : k}`).on("change", function () {
+				ANC.filters[k] = $(this).val(); applyAnalyticsFilters();
+			});
+		});
+		$box.find("[data-an-drill]").on("click", function () {
+			const dt = $(this).data("an-drill");
+			const defs = {
+				"PM WBS Task": { project: d.contract, company: d.company, branch: d.branch },
+				"PM Milestone": { project: d.contract, company: d.company, branch: d.branch },
+				"Project Budget": { project: d.project || d.contract, company: d.company, branch: d.branch },
+			};
+			if (defs[dt]) openForm(dt, defs[dt]);
+		});
+
+		if (ANC.mode === "executive") { drawExecCharts(); return; }
+		drawDetailCharts();
+	}
+
+	function drawExecCharts() {
+		const e = ANC.data.executive || {}, curves = ANC.data.progress_curves || {}, evm = e.evm || {};
+		const sc = evm.s_curve || {};
+		const progEl = document.getElementById("an-progress");
+		if (progEl) anChart(progEl, "percentage", [__("Actual"), __("Remaining")], [
+			{ name: __("Actual"), values: [flt(e.project_progress)] },
+			{ name: __("Planned"), values: [flt(e.planned_progress)] },
+		]);
+		const plEl = document.getElementById("an-progress-line");
+		if (plEl && (curves.labels || []).length) anChart(plEl, "line", curves.labels, [
+			{ name: __("Planned"), values: curves.planned || [] },
+			{ name: __("Actual"), values: curves.actual || [] },
+			{ name: __("Forecast"), values: curves.forecast || [] },
+		]);
+		const ccEl = document.getElementById("an-cost-comp");
+		if (ccEl) {
+			const c = ANC.data.cost_comparison || {};
+			anChart(ccEl, "bar", [__("Budget"), __("Committed"), __("Actual"), __("Forecast")], [
+				{ name: __("Amount"), values: [flt(c.original_budget), flt(c.committed), flt(c.actual), flt(c.forecast)] },
+			]);
+		}
+		const evmEl = document.getElementById("an-evm");
+		if (evmEl) anChart(evmEl, "bar", ["CPI", "SPI", "CVI", "SVI"], [
+			{ name: "Index", values: [flt(evm.cpi), flt(evm.spi), flt(evm.cv) / 1000, flt(evm.sv) / 1000] },
+		], { title: "" });
+	}
+
+	function drawDetailCharts() {
+		const d = ANC.data;
+		const stages = d.stages || [], milestones = d.milestones || [], dist = d.task_distribution || [];
+		const cats = d.cost_by_category || [], res = d.resources || [], risks = d.risks || [], delayed = d.delayed || [];
+		const sc = (d.executive.evm || {}).s_curve || {};
+		const cp = d.critical_path || { tasks: [], dependencies: [] };
+		const msTasks = {};
+		(d.hierarchy || []).forEach((st) => (st.children || []).forEach((c) => {
+			if (c.type === "milestone") msTasks[c.name] = { planned: 0, actual: 0, tasks: (c.tasks || []).length };
+		}));
+		(d.hierarchy || []).forEach((st) => (st.children || []).forEach((c) => {
+			(c.tasks || []).forEach((t) => {
+				if (msTasks[c.name]) { msTasks[c.name].planned += flt(t.planned_cost); msTasks[c.name].actual += flt(t.actual_cost); }
+			});
+		}));
+
+		const sb = document.getElementById("an-stage-bar");
+		if (sb && stages.length) anChart(sb, "bar", stages.map((s) => s.label), [
+			{ name: __("Planned"), values: stages.map((s) => flt(s.progress)) },
+			{ name: __("Actual"), values: stages.map((s) => flt(s.progress)) },
+		]);
+		const md = document.getElementById("an-ms-donut");
+		if (md && milestones.length) {
+			const buckets = {};
+			milestones.forEach((m) => { buckets[m.bucket] = (buckets[m.bucket] || 0) + 1; });
+			const keys = Object.keys(buckets);
+			anChart(md, "donut", keys, [{ name: __("Milestones"), values: keys.map((k) => buckets[k]) }]);
+		}
+		const mtl = document.getElementById("an-ms-timeline");
+		if (mtl) mtl.innerHTML = `<table class="pcc-table"><thead><tr><th>${__("Milestone")}</th><th>${__("Stage")}</th><th>${__("Target")}</th><th>${__("Forecast")}</th><th>${__("Actual")}</th><th>${__("Status")}</th></tr></thead><tbody>${
+			milestones.slice(0, 60).map((m) => `<tr data-link="PM Milestone|${esc(m.name)}" style="cursor:pointer"><td>${esc(m.milestone)}</td><td>${esc(m.stage || "")}</td><td>${fmtDate(m.planned_date)}</td><td>${fmtDate(m.forecast_date)}</td><td>${fmtDate(m.actual_date)}</td><td><span class="pcc-badge s-${esc(String(m.bucket).toLowerCase().replace(/\s+/g, "-"))}">${esc(m.bucket)}</span></td></tr>`).join("")
+		}</tbody></table>`;
+		const stl = document.getElementById("an-stage-timeline");
+		if (stl && stages.length) stl.innerHTML = `<table class="pcc-table"><thead><tr><th>${__("Stage")}</th><th>${__("Start")}</th><th>${__("Finish")}</th><th>${__("Actual Start")}</th><th>${__("Actual End")}</th><th>${__("Progress")}</th><th>${__("Status")}</th></tr></thead><tbody>${
+			stages.map((s) => `<tr data-link="PM WBS Task|${esc(s.name)}" style="cursor:pointer"><td>${esc(s.label)}</td><td>${fmtDate(s.planned_start)}</td><td>${fmtDate(s.planned_end)}</td><td>${fmtDate(s.actual_start)}</td><td>${fmtDate(s.actual_end)}</td><td class="num">${flt(s.progress)}%</td><td>${esc(s.status)}</td></tr>`).join("")
+		}</tbody></table>`;
+		const td = document.getElementById("an-task-dist");
+		if (td && dist.length) anChart(td, "donut", dist.map((x) => x.status), [{ name: __("Tasks"), values: dist.map((x) => x.count) }]);
+		const dl = document.getElementById("an-delayed");
+		if (dl) dl.innerHTML = delayed.length ? `<table class="pcc-table"><thead><tr><th>${__("Task")}</th><th>${__("Delay (d)")}</th><th>${__("Cost Impact")}</th><th>${__("Priority")}</th></tr></thead><tbody>${
+			delayed.slice(0, 40).map((t) => `<tr data-link="PM WBS Task|${esc(t.name)}" style="cursor:pointer"><td>${esc(t.task)}</td><td class="num">${t.delay_days}</td><td class="num">${fmtMoney(t.cost_impact)}</td><td>${esc(t.priority)}</td></tr>`).join("")
+		}</tbody></table>` : `<div class="pcc-empty">${__("No delayed tasks")}</div>`;
+		const cc = document.getElementById("an-cost-cat");
+		if (cc && cats.length) anChart(cc, "donut", cats.slice(0, 9).map((c) => c.category), [{ name: __("Actual"), values: cats.slice(0, 9).map((c) => flt(c.actual)) }]);
+		const scb = document.getElementById("an-stage-cost");
+		if (scb && stages.length) anChart(scb, "bar", stages.map((s) => s.label), [
+			{ name: __("Budget"), values: stages.map((s) => flt(s.planned_cost)) },
+			{ name: __("Actual"), values: stages.map((s) => flt(s.actual_cost)) },
+			{ name: __("Forecast"), values: stages.map((s) => flt(s.actual_cost)) },
+		]);
+		const scu = document.getElementById("an-scurve");
+		if (scu && (sc.labels || []).length) anChart(scu, "line", sc.labels, [
+			{ name: "PV", values: sc.pv || [] }, { name: "EV", values: sc.ev || [] }, { name: "AC", values: sc.ac || [] },
+		], { height: 280 });
+		const mc = document.getElementById("an-ms-cost");
+		if (mc) {
+			const rows = Object.entries(msTasks).slice(0, 20);
+			if (rows.length) anChart(mc, "bar", rows.map((r) => milestones.find((m) => m.name === r[0])?.milestone || r[0]), [
+				{ name: __("Planned"), values: rows.map((r) => r[1].planned) },
+				{ name: __("Actual"), values: rows.map((r) => r[1].actual) },
+			]);
+			else mc.innerHTML = `<div class="pcc-empty">${__("No milestone costs")}</div>`;
+		}
+		const ru = document.getElementById("an-resources");
+		if (ru && res.length) anChart(ru, "bar", res.slice(0, 15).map((r) => r.name), [
+			{ name: __("Utilization %"), values: res.slice(0, 15).map((r) => flt(r.utilization)) },
+		]);
+		const rk = document.getElementById("an-risks");
+		if (rk) rk.innerHTML = risks.length ? `<table class="pcc-table"><thead><tr><th>${__("Risk")}</th><th>P</th><th>I</th><th>${__("Score")}</th><th>${__("Status")}</th></tr></thead><tbody>${
+			risks.slice(0, 30).map((r) => `<tr data-link="Risk Register|${esc(r.name)}" style="cursor:pointer"><td>${esc(r.risk_title || r.name)}</td><td class="num">${flt(r.probability)}</td><td class="num">${flt(r.impact)}</td><td class="num">${flt(r.score)}</td><td>${esc(r.status)}</td></tr>`).join("")
+		}</tbody></table>` : `<div class="pcc-empty">${__("No open risks")}</div>`;
+		const cpEl = document.getElementById("an-critical");
+		if (cpEl) cpEl.innerHTML = `<table class="pcc-table"><thead><tr><th>${__("Task")}</th><th>${__("Start")}</th><th>${__("End")}</th><th>${__("Progress")}</th><th>${__("Status")}</th></tr></thead><tbody>${
+			(cp.tasks || []).slice(0, 40).map((t) => `<tr data-link="PM WBS Task|${esc(t.name)}" style="cursor:pointer"><td>${esc(t.task)}</td><td>${fmtDate(t.planned_start)}</td><td>${fmtDate(t.planned_end)}</td><td class="num">${flt(t.progress)}%</td><td>${esc(t.status)}</td></tr>`).join("")
+		}</tbody></table>`;
+		const hi = document.getElementById("an-hierarchy");
+		if (hi) {
+			const rows = [];
+			(d.hierarchy || []).forEach((st) => {
+				rows.push(`<tr><td>▸ ${esc(st.label)}</td><td class="num">${flt(st.progress)}%</td><td class="num">${fmtMoney(st.planned_cost)}</td><td class="num">${fmtMoney(st.actual_cost)}</td><td>${esc(st.status)}</td></tr>`);
+				(st.children || []).forEach((c) => {
+					rows.push(`<tr><td>   ${c.type === "milestone" ? "◆" : "•"} ${esc(c.label)}</td><td class="num">${flt(c.progress)}%</td><td class="num">—</td><td class="num">—</td><td>${esc(c.status)}</td></tr>`);
+					(c.tasks || []).slice(0, 30).forEach((t) => {
+						rows.push(`<tr data-link="PM WBS Task|${esc(t.name)}" style="cursor:pointer"><td>     ${esc(t.label)}</td><td class="num">${flt(t.progress)}%</td><td class="num">${fmtMoney(t.planned_cost)}</td><td class="num">${fmtMoney(t.actual_cost)}</td><td>${esc(t.status)}</td></tr>`);
+					});
+				});
+			});
+			hi.innerHTML = rows.length ? `<table class="pcc-table"><thead><tr><th>${__("Item")}</th><th>${__("Progress")}</th><th>${__("Planned")}</th><th>${__("Actual")}</th><th>${__("Status")}</th></tr></thead><tbody>${rows.join("")}</tbody></table>` : `<div class="pcc-empty">${__("No hierarchy data")}</div>`;
+		}
+		// re-bind drill links inside dynamically added tables
+		$box = $("#pcc-analytics");
+		$box.find("[data-link]").off("click").on("click", function () {
+			const [dt, name] = String($(this).data("link")).split("|");
+			openDoc(dt, name);
+		});
+	}
+
+	function applyAnalyticsFilters() {
+		// Filters narrow client-side datasets; charts redraw from filtered views.
+		const $box = $("#pcc-analytics");
+		if (!$box.length) return;
+		drawAnalytics($box);
+	}
 
 	renderSelector();
 };
