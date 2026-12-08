@@ -299,11 +299,18 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				return false;
 			}
 		}
-		// required fields declared by the active template profile
+		// required fields declared by the active template profile —
+		// check against ALL collected section fields, not just this step
+		const merged = {};
+		for (const k of Object.keys(this.payload || {})) {
+			const f = this.payload[k] && this.payload[k].fields;
+			if (f && typeof f === "object") Object.assign(merged, f);
+		}
+		Object.assign(merged, fields);
 		const profile = this.template && this.template.profile ? this.template.profile : {};
 		for (const g of profile.field_groups || []) {
 			for (const f of g.fields || []) {
-				if (f.reqd && (fields[f.name] === undefined || fields[f.name] === null || fields[f.name] === "")) {
+				if (f.reqd && (merged[f.name] === undefined || merged[f.name] === null || merged[f.name] === "")) {
 					frappe.msgprint({ title: this.t("Wizard"), message: `${this.t(f.label)} — ${this.t("is required")}`, indicator: "orange" });
 					return false;
 				}
