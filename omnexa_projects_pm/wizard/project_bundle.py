@@ -14,7 +14,13 @@ import json
 
 import frappe
 from frappe import _
+from frappe.model.naming import make_autoname
 from frappe.utils import cint, flt, getdate, today, add_days
+
+
+def _next_project_code() -> str:
+	"""Auto project code — Project is named by fieldname `project_code`."""
+	return make_autoname("PM-.YYYY.-.#####", ignore_validate=True)
 
 
 def _payload(setup) -> dict:
@@ -119,7 +125,7 @@ def _create_project(setup, payload: dict, specs: dict):
 	candidate = {
 		"doctype": "Project",
 		"project_name": setup.project_name or basics.get("project_name") or setup.name,
-		"project_code": setup.project_code or basics.get("project_code") or setup.name,
+		"project_code": setup.project_code or basics.get("project_code") or _next_project_code(),
 		"project_type": _map_project_type(setup.project_type),
 		"status": "Active",
 		"priority": setup.priority or "Medium",

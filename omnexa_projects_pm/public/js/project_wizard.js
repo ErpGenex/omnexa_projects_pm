@@ -53,6 +53,20 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		return fallback;
 	}
 
+	lookup_label(r) {
+		if (!r) return "";
+		return r.customer_name || r.supplier_name || r.employee_name || r.full_name
+			|| r.company_name || r.branch_name || r.activity_name_en || r.activity_name_ar
+			|| r.template_name || r.name || "";
+	}
+
+	lookup_label_for(key, name) {
+		if (!name) return "";
+		const rows = ((this.ctx && this.ctx.lookups) || {})[key] || [];
+		const hit = rows.find((r) => r.name === name);
+		return hit ? this.lookup_label(hit) : name;
+	}
+
 	render_loading_skeleton() {
 		this.body.html(`<div class="wizard-loading"><div class="wz-spinner"></div>
 			<p class="text-muted mb-0">${this.t("Loading wizard...")}</p></div>`);
@@ -171,7 +185,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		const s = this.setup || {};
 		const lookups = (this.ctx && this.ctx.lookups) || {};
 		const opts = (rows, cur) => (rows || []).map((r) =>
-			`<option value="${r.name}" ${r.name === cur ? "selected" : ""}>${frappe.utils.escape_html(r.name)}</option>`).join("");
+			`<option value="${r.name}" ${r.name === cur ? "selected" : ""}>${frappe.utils.escape_html(this.lookup_label(r))}</option>`).join("");
 		this.context_strip.html(`
 			<div class="wizard-context-bar">
 				<div class="wizard-context-field">
@@ -300,7 +314,10 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			}
 		}
 		// required fields declared by the active template profile —
-		// check against ALL collected section fields, not just this step
+		// template field groups all render on the scope step (3), so only
+		// enforce them once the user can actually see/fill them. Before
+		// that, an unfilled required field must not block earlier steps.
+		if (this.step < 3) return true;
 		const merged = {};
 		for (const k of Object.keys(this.payload || {})) {
 			const f = this.payload[k] && this.payload[k].fields;
@@ -462,7 +479,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			const sel = this.template && this.template.name === t.name ? "selected" : "";
 			const ptype = (t.profile && t.profile.project_type_label) || t.project_type || "";
 			return `<div class="building-type-card ${sel}" data-tpl="${t.name}">
-				<div class="card-title-en">${frappe.utils.escape_html(t.template_name)}</div>
+				<div class="card-title-en">${frappe.utils.escape_html(t.template_name || t.name)}</div>
 				<div class="card-title-ar">${frappe.utils.escape_html(t.template_name_ar || "")}</div>
 				<span class="badge badge-secondary">${frappe.utils.escape_html(this.t(ptype))}</span>
 			</div>`;
@@ -504,7 +521,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		const lookups = (this.ctx && this.ctx.lookups) || {};
 		const s = this.setup || {};
 		const linkOpts = (rows) => `<option value="">—</option>` + (rows || []).map((r) =>
-			`<option value="${r.name}" ${r.name === f.__tmp ? "selected" : ""}>${frappe.utils.escape_html(r.name)}</option>`).join("");
+			`<option value="${r.name}" ${r.name === f.__tmp ? "selected" : ""}>${frappe.utils.escape_html(this.lookup_label(r))}</option>`).join("");
 		this.set_step_body(`
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Project identity")}</h4>
@@ -512,7 +529,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 					<div class="wizard-field"><label>${this.t("Project Name")} <span class="text-danger">*</span></label>
 						<input type="text" class="form-control pf-input" data-field="project_name" value="${frappe.utils.escape_html(f.project_name || s.project_name || "")}"></div>
 					<div class="wizard-field"><label>${this.t("Project Code")}</label>
-						<input type="text" class="form-control pf-input" data-field="project_code" value="${frappe.utils.escape_html(f.project_code || s.project_code || "")}"></div>
+						<input type="text" class="form-control pf-input" data-field="project_code" value="${frappe.utils.escape_html(f.project_code || s.project_code || "")}" readonly placeholder="${this.t("Auto-generated")}"></div>
 					<div class="wizard-field"><label>${this.t("Priority")}</label>
 						<select class="form-control pf-input" data-field="priority">
 							${["", "Low", "Medium", "High", "Critical"].map((o) => `<option value="${o}" ${(f.priority || s.priority || "Medium") === o ? "selected" : ""}>${o || "—"}</option>`).join("")}
@@ -758,7 +775,9 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		const s = this.setup || {};
 		const basics = this.fields_data("basics") || {};
 		const name = basics.project_name || s.project_name || "—";
-		const tpl = this.template ? `${this.template.template_name} (${this.template.template_name_ar || ""})` : "—";
+		const tpl = this.template ? `${this.template.template_name || this.template.name} (${this.template.template_name_ar || ""})` : "—";
+		const custName = basics.customer || s.customer || "";
+		const mgrName = basics.project_manager || s.project_manager || "";
 		const stages = (this.payload.template_stages || []).length;
 		const budgetLines = ((this.section_data("budget").lines) || []).length;
 		const team = ((this.section_data("workforce").internal_team) || []).length;
@@ -768,9 +787,10 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				<div class="wizard-review-grid">
 					<div class="review-item"><span class="review-label">${this.t("Project")}</span><span class="review-value">${frappe.utils.escape_html(name)}</span></div>
 					<div class="review-item"><span class="review-label">${this.t("Template")}</span><span class="review-value">${frappe.utils.escape_html(tpl)}</span></div>
-					<div class="review-item"><span class="review-label">${this.t("Company")}</span><span class="review-value">${frappe.utils.escape_html(s.company || "—")}</span></div>
-					<div class="review-item"><span class="review-label">${this.t("Branch")}</span><span class="review-value">${frappe.utils.escape_html(s.branch || "—")}</span></div>
-					<div class="review-item"><span class="review-label">${this.t("Customer")}</span><span class="review-value">${frappe.utils.escape_html(s.customer || basics.customer || "—")}</span></div>
+					<div class="review-item"><span class="review-label">${this.t("Company")}</span><span class="review-value">${frappe.utils.escape_html(this.lookup_label_for("companies", s.company) || "—")}</span></div>
+					<div class="review-item"><span class="review-label">${this.t("Branch")}</span><span class="review-value">${frappe.utils.escape_html(this.lookup_label_for("branches", s.branch) || "—")}</span></div>
+					<div class="review-item"><span class="review-label">${this.t("Customer")}</span><span class="review-value">${frappe.utils.escape_html(this.lookup_label_for("customers", custName) || "—")}</span></div>
+					<div class="review-item"><span class="review-label">${this.t("Project Manager")}</span><span class="review-value">${frappe.utils.escape_html(this.lookup_label_for("users", mgrName) || "—")}</span></div>
 					<div class="review-item"><span class="review-label">${this.t("Budget")}</span><span class="review-value">${this.money(basics.budget ?? s.budget ?? 0)}</span></div>
 					<div class="review-item"><span class="review-label">${this.t("Stages")}</span><span class="review-value">${stages}</span></div>
 					<div class="review-item"><span class="review-label">${this.t("Budget lines")}</span><span class="review-value">${budgetLines}</span></div>

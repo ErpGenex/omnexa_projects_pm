@@ -1,0 +1,21 @@
+{
+ "action": "Go to Page",
+ "action_label": "Open",
+ "creation": "2026-12-08 10:02:56.176337",
+ "description": "Jump to the **Project Wizard** page.",
+ "docstatus": 0,
+ "doctype": "Onboarding Step",
+ "idx": 0,
+ "is_complete": 0,
+ "is_single": 0,
+ "is_skipped": 0,
+ "modified": "2026-12-08 10:02:56.176337",
+ "modified_by": "Administrator",
+ "name": "ERPGENEX-WS-projects-04-page-pm_project_wizard",
+ "owner": "Administrator",
+ "path": "pm-project-wizard",
+ "show_form_tour": 0,
+ "show_full_form": 0,
+ "title": "Open Project Wizard",
+ "validate_action": 1
+}
