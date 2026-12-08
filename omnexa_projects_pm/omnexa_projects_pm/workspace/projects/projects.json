@@ -24,7 +24,7 @@
  "doctype": "Workspace",
  "for_user": "",
  "hide_custom": 0,
- "icon": "kanban",
+ "icon": "projects",
  "idx": 0,
  "is_hidden": 0,
  "label": "Projects",
@@ -637,7 +637,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-08 09:35:05.978542",
+ "modified": "2026-12-09 00:18:46.999747",
  "modified_by": "Administrator",
  "module": "Omnexa Projects PM",
  "name": "Projects",
