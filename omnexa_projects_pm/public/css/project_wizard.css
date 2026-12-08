@@ -1034,3 +1034,26 @@
 }
 .pm-wizard .wz-stage-card .table td { padding: 4px 6px; }
 .pm-wizard [dir="rtl"] .wz-stage-card { text-align: right; }
+
+/* Template apply progress */
+.pm-wizard .tpl-progress {
+	height: 8px;
+	background: var(--wz-border, #e2e6ea);
+	border-radius: 999px;
+	overflow: hidden;
+	position: relative;
+	margin: 10px 0 4px;
+}
+.pm-wizard .tpl-progress-bar {
+	height: 100%;
+	width: 8%;
+	background: var(--wz-navy, #0f2744);
+	border-radius: 999px;
+	transition: width 0.3s ease;
+}
+.pm-wizard .tpl-progress-label {
+	display: block;
+	font-size: 12px;
+	color: var(--wz-muted, #6c757d);
+	margin-top: 4px;
+}

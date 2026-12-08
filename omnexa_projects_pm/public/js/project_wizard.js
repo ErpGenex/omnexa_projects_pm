@@ -556,6 +556,10 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Choose a project template")}</h4>
 				<p class="text-muted">${this.t("The template defines stages, required fields and optional sections.")}</p>
+				<div class="tpl-progress" style="display:none">
+					<div class="tpl-progress-bar"></div>
+					<span class="tpl-progress-label"></span>
+				</div>
 				<div class="building-type-grid">${cards}</div>
 			</div>`);
 		this.body.find(".building-type-card").on("click", (e) => {
@@ -567,11 +571,13 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 	select_template(name) {
 		if (!this.setup_name) return this.ensure_setup(() => this.select_template(name));
 		this.set_busy(true, this.t("Applying template..."));
+		this._tpl_progress(true, this.t("Loading template…"));
 		frappe.call({
 			method: "omnexa_projects_pm.wizard.wizard_api.select_template",
 			args: { setup_name: this.setup_name, template_name: name },
 			callback: (r) => {
 				this.set_busy(false);
+				this._tpl_progress(false);
 				this.template = this.find_template(name);
 				if (r.message && r.message.profile) {
 					this.payload.template_profile = r.message.profile;
@@ -584,8 +590,27 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				sd.stages = null;
 				this.render_step();
 			},
-			error: (r) => { this.set_busy(false); frappe.msgprint({ message: this.server_error_message(r, ""), indicator: "red" }); },
+			error: (r) => { this.set_busy(false); this._tpl_progress(false); frappe.msgprint({ message: this.server_error_message(r, ""), indicator: "red" }); },
 		});
+	}
+
+	// animated indeterminate-ish progress bar while a template applies
+	_tpl_progress(show, label) {
+		const $bar = this.body.find(".tpl-progress");
+		if (!this._tpl_timer) this._tpl_timer = null;
+		if (this._tpl_timer) { clearInterval(this._tpl_timer); this._tpl_timer = null; }
+		if (!show) {
+			$bar.find(".tpl-progress-bar").css("width", "100%")
+				.delay(250).fadeOut(300, () => $bar.hide());
+			return;
+		}
+		$bar.show().find(".tpl-progress-bar").css("width", "8%");
+		$bar.find(".tpl-progress-label").text(label || this.t("Loading template…"));
+		let pct = 8;
+		this._tpl_timer = setInterval(() => {
+			pct = Math.min(92, pct + Math.max(1, Math.round((92 - pct) / 6)));
+			$bar.find(".tpl-progress-bar").css("width", pct + "%");
+		}, 350);
 	}
 
 	render_step2() {
@@ -595,7 +620,23 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		const s = this.setup || {};
 		const LINK_MAP = { customer: "customers", project_manager: "users", cost_center: "cost_centers" };
 		const linkOpts = (field) => `<option value="">—</option>` + this._lookup_options(LINK_MAP[field], f[field] || s[field]);
+		const orgOpts = (rows, cur, blank) =>
+			(blank === false ? "" : `<option value="">—</option>`) +
+			(rows || []).map((r) =>
+				`<option value="${r.name}" ${r.name === cur ? "selected" : ""}>${frappe.utils.escape_html(this.lookup_label(r))}</option>`).join("");
 		this.set_step_body(`
+			<div class="wizard-section">
+				<h4 class="section-title">${this.t("Organization")}</h4>
+				<p class="text-muted">${this.t("Defaults to the selection in the top bar — change here or there, both stay in sync.")}</p>
+				<div class="wizard-form-grid">
+					<div class="wizard-field"><label>${this.t("Company")} <span class="text-danger">*</span></label>
+						<select class="form-control org-company">${orgOpts(lookups.companies, s.company, false)}</select></div>
+					<div class="wizard-field"><label>${this.t("Branch")} <span class="text-danger">*</span></label>
+						<select class="form-control org-branch">${orgOpts(this._branch_rows(), s.branch)}</select></div>
+					<div class="wizard-field"><label>${this.t("Activity")}</label>
+						<select class="form-control org-activity">${orgOpts(this._activity_rows(), s.activity)}</select></div>
+				</div>
+			</div>
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Project identity")}</h4>
 				<div class="wizard-form-grid">
@@ -633,6 +674,23 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			if (v) this.body.find(`.pf-input[data-field="${k}"]`).val(v);
 		}
 		this.bind_profile_inputs("basics");
+		// organization selects — two-way sync with the top context strip
+		const orgSync = (field) => (e) => {
+			const v = e.target.value;
+			if (field === "company") {
+				const br = this._current_branch();
+				const brOk = this._branch_rows().some((r) => r.name === br);
+				this.patch_setup({ company: v, branch: brOk ? br : "" });
+			} else {
+				this.patch_setup({ [field]: v });
+			}
+			this.render_context_strip();
+			this._clear_incompatible_links();
+			this.render_step();
+		};
+		this.body.find(".org-company").on("change", orgSync("company"));
+		this.body.find(".org-branch").on("change", orgSync("branch"));
+		this.body.find(".org-activity").on("change", orgSync("activity"));
 		// auto-adopt the customer's activity when none is selected — the
 		// customer dropdown is already activity-filtered, so this only
 		// fires while the activity field is still empty
@@ -643,6 +701,8 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			if (row && row.activity && this._activity_rows().some((a) => a.name === row.activity)) {
 				this.patch_setup({ activity: row.activity });
 				this.render_context_strip();
+				const $orgAct = this.body.find(".org-activity");
+				if ($orgAct.length) $orgAct.val(row.activity);
 				frappe.show_alert({ message: `${this.t("Activity")} → ${row.activity}`, indicator: "blue" });
 			}
 		});
