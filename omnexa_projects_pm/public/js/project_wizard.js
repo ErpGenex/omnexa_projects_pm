@@ -827,11 +827,17 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 	_current_activity() { return this.context_strip ? this.context_strip.find(".ctx-activity").val() : ""; }
 
 	// a lookup row is selectable only when its activity tag matches the
-	// activity chosen in the context strip (untagged rows stay shared)
+	// activity chosen in the context strip (untagged rows stay shared).
+	// Rows tagged with a static (is_system) activity are treated as shared:
+	// static activities express apps, not selectable business scopes, and
+	// such tags must not hide counterparties behind an unrelated dynamic
+	// activity (e.g. customers tagged "engineering_consulting" under SIM-A5).
 	_row_context_ok(r) {
 		const act = this._current_activity();
-		if (act && r && r.activity && r.activity !== act) return false;
-		return true;
+		if (!act || !r || !r.activity || r.activity === act) return true;
+		const dynamic = (((this.ctx || {}).lookups || {}).activities || [])
+			.some((a) => a.name === r.activity);
+		return !dynamic;
 	}
 
 	_lookup_options(key, cur) {
