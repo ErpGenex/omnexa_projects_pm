@@ -207,7 +207,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		];
 		const actionMap = {
 			new_task: () => openForm("PM WBS Task", { project: h.contract, company: h.company, branch: h.branch }),
-			new_stage: () => openForm("PM WBS Task", { project: h.contract, company: h.company, branch: h.branch }),
+			new_stage: () => openForm("PM Project Stage", { project: h.project, project_contract: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
 			new_boq: () => openForm("BOQ Item", { project_contract: h.contract, company: h.company, branch: h.branch }),
 			new_change: () => openForm("PM Change Request", { project: h.contract, company: h.company, branch: h.branch }),
 			new_issue: () => openForm("PM Issue Log", { project: h.contract, company: h.company, branch: h.branch }),
