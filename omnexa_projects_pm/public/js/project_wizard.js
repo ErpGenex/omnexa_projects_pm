@@ -19,7 +19,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		this._wizard_loaded = false;
 		this._save_seq = 0;
 		this.step_icons = [
-			"fa-clone", "fa-id-card", "fa-file-contract", "fa-bullseye", "fa-sliders", "fa-users",
+			"fa-clone", "fa-id-card", "fa-file-text", "fa-bullseye", "fa-sliders", "fa-users",
 			"fa-tasks", "fa-user-md", "fa-truck", "fa-cubes", "fa-money",
 			"fa-paperclip", "fa-calendar", "fa-shield", "fa-check-circle",
 		];
