@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import frappe
 from frappe import _
 from frappe.utils import add_days, getdate, today
@@ -210,3 +212,110 @@ def capture_schedule_baseline(project_contract: str) -> dict:
 	})
 	snap.insert(ignore_permissions=True)
 	return {"tasks": count, "snapshot": snap.name}
+
+
+# ---------------------------------------------------------------------------
+# Strict hierarchy link searches: Stage -> Milestone -> Task
+# ---------------------------------------------------------------------------
+
+def _link_search_kwargs(
+	doctype=None, txt=None, searchfield=None, start=0, page_length=10, filters=None, **_kw
+):
+	"""Normalize frappe.desk.search positional/kwarg calling conventions."""
+	if isinstance(filters, str):
+		try:
+			filters = json.loads(filters)
+		except ValueError:
+			filters = None
+	filters = filters or {}
+	if isinstance(filters, dict):
+		_kw.update({k: v for k, v in filters.items() if v not in (None, "")})
+	return txt or "", int(start or 0), int(page_length or 10), _kw
+
+
+def _like_search(rows, needle, label_keys):
+	needle = (needle or "").strip().lower()
+	if not needle:
+		return rows
+	out = []
+	for r in rows:
+		if needle in (r.get("name") or "").lower() or any(
+			needle in str(r.get(k) or "").lower() for k in label_keys
+		):
+			out.append(r)
+	return out
+
+
+@frappe.whitelist()
+def search_project_stages_for_link(
+	doctype=None, txt=None, searchfield=None, start=0, page_length=10, filters=None, **kw
+):
+	"""Stages selectable for a milestone: stages bound to the contract,
+	plus legacy stages of the contract's project that have no contract link."""
+	txt, start, page_length, kw = _link_search_kwargs(
+		doctype, txt, searchfield, start, page_length, filters, **kw
+	)
+	contract = kw.get("project_contract")
+	if not contract:
+		return []
+	project_name = frappe.db.get_value("Project Contract", contract, "project")
+	fields = ["name", "stage_name", "stage_name_ar", "stage_code", "stage_type", "sequence_no", "status"]
+	rows = frappe.get_list(
+		"PM Project Stage",
+		filters={"project_contract": contract, "docstatus": ["<", 2]},
+		fields=fields,
+		order_by="sequence_no, creation",
+		limit_page_length=500,
+	)
+	if project_name:
+		linked = {r.name for r in rows}
+		extra = frappe.get_list(
+			"PM Project Stage",
+			filters={
+				"project": project_name,
+				"docstatus": ["<", 2],
+				"project_contract": ["in", ["", None]],
+			},
+			fields=fields,
+			order_by="sequence_no, creation",
+			limit_page_length=500,
+		)
+		rows += [r for r in extra if r.name not in linked]
+	rows = _like_search(rows, txt, ["stage_name", "stage_name_ar", "stage_code"])
+	return [
+		{
+			"value": r.name,
+			"description": " · ".join(
+				p for p in [r.stage_name or r.name, r.stage_name_ar, r.stage_type] if p
+			),
+		}
+		for r in rows[start : start + page_length]
+	]
+
+
+@frappe.whitelist()
+def search_milestones_for_contract(
+	doctype=None, txt=None, searchfield=None, start=0, page_length=10, filters=None, **kw
+):
+	"""Milestones selectable for a WBS task: milestones of the same contract."""
+	txt, start, page_length, kw = _link_search_kwargs(
+		doctype, txt, searchfield, start, page_length, filters, **kw
+	)
+	contract = kw.get("project_contract")
+	if not contract:
+		return []
+	rows = frappe.get_list(
+		"PM Milestone",
+		filters={"project": contract, "docstatus": ["<", 2]},
+		fields=["name", "milestone_name", "status", "stage"],
+		order_by="creation",
+		limit_page_length=500,
+	)
+	rows = _like_search(rows, txt, ["milestone_name"])
+	return [
+		{
+			"value": r.name,
+			"description": " · ".join(p for p in [r.milestone_name or r.name, r.status] if p),
+		}
+		for r in rows[start : start + page_length]
+	]

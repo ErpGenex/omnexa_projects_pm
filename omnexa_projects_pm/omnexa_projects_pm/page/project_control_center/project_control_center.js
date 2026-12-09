@@ -202,19 +202,21 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		// quick actions
 		const L = (d.links || {});
 		const acts = [
-			["new_task", __("New Task"), "primary"], ["new_stage", __("New Stage"), ""],
+			["new_stage", __("New Stage"), ""], ["new_milestone", __("New Milestone"), ""],
+			["new_task", __("New Task"), "primary"],
 			["new_boq", __("New BOQ Item"), ""], ["new_change", __("Change Request"), ""],
 			["new_issue", __("Issue"), ""], ["new_risk", __("Risk"), ""],
 			["new_resource", __("Resource"), ""],
 		];
 		const actionMap = {
-			new_task: () => openForm("PM WBS Task", { project: h.contract, company: h.company, branch: h.branch }),
+			new_task: () => openForm("PM WBS Task", { project: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
 			new_stage: () => openForm("PM Project Stage", { project: h.project, project_contract: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
-			new_boq: () => openForm("BOQ Item", { project_contract: h.contract, company: h.company, branch: h.branch }),
-			new_change: () => openForm("PM Change Request", { project: h.contract, company: h.company, branch: h.branch }),
-			new_issue: () => openForm("PM Issue Log", { project: h.contract, company: h.company, branch: h.branch }),
-			new_risk: () => openForm("Risk Register", { project: h.contract, company: h.company, branch: h.branch }),
-			new_resource: () => openForm("PM Resource Assignment", { project: h.contract, company: h.company, branch: h.branch }),
+			new_milestone: () => openForm("PM Milestone", { project: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
+			new_boq: () => openForm("BOQ Item", { project_contract: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
+			new_change: () => openForm("PM Change Request", { project: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
+			new_issue: () => openForm("PM Issue Log", { project: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
+			new_risk: () => openForm("Risk Register", { project: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
+			new_resource: () => openForm("PM Resource Assignment", { project: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
 		};
 		const $actions = $('<div class="pcc-actions"></div>');
 		acts.forEach(([key, lbl, cls]) => {
