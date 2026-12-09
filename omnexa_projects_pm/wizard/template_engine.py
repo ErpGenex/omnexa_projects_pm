@@ -348,6 +348,23 @@ def get_template_profile(template_name: str | None) -> dict:
 		return {}
 
 
+def _profile_differs(raw, profile: dict) -> bool:
+	"""True when the stored wizard_profile JSON differs from the code profile.
+
+	Stored profiles are refreshed so template fixes (e.g. field requirement
+	changes) propagate to setups created before the fix.
+	"""
+	try:
+		stored = json.loads(raw) if raw else None
+	except Exception:
+		stored = None
+	if stored is None:
+		return True
+	return json.dumps(stored, sort_keys=True, ensure_ascii=False) != json.dumps(
+		profile, sort_keys=True, ensure_ascii=False
+	)
+
+
 def seed_generic_templates() -> dict:
 	"""Idempotently create/refresh system templates + wizard profiles."""
 	created, updated = [], []
@@ -376,7 +393,7 @@ def seed_generic_templates() -> dict:
 		else:
 			doc = frappe.get_doc("PM Project Template", name)
 			changed = False
-			if not doc.get("wizard_profile"):
+			if _profile_differs(doc.get("wizard_profile"), profile):
 				doc.wizard_profile = json.dumps(profile, ensure_ascii=False)
 				changed = True
 			if changed:
@@ -390,7 +407,7 @@ def seed_generic_templates() -> dict:
 		if not profile:
 			continue
 		raw = frappe.db.get_value("PM Project Template", code, "wizard_profile")
-		if not raw:
+		if _profile_differs(raw, profile):
 			doc = frappe.get_doc("PM Project Template", code)
 			doc.wizard_profile = json.dumps(profile, ensure_ascii=False)
 			doc.save(ignore_permissions=True)
