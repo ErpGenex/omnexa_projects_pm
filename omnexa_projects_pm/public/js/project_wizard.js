@@ -1177,6 +1177,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				<td style="width:100px"><input type="number" step="any" class="form-control mt-c" data-idx="${i}" data-col="qty" value="${r.qty ?? ""}"></td>
 				<td style="width:90px"><input type="text" class="form-control mt-c" data-idx="${i}" data-col="uom" value="${frappe.utils.escape_html(r.uom || "")}" placeholder="UOM"></td>
 				<td style="width:120px"><input type="number" step="any" class="form-control mt-c" data-idx="${i}" data-col="unit_cost" value="${r.unit_cost ?? ""}" placeholder="${this.t("Unit cost")}"></td>
+				<td style="width:120px"><input type="number" step="any" class="form-control mt-c" data-idx="${i}" data-col="unit_rate" value="${r.unit_rate ?? ""}" placeholder="${this.t("Sell rate")}"></td>
 				<td><input type="text" class="form-control mt-c" data-idx="${i}" data-col="purpose" value="${frappe.utils.escape_html(r.purpose || "")}"></td>
 				<td style="width:40px"><button type="button" class="btn btn-xs btn-danger mt-del" data-idx="${i}"><i class="fa fa-trash"></i></button></td>
 			</tr>`).join("");
@@ -1184,10 +1185,10 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			${this.section_enabled("materials") ? `
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Materials & equipment")}</h4>
-				<p class="text-muted">${this.t("Items are fetched automatically from the item master, filtered by the selected activity.")}</p>
+				<p class="text-muted">${this.t("Each row becomes a contract item (BOQ line) with quantity and selling price. Item is optional — describe the work/material in Purpose.")}</p>
 				<div class="table-responsive"><table class="table table-bordered table-sm">
-					<thead><tr><th>${this.t("Item / Material")}</th><th>${this.t("Qty")}</th><th>${this.t("UOM")}</th><th>${this.t("Unit cost")}</th><th>${this.t("Purpose")}</th><th></th></tr></thead>
-					<tbody>${bodyRows || `<tr><td colspan="6" class="text-muted text-center">${this.t("No rows")}</td></tr>`}</tbody>
+					<thead><tr><th>${this.t("Item / Material")}</th><th>${this.t("Qty")}</th><th>${this.t("UOM")}</th><th>${this.t("Unit cost")}</th><th>${this.t("Sell rate")}</th><th>${this.t("Purpose")}</th><th></th></tr></thead>
+					<tbody>${bodyRows || `<tr><td colspan="7" class="text-muted text-center">${this.t("No rows")}</td></tr>`}</tbody>
 				</table></div>
 				<button type="button" class="btn btn-xs btn-primary mt-add"><i class="fa fa-plus"></i> ${this.t("Add row")}</button>
 			</div>` : `<div class="alert alert-info">${this.t("No materials section for this template.")}</div>`}`);
@@ -1210,7 +1211,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			const i = frappe.utils.cint($el.data("idx"));
 			rows[i] = rows[i] || {};
 			const col = $el.data("col");
-			rows[i][col] = ["qty", "unit_cost"].includes(col) && $el.val() !== "" ? parseFloat($el.val()) : $el.val();
+			rows[i][col] = ["qty", "unit_cost", "unit_rate"].includes(col) && $el.val() !== "" ? parseFloat($el.val()) : $el.val();
 		});
 	}
 

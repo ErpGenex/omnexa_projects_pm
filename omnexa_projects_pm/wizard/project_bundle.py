@@ -829,52 +829,73 @@ def _create_risks(contract_name: str | None, setup, quality: dict) -> int:
 
 
 def _create_material_boq(contract_name: str | None, setup, materials: dict) -> int:
-	"""Register wizard materials as a BOQ Item with a material BOM.
+	"""Register wizard rows as BOQ contract items — one line per row.
 
-	BOQ Item is the project's materials register (links Project Contract,
-	carries an Item-level BOM child table).
+	Each row becomes a BOQ Item carrying quantity, UOM, unit cost and
+	selling price (the contract rate). Rows with an Item-master code also
+	get a material_bom child entry; free-text work items (no item code)
+	are still valid contract lines via item_description.
 	"""
 	if not contract_name or not frappe.db.exists("DocType", "BOQ Item"):
 		return 0
 	if not frappe.db.exists("Project Contract", contract_name):
 		return 0
 	rows = [r for r in (materials.get("materials") or []) if isinstance(r, dict)]
-	rows = [r for r in rows if (r.get("item") or "").strip()]
+	rows = [r for r in rows if (r.get("item") or "").strip() or (r.get("purpose") or "").strip()]
 	if not rows:
 		return 0
 	meta = frappe.get_meta("BOQ Item")
 	fields = {f.fieldname for f in meta.fields}
-	candidate = {
-		"doctype": "BOQ Item",
-		"project_contract": contract_name,
-		"company": setup.company,
-		"branch": setup.branch,
-		"activity": setup.activity,
-		"section_name": "Materials & Equipment",
-		"item_description": "Materials & Equipment",
-		"quantity": sum(flt(r.get("qty")) for r in rows) or len(rows),
-		"unit_of_measure": "Nos",
-		"status": "Draft",
-	}
-	doc = frappe.get_doc({k: v for k, v in candidate.items()
-					   if k == "doctype" or k in fields})
-	mat_total = sum(flt(r.get("qty")) * flt(r.get("unit_cost")) for r in rows)
-	if mat_total and "material_cost" in fields:
-		doc.material_cost = mat_total
+	has_bom = frappe.db.exists("DocType", "BOQ Item Material")
+	sell_total = 0.0
+	count = 0
 	for r in rows:
-		entry = {
-			"item_code": r.get("item"),
-			"quantity": flt(r.get("qty")) or 1,
-			"uom": r.get("uom") or None,
-			"rate": flt(r.get("unit_cost")) or None,
-			"amount": (flt(r.get("qty")) * flt(r.get("unit_cost"))) or None,
-			"spec_description": r.get("purpose"),
+		qty = flt(r.get("qty")) or 1
+		unit_cost = flt(r.get("unit_cost")) or None
+		sell_rate = flt(r.get("unit_rate")) or unit_cost
+		description = (r.get("purpose") or "").strip() or (r.get("item") or "").strip()
+		candidate = {
+			"doctype": "BOQ Item",
+			"project_contract": contract_name,
+			"company": setup.company,
+			"branch": setup.branch,
+			"activity": setup.activity,
+			"section_name": "Contract Items",
+			"item_description": description,
+			"quantity": qty,
+			"unit_of_measure": r.get("uom") or None,
+			"status": "Draft",
 		}
-		if entry["uom"] and not frappe.db.exists("UOM", entry["uom"]):
-			entry["uom"] = None
-		doc.append("material_bom", {k: v for k, v in entry.items() if v not in (None, "")})
-	_wizard_insert(doc)
-	return len(doc.material_bom or [])
+		if "unit_cost" in fields:
+			candidate["unit_cost"] = unit_cost
+		if "selling_price" in fields:
+			candidate["selling_price"] = sell_rate
+		if "planned_cost" in fields and unit_cost:
+			candidate["planned_cost"] = qty * unit_cost
+		doc = frappe.get_doc({k: v for k, v in candidate.items()
+						   if k == "doctype" or k in fields})
+		if has_bom and (r.get("item") or "").strip():
+			uom = r.get("uom") or None
+			if uom and not frappe.db.exists("UOM", uom):
+				uom = None
+			doc.append("material_bom", {
+				"item_code": r.get("item"),
+				"quantity": qty,
+				"uom": uom,
+				"rate": sell_rate or None,
+				"amount": (qty * sell_rate) if sell_rate else None,
+				"spec_description": r.get("purpose"),
+			})
+		_wizard_insert(doc)
+		sell_total += qty * (sell_rate or 0)
+		count += 1
+	# contract items carry selling prices — when no contract value was
+	# entered explicitly, derive it from the BOQ sell total.
+	if sell_total and contract_name:
+		cmeta = frappe.get_meta("Project Contract")
+		if cmeta.has_field("contract_value") and not flt(frappe.db.get_value("Project Contract", contract_name, "contract_value")):
+			frappe.db.set_value("Project Contract", contract_name, "contract_value", sell_total)
+	return count
 
 
 def _create_resource_assignments(contract_name: str | None, setup, workforce: dict,

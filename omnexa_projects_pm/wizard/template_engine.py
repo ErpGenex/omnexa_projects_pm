@@ -53,7 +53,7 @@ GENERIC_PROFILES: dict[str, dict] = {
 				"key": "scope",
 				"title": "Scope & Areas",
 				"fields": [
-					_f("total_area_m2", "Total Area (m²)", "Float", None, 1),
+					_f("total_area_m2", "Total Area (m²)", "Float"),
 					_f("fabrication_area_m2", "Fabrication Area (m²)", "Float"),
 					_f("installation_area_m2", "Installation Area (m²)", "Float"),
 					_f("wastage_percent", "Expected Wastage %", "Float"),
@@ -90,7 +90,7 @@ GENERIC_PROFILES: dict[str, dict] = {
 				"key": "scope",
 				"title": "Fit-Out Scope",
 				"fields": [
-					_f("area_m2", "Area (m²)", "Float", None, 1),
+					_f("area_m2", "Area (m²)", "Float"),
 					_f("rooms_count", "Rooms / Zones", "Int"),
 					_f("trade_packages", "Trade Packages", "Small Text",
 					   "Civil\nMEP\nCeilings\nFlooring\nPainting\nJoinery"),
@@ -124,7 +124,7 @@ GENERIC_PROFILES: dict[str, dict] = {
 				"key": "farm",
 				"title": "Farm Details",
 				"fields": [
-					_f("land_area_dunum", "Land Area (Dunum)", "Float", None, 1),
+					_f("land_area_dunum", "Land Area (Dunum)", "Float"),
 					_f("crop_type", "Crop / Product", "Data", None, 1),
 					_f("season", "Season / Cycle", "Data"),
 					_f("irrigation_type", "Irrigation", "Select", "Drip\nSprinkler\nFlood\nNone"),
