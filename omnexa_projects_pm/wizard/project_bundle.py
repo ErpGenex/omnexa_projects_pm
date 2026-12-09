@@ -484,23 +484,68 @@ def _create_stages(project_name: str, setup, payload: dict, pm_anchor: str | Non
 		})
 		_wizard_insert(doc)
 		created.append(doc.name)
-		_create_stage_tasks(pm_anchor, setup, code, s, sd, ed, stage_name=doc.name)
+		_create_stage_deliverables(pm_anchor, setup, code, s, sd, ed, stage_name=doc.name)
 		if not overrides.get(code, {}).get("end"):
 			cursor = add_days(ed, 1)
 	return created
 
 
-def _create_stage_tasks(contract_name: str | None, setup, stage_code: str, stage: dict, sd, ed, stage_name: str | None = None) -> int:
-	"""Create PM WBS Task rows for tasks defined under a wizard stage.
+def _create_stage_deliverables(contract_name: str | None, setup, stage_code: str, stage: dict, sd, ed, stage_name: str | None = None) -> int:
+	"""Create PM Milestone rows under a stage and attach their tasks.
 
-	PM WBS Task links to Project Contract — skip when no contract anchor
-	exists (e.g. project without a customer).
+	Strict hierarchy: Stage → Milestone → Task.  A stage may declare
+	``milestones: [{milestone_name, tasks: [...]}]``; otherwise its flat
+	``tasks`` list is grouped under a single milestone named after the
+	stage so every generated task is always milestone-anchored.
 	"""
-	if not contract_name or not frappe.db.exists("DocType", "PM WBS Task"):
+	if not contract_name or not frappe.db.exists("Project Contract", contract_name):
 		return 0
-	if not frappe.db.exists("Project Contract", contract_name):
+	milestones = stage.get("milestones") or []
+	flat_tasks = stage.get("tasks") or []
+	if not milestones and flat_tasks:
+		# Group flat stage tasks by their milestone_name — one PM Milestone
+		# per distinct name, defaulting to the stage name itself.
+		groups: dict[str, list] = {}
+		order: list[str] = []
+		default_ms = (stage.get("stage_name") or "").strip() or stage_code
+		for t in flat_tasks:
+			if not isinstance(t, dict):
+				continue
+			key = (t.get("milestone_name") or "").strip() or default_ms
+			if key not in groups:
+				groups[key] = []
+				order.append(key)
+			groups[key].append(t)
+		milestones = [{"milestone_name": k, "tasks": groups[k]} for k in order]
+	count = 0
+	for m in milestones:
+		if not isinstance(m, dict):
+			continue
+		mname = (m.get("milestone_name") or "").strip()
+		if not mname:
+			continue
+		if not frappe.db.exists("DocType", "PM Milestone"):
+			break
+		ms_doc = frappe.get_doc({
+			"doctype": "PM Milestone",
+			"project": contract_name,
+			"milestone_name": mname,
+			"stage": stage_name,
+			"planned_date": sd,
+			"status": "Planned",
+			"company": setup.company,
+			"branch": setup.branch,
+			"activity": setup.activity,
+		})
+		_wizard_insert(ms_doc)
+		count += _create_mileestone_tasks(contract_name, setup, stage_code, ms_doc.name, m.get("tasks") or [], sd, ed, stage_name=stage_name)
+	return count
+
+
+def _create_mileestone_tasks(contract_name: str, setup, stage_code: str, milestone_name: str, tasks: list, sd, ed, stage_name: str | None = None) -> int:
+	"""Create PM WBS Task rows anchored to a milestone (and its stage)."""
+	if not frappe.db.exists("DocType", "PM WBS Task"):
 		return 0
-	tasks = stage.get("tasks") or []
 	count = 0
 	for t in tasks:
 		if not isinstance(t, dict):
@@ -512,6 +557,8 @@ def _create_stage_tasks(contract_name: str | None, setup, stage_code: str, stage
 			"doctype": "PM WBS Task",
 			"project": contract_name,
 			"task_name": name,
+			"milestone": milestone_name,
+			"stage": stage_name,
 			"planned_start": sd,
 			"planned_end": ed,
 			"weight_percent": flt(t.get("weight_percent")),
@@ -519,7 +566,6 @@ def _create_stage_tasks(contract_name: str | None, setup, stage_code: str, stage
 			"status": "Planned",
 			"sequence_no": cint(t.get("sequence_no")) or None,
 			"reporting_tag": stage_code,
-			"stage": stage_name,
 			"description": t.get("description"),
 			"company": setup.company,
 			"branch": setup.branch,

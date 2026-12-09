@@ -887,6 +887,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			const taskRows = s.tasks.map((t, j) => `
 				<tr>
 					<td><input type="text" class="form-control wz-task-name" data-s="${i}" data-t="${j}" data-col="task_name" value="${frappe.utils.escape_html(t.task_name || "")}" placeholder="${frappe.utils.escape_html(this.t("Task name"))}"></td>
+					<td style="width:140px"><input type="text" class="form-control wz-task-ms" data-s="${i}" data-t="${j}" data-col="milestone_name" value="${frappe.utils.escape_html(t.milestone_name || "")}" placeholder="${frappe.utils.escape_html(this.t("Milestone"))}"></td>
 					<td style="width:110px"><input type="number" step="any" class="form-control wz-task-num" data-s="${i}" data-t="${j}" data-col="weight_percent" value="${t.weight_percent ?? ""}" placeholder="%"></td>
 					<td style="width:40px"><button type="button" class="btn btn-xs btn-danger wz-task-del" data-s="${i}" data-t="${j}"><i class="fa fa-trash"></i></button></td>
 				</tr>`).join("");
@@ -919,15 +920,15 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 						<button type="button" class="btn btn-xs btn-default wz-task-add" data-s="${i}"><i class="fa fa-plus"></i> ${this.t("Add task")}</button>
 					</div>
 					<table class="table table-bordered table-sm">
-						<tbody>${taskRows || `<tr><td class="text-muted text-center">${this.t("No tasks")}</td><td></td><td></td></tr>`}</tbody>
+						<tbody>${taskRows || `<tr><td class="text-muted text-center" colspan="4">${this.t("No tasks")}</td></tr>`}</tbody>
 					</table>
 				</div>
 			</div>`;
 		}).join("");
 		this.set_step_body(`
 			<div class="wizard-section">
-				<h4 class="section-title">${this.t("Stages & tasks")}</h4>
-				<p class="text-muted">${this.t("Edit template stages or add your own — each stage can hold tasks. Dates are distributed across the schedule window.")}</p>
+				<h4 class="section-title">${this.t("Stages → Milestones → Tasks")}</h4>
+				<p class="text-muted">${this.t("Strict hierarchy: each stage holds milestones, each milestone holds tasks. Give a task a milestone name to group it — leave empty to use the stage name.")}</p>
 				${stageCards || `<div class="alert alert-info">${this.t("No stages — add one below or pick a template in step 1.")}</div>`}
 				<button type="button" class="btn btn-primary btn-sm wz-stage-add"><i class="fa fa-plus"></i> ${this.t("Add stage")}</button>
 			</div>`);
@@ -947,7 +948,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				s[col] = $el.val();
 			}
 		});
-		this.body.find(".wz-task-name,.wz-task-num").on("input", (e) => {
+		this.body.find(".wz-task-name,.wz-task-num,.wz-task-ms").on("input", (e) => {
 			const $el = $(e.target);
 			const s = stages[frappe.utils.cint($el.data("s"))];
 			if (!s) return;
