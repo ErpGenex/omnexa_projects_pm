@@ -558,6 +558,7 @@ def _create_stage_deliverables(contract_name: str | None, setup, stage_code: str
 			groups[key].append(t)
 		milestones = [{"milestone_name": k, "tasks": groups[k]} for k in order]
 	count = 0
+	stage_cost = 0.0
 	for m in milestones:
 		if not isinstance(m, dict):
 			continue
@@ -578,7 +579,12 @@ def _create_stage_deliverables(contract_name: str | None, setup, stage_code: str
 			"activity": setup.activity,
 		})
 		_wizard_insert(ms_doc)
-		count += _create_mileestone_tasks(contract_name, setup, stage_code, ms_doc.name, m.get("tasks") or [], sd, ed, stage_name=stage_name)
+		mtasks = m.get("tasks") or []
+		count += _create_mileestone_tasks(contract_name, setup, stage_code, ms_doc.name, mtasks, sd, ed, stage_name=stage_name)
+		stage_cost += sum(flt(t.get("planned_cost")) for t in mtasks if isinstance(t, dict))
+	# roll task costs up to the stage so hierarchy totals stay consistent
+	if stage_name and stage_cost:
+		frappe.db.set_value("PM Project Stage", stage_name, "planned_cost", stage_cost, update_modified=False)
 	return count
 
 
@@ -606,6 +612,9 @@ def _create_mileestone_tasks(contract_name: str, setup, stage_code: str, milesto
 			"status": "Planned",
 			"sequence_no": cint(t.get("sequence_no")) or None,
 			"reporting_tag": stage_code,
+			"planned_cost": flt(t.get("planned_cost")) or None,
+			"cost_category": t.get("cost_category") or None,
+			"cost_code": t.get("cost_code") or None,
 			"description": t.get("description"),
 			"company": setup.company,
 			"branch": setup.branch,
@@ -849,11 +858,16 @@ def _create_material_boq(contract_name: str | None, setup, materials: dict) -> i
 	}
 	doc = frappe.get_doc({k: v for k, v in candidate.items()
 					   if k == "doctype" or k in fields})
+	mat_total = sum(flt(r.get("qty")) * flt(r.get("unit_cost")) for r in rows)
+	if mat_total and "material_cost" in fields:
+		doc.material_cost = mat_total
 	for r in rows:
 		entry = {
 			"item_code": r.get("item"),
 			"quantity": flt(r.get("qty")) or 1,
 			"uom": r.get("uom") or None,
+			"rate": flt(r.get("unit_cost")) or None,
+			"amount": (flt(r.get("qty")) * flt(r.get("unit_cost"))) or None,
 			"spec_description": r.get("purpose"),
 		}
 		if entry["uom"] and not frappe.db.exists("UOM", entry["uom"]):
@@ -930,6 +944,7 @@ def _create_resource_assignments(contract_name: str | None, setup, workforce: di
 		data = {"resource_type": "Material", "resource_label": item,
 				"planned_units": flt(r.get("qty")) or None,
 				"unit_of_measure": r.get("uom"),
+				"cost_rate": flt(r.get("unit_cost")) or None,
 				"item": item if frappe.db.exists("Item", item) else None}
 		_save(data)
 

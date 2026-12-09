@@ -547,12 +547,15 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 	render_step1() {
 		this._current_key = "template";
 		const templates = (this.ctx && this.ctx.templates) || [];
+		const ar = String((frappe.boot && frappe.boot.lang) || "en").toLowerCase().startsWith("ar");
 		const cards = templates.map((t) => {
 			const sel = this.template && this.template.name === t.name ? "selected" : "";
 			const ptype = (t.profile && t.profile.project_type_label) || t.project_type || "";
+			const title = ar ? (t.template_name_ar || t.template_name || t.name) : (t.template_name || t.template_name_ar || t.name);
+			const sub = ar ? (t.template_name && t.template_name !== title ? t.template_name : "") : (t.template_name_ar && t.template_name_ar !== title ? t.template_name_ar : "");
 			return `<div class="building-type-card ${sel}" data-tpl="${t.name}">
-				<div class="card-title-en">${frappe.utils.escape_html(t.template_name || t.name)}</div>
-				<div class="card-title-ar">${frappe.utils.escape_html(t.template_name_ar || "")}</div>
+				<div class="card-title-en">${frappe.utils.escape_html(title)}</div>
+				${sub ? `<div class="card-title-ar" style="opacity:.65;font-size:11px">${frappe.utils.escape_html(sub)}</div>` : ""}
 				<span class="badge badge-secondary">${frappe.utils.escape_html(this.t(ptype))}</span>
 			</div>`;
 		}).join("");
@@ -959,6 +962,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 					<td><input type="text" class="form-control wz-task-name" data-s="${i}" data-t="${j}" data-col="task_name" value="${frappe.utils.escape_html(t.task_name || "")}" placeholder="${frappe.utils.escape_html(this.t("Task name"))}"></td>
 					<td style="width:140px"><input type="text" class="form-control wz-task-ms" data-s="${i}" data-t="${j}" data-col="milestone_name" value="${frappe.utils.escape_html(t.milestone_name || "")}" placeholder="${frappe.utils.escape_html(this.t("Milestone"))}"></td>
 					<td style="width:110px"><input type="number" step="any" class="form-control wz-task-num" data-s="${i}" data-t="${j}" data-col="weight_percent" value="${t.weight_percent ?? ""}" placeholder="%"></td>
+					<td style="width:120px"><input type="number" step="any" class="form-control wz-task-cost" data-s="${i}" data-t="${j}" data-col="planned_cost" value="${t.planned_cost ?? ""}" placeholder="${this.t("Cost")}"></td>
 					<td style="width:40px"><button type="button" class="btn btn-xs btn-danger wz-task-del" data-s="${i}" data-t="${j}"><i class="fa fa-trash"></i></button></td>
 				</tr>`).join("");
 			return `
@@ -990,7 +994,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 						<button type="button" class="btn btn-xs btn-default wz-task-add" data-s="${i}"><i class="fa fa-plus"></i> ${this.t("Add task")}</button>
 					</div>
 					<table class="table table-bordered table-sm">
-						<tbody>${taskRows || `<tr><td class="text-muted text-center" colspan="4">${this.t("No tasks")}</td></tr>`}</tbody>
+						<tbody>${taskRows || `<tr><td class="text-muted text-center" colspan="5">${this.t("No tasks")}</td></tr>`}</tbody>
 					</table>
 				</div>
 			</div>`;
@@ -1018,7 +1022,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				s[col] = $el.val();
 			}
 		});
-		this.body.find(".wz-task-name,.wz-task-num,.wz-task-ms").on("input", (e) => {
+		this.body.find(".wz-task-name,.wz-task-num,.wz-task-ms,.wz-task-cost").on("input", (e) => {
 			const $el = $(e.target);
 			const s = stages[frappe.utils.cint($el.data("s"))];
 			if (!s) return;
@@ -1026,7 +1030,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			const t = s.tasks[frappe.utils.cint($el.data("t"))];
 			if (!t) return;
 			const col = $el.data("col");
-			t[col] = col === "weight_percent" ? ($el.val() === "" ? null : parseFloat($el.val())) : $el.val();
+			t[col] = ["weight_percent", "planned_cost"].includes(col) ? ($el.val() === "" ? null : parseFloat($el.val())) : $el.val();
 		});
 		this.body.find(".wz-task-add").on("click", (e) => {
 			const s = stages[frappe.utils.cint($(e.currentTarget).data("s"))];
@@ -1159,6 +1163,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 					<option value="">—</option>${this._lookup_options("items", r.item)}</select></td>
 				<td style="width:100px"><input type="number" step="any" class="form-control mt-c" data-idx="${i}" data-col="qty" value="${r.qty ?? ""}"></td>
 				<td style="width:90px"><input type="text" class="form-control mt-c" data-idx="${i}" data-col="uom" value="${frappe.utils.escape_html(r.uom || "")}" placeholder="UOM"></td>
+				<td style="width:120px"><input type="number" step="any" class="form-control mt-c" data-idx="${i}" data-col="unit_cost" value="${r.unit_cost ?? ""}" placeholder="${this.t("Unit cost")}"></td>
 				<td><input type="text" class="form-control mt-c" data-idx="${i}" data-col="purpose" value="${frappe.utils.escape_html(r.purpose || "")}"></td>
 				<td style="width:40px"><button type="button" class="btn btn-xs btn-danger mt-del" data-idx="${i}"><i class="fa fa-trash"></i></button></td>
 			</tr>`).join("");
@@ -1168,8 +1173,8 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				<h4 class="section-title">${this.t("Materials & equipment")}</h4>
 				<p class="text-muted">${this.t("Items are fetched automatically from the item master, filtered by the selected activity.")}</p>
 				<div class="table-responsive"><table class="table table-bordered table-sm">
-					<thead><tr><th>${this.t("Item / Material")}</th><th>${this.t("Qty")}</th><th>${this.t("UOM")}</th><th>${this.t("Purpose")}</th><th></th></tr></thead>
-					<tbody>${bodyRows || `<tr><td colspan="5" class="text-muted text-center">${this.t("No rows")}</td></tr>`}</tbody>
+					<thead><tr><th>${this.t("Item / Material")}</th><th>${this.t("Qty")}</th><th>${this.t("UOM")}</th><th>${this.t("Unit cost")}</th><th>${this.t("Purpose")}</th><th></th></tr></thead>
+					<tbody>${bodyRows || `<tr><td colspan="6" class="text-muted text-center">${this.t("No rows")}</td></tr>`}</tbody>
 				</table></div>
 				<button type="button" class="btn btn-xs btn-primary mt-add"><i class="fa fa-plus"></i> ${this.t("Add row")}</button>
 			</div>` : `<div class="alert alert-info">${this.t("No materials section for this template.")}</div>`}`);
@@ -1192,7 +1197,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			const i = frappe.utils.cint($el.data("idx"));
 			rows[i] = rows[i] || {};
 			const col = $el.data("col");
-			rows[i][col] = col === "qty" && $el.val() !== "" ? parseFloat($el.val()) : $el.val();
+			rows[i][col] = ["qty", "unit_cost"].includes(col) && $el.val() !== "" ? parseFloat($el.val()) : $el.val();
 		});
 	}
 
