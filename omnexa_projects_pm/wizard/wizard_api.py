@@ -61,16 +61,40 @@ def _payload(setup) -> dict:
 		return {}
 
 
-def _lookup(doctype: str, filters: dict | None = None, fields: list | None = None, limit: int = 500):
+def _lookup(doctype: str, filters: dict | None = None, fields: list | None = None, limit: int = 500, or_filters: list | None = None):
 	if not frappe.db.exists("DocType", doctype):
 		return []
+	kwargs = {"or_filters": or_filters} if or_filters else {}
 	return frappe.get_all(
 		doctype,
 		filters=filters or {},
 		fields=fields or ["name"],
 		limit_page_length=limit,
 		order_by="name asc",
+		**kwargs,
 	)
+
+
+def _static_activity_names() -> list:
+	"""Static (is_system) activities express apps, not selectable business
+	scopes — records tagged with them are effectively shared across
+	dynamic activities (mirrors the frontend ``_row_context_ok`` rule)."""
+	if not frappe.db.exists("DocType", "Activity"):
+		return []
+	return frappe.get_all("Activity", filters={"is_system": 1}, pluck="name")
+
+
+def _activity_scope_or_filters(scope: dict) -> list | None:
+	"""Widen an ``{"activity": ["in", allowed]}`` scope into or_filters that
+	also keep shared rows: untagged (NULL/'') and static-activity tagged."""
+	act = scope.pop("activity", None)
+	if not act:
+		return None
+	allowed = act[1] if isinstance(act, list) and len(act) > 1 and act[0] == "in" else []
+	return [
+		["activity", "in", list(allowed) + _static_activity_names()],
+		["activity", "is", "not set"],
+	]
 
 
 def _scope_activity_filter() -> dict:
@@ -93,8 +117,10 @@ def _scope_activity_filter() -> dict:
 
 def _lookup_scoped(doctype: str, fields: list, limit: int = 500, extra_filters: dict | None = None):
 	filters = dict(extra_filters or {})
-	filters.update(_scope_activity_filter())
-	return _lookup(doctype, filters, fields, limit)
+	scope = _scope_activity_filter()
+	or_filters = _activity_scope_or_filters(scope)
+	filters.update(scope)
+	return _lookup(doctype, filters, fields, limit, or_filters=or_filters)
 
 
 def _party_profile_lookup(profile_doctype: str, limit: int = 300) -> list:
@@ -109,11 +135,10 @@ def _party_profile_lookup(profile_doctype: str, limit: int = 300) -> list:
 	if scope.get("name") == "__out_of_scope__":
 		return []
 	filters = {"name": ["in", party_names]}
-	if "activity" in scope:
-		filters["activity"] = scope["activity"]
+	or_filters = _activity_scope_or_filters(scope)
 	return [
 		{"name": p.name, "supplier_name": p.party_name_en, "activity": p.activity}
-		for p in _lookup("Party", filters, ["name", "party_name_en", "activity"], limit)
+		for p in _lookup("Party", filters, ["name", "party_name_en", "activity"], limit, or_filters=or_filters)
 	]
 
 
@@ -184,9 +209,9 @@ def get_wizard_context(setup_name: str | None = None) -> dict:
 				{"status": "Active"},
 			),
 			"gl_accounts": _lookup(
-				"Account",
-				{"is_group": 0, "disabled": 0},
-				["name", "account_name", "root_type", "account_type"],
+				"Chart of Account",
+				{"is_group": 0},
+				["name", "account_name", "account_type"],
 				1000,
 			),
 			"users": _lookup("User", {"enabled": 1}, ["name", "full_name"], 500),
