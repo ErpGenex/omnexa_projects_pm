@@ -253,7 +253,9 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			if (!name) return true;
 			const row = (lookups[key] || []).find((r) => r.name === name);
 			if (!row) return true;
-			if (act && row.activity && row.activity !== act) return false;
+			// Customers are company-scoped (any branch/activity) — the backend
+			// already restricts the list to the selected company.
+			if (key !== "customers" && act && row.activity && row.activity !== act) return false;
 			return true;
 		};
 		const basics = this.fields_data("basics");

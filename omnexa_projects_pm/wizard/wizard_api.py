@@ -153,6 +153,12 @@ def get_wizard_context(setup_name: str | None = None) -> dict:
 		_lookup("Company", {"status": "Active"}, ["name"], 1)[0]["name"]
 		if _lookup("Company", {"status": "Active"}, ["name"], 1) else None
 	)
+	# Counterparties are company-scoped, not activity-scoped: a customer may
+	# be registered on any branch/activity of the selected company.
+	party_company = (setup.company if setup else None) or company
+	party_filters = {"status": "Active"}
+	if party_company:
+		party_filters["company"] = party_company
 
 	return {
 		"setup": setup.as_dict() if setup else None,
@@ -165,7 +171,7 @@ def get_wizard_context(setup_name: str | None = None) -> dict:
 			# Dynamic activities only — static (is_system=1) activities express
 			# apps and are managed inside Company/Branch settings.
 			"activities": _lookup("Activity", {"status": "Active", "is_system": 0}, ["name", "activity_name_en", "activity_name_ar"], 200),
-			"customers": _lookup_scoped("Customer", ["name", "customer_name", "activity"], 500, {"status": "Active"}),
+			"customers": _lookup("Customer", party_filters, ["name", "customer_name", "activity", "branch"], 500),
 			"suppliers": _lookup_scoped("Supplier", ["name", "supplier_name", "activity"], 500, {"status": "Active"}),
 			"employees": _lookup_scoped("Employee", ["name", "employee_name", "activity"], 500, {"status": "Active"}),
 			"subcontractors": _party_profile_lookup("Subcontractor Profile"),
