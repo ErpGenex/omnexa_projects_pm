@@ -126,7 +126,7 @@ def _execute(setup) -> dict:
 	documents = _section(payload, "documents")
 
 	project = _create_project(setup, payload, specs)
-	contract = _ensure_contract(project, setup, (_section(payload, "basics") or {}).get("contract"))
+	contract = _ensure_contract(project, setup, _section(payload, "contract"))
 	# PM WBS Task / Stakeholder / Risk Register / BOQ Item / Correspondence
 	# all link to Project Contract — the PM anchor, not the core Project.
 	pm_anchor = contract.name if contract else None
@@ -143,7 +143,7 @@ def _execute(setup) -> dict:
 	final = frappe.get_doc("PM Project Setup", setup.name)
 	final.result_project = project.name
 	final.status = "Completed"
-	final.wizard_step = 14
+	final.wizard_step = 15
 	final.generated_stage_count = len(stages)
 	final.generated_budget_count = budget_count
 	final.generated_team_count = team_count

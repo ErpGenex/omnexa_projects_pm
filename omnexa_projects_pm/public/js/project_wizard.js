@@ -9,7 +9,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 	constructor(page) {
 		this.page = page;
 		this.step = 1;
-		this.total_steps = 14;
+		this.total_steps = 15;
 		this.setup_name = frappe.utils.get_query_params().setup || null;
 		this.setup = null;
 		this.payload = {};
@@ -19,7 +19,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		this._wizard_loaded = false;
 		this._save_seq = 0;
 		this.step_icons = [
-			"fa-clone", "fa-id-card", "fa-bullseye", "fa-sliders", "fa-users",
+			"fa-clone", "fa-id-card", "fa-file-contract", "fa-bullseye", "fa-sliders", "fa-users",
 			"fa-tasks", "fa-user-md", "fa-truck", "fa-cubes", "fa-money",
 			"fa-paperclip", "fa-calendar", "fa-shield", "fa-check-circle",
 		];
@@ -623,7 +623,6 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 	render_step2() {
 		this._current_key = "basics";
 		const f = this.fields_data("basics");
-		const c = ((this.section_data("basics").contract = this.section_data("basics").contract || {}));
 		c.terms = Array.isArray(c.terms) ? c.terms : [];
 		const lookups = (this.ctx && this.ctx.lookups) || {};
 		const s = this.setup || {};
@@ -677,6 +676,52 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				<div class="wizard-field mt-3"><label>${this.t("Description")}</label>
 					<textarea class="form-control pf-input" data-field="description" rows="3">${frappe.utils.escape_html(f.description || s.description || "")}</textarea></div>
 			</div>
+		`);
+		// restore select values
+		const map = { customer: f.customer || s.customer, project_manager: f.project_manager || s.project_manager, cost_center: f.cost_center };
+		for (const [k, v] of Object.entries(map)) {
+			if (v) this.body.find(`.pf-input[data-field="${k}"]`).val(v);
+		}
+		this.bind_profile_inputs("basics");
+		// organization selects — two-way sync with the top context strip
+		const orgSync = (field) => (e) => {
+			const v = e.target.value;
+			if (field === "company") {
+				const br = this._current_branch();
+				const brOk = this._branch_rows().some((r) => r.name === br);
+				this.patch_setup({ company: v, branch: brOk ? br : "" });
+			} else {
+				this.patch_setup({ [field]: v });
+			}
+			this.render_context_strip();
+			this._clear_incompatible_links();
+			this.render_step();
+		};
+		this.body.find(".org-company").on("change", orgSync("company"));
+		this.body.find(".org-branch").on("change", orgSync("branch"));
+		this.body.find(".org-activity").on("change", orgSync("activity"));
+		// auto-adopt the customer's activity when none is selected — the
+		// customer dropdown is already activity-filtered, so this only
+		// fires while the activity field is still empty
+		this.body.find('.pf-input[data-field="customer"]').on("change", (e) => {
+			const name = e.target.value;
+			if (!name || this._current_activity()) return;
+			const row = (lookups.customers || []).find((r) => r.name === name);
+			if (row && row.activity && this._activity_rows().some((a) => a.name === row.activity)) {
+				this.patch_setup({ activity: row.activity });
+				this.render_context_strip();
+				const $orgAct = this.body.find(".org-activity");
+				if ($orgAct.length) $orgAct.val(row.activity);
+				frappe.show_alert({ message: `${this.t("Activity")} → ${row.activity}`, indicator: "blue" });
+			}
+		});
+	}
+
+	render_step3() {
+		this._current_key = "contract";
+		const c = this.section_data("contract");
+		c.terms = Array.isArray(c.terms) ? c.terms : [];
+		this.set_step_body(`
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Contract & terms")}</h4>
 				<p class="text-muted">${this.t("Applied to the Project Contract created on generation — payment, penalties, governing standard and boilerplate clauses.")}</p>
@@ -725,14 +770,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 					</div>`).join("")}
 				</div>
 			</div>`);
-		// restore select values
-		const map = { customer: f.customer || s.customer, project_manager: f.project_manager || s.project_manager, cost_center: f.cost_center };
-		for (const [k, v] of Object.entries(map)) {
-			if (v) this.body.find(`.pf-input[data-field="${k}"]`).val(v);
-		}
-		this.bind_profile_inputs("basics");
-		// contract & terms section — stored under basics.contract payload
-		const cdata = () => this.section_data("basics").contract;
+		const cdata = () => this.section_data("contract");
 		this.body.find(".ct-input").on("input change", (e) => {
 			const $el = $(e.target);
 			cdata()[$el.data("field")] = $el.val();
@@ -751,41 +789,10 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			cdata().terms.splice(frappe.utils.cint($(e.currentTarget).data("idx")), 1);
 			this.render_step();
 		});
-		// organization selects — two-way sync with the top context strip
-		const orgSync = (field) => (e) => {
-			const v = e.target.value;
-			if (field === "company") {
-				const br = this._current_branch();
-				const brOk = this._branch_rows().some((r) => r.name === br);
-				this.patch_setup({ company: v, branch: brOk ? br : "" });
-			} else {
-				this.patch_setup({ [field]: v });
-			}
-			this.render_context_strip();
-			this._clear_incompatible_links();
-			this.render_step();
-		};
-		this.body.find(".org-company").on("change", orgSync("company"));
-		this.body.find(".org-branch").on("change", orgSync("branch"));
-		this.body.find(".org-activity").on("change", orgSync("activity"));
-		// auto-adopt the customer's activity when none is selected — the
-		// customer dropdown is already activity-filtered, so this only
-		// fires while the activity field is still empty
-		this.body.find('.pf-input[data-field="customer"]').on("change", (e) => {
-			const name = e.target.value;
-			if (!name || this._current_activity()) return;
-			const row = (lookups.customers || []).find((r) => r.name === name);
-			if (row && row.activity && this._activity_rows().some((a) => a.name === row.activity)) {
-				this.patch_setup({ activity: row.activity });
-				this.render_context_strip();
-				const $orgAct = this.body.find(".org-activity");
-				if ($orgAct.length) $orgAct.val(row.activity);
-				frappe.show_alert({ message: `${this.t("Activity")} → ${row.activity}`, indicator: "blue" });
-			}
-		});
 	}
 
-	render_step3() {
+
+	render_step4() {
 		this._current_key = "scope";
 		const f = this.fields_data("scope");
 		this.set_step_body(`
@@ -797,7 +804,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		this.bind_profile_inputs("scope");
 	}
 
-	render_step4() {
+	render_step5() {
 		this._current_key = "specs";
 		const f = this.fields_data("specs");
 		this.set_step_body(`
@@ -894,7 +901,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		});
 	}
 
-	render_step5() {
+	render_step6() {
 		this._current_key = "parties";
 		const PARTY_TYPES = ["Customer", "Supplier", "Employee", "Consultant", "Contractor", "Subcontractor", "Government", "Other"];
 		const data = this.section_data("parties");
@@ -952,7 +959,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		return `ST-${String(max + 1).padStart(2, "0")}`;
 	}
 
-	render_step6() {
+	render_step7() {
 		this._current_key = "stages";
 		const stages = this._ensure_wizard_stages();
 		const stageCards = stages.map((s, i) => {
@@ -1061,7 +1068,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		});
 	}
 
-	render_step7() {
+	render_step8() {
 		this._current_key = "workforce";
 		const data = this.section_data("workforce");
 		data.internal_team = Array.isArray(data.internal_team) ? data.internal_team : [];
@@ -1106,7 +1113,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		});
 	}
 
-	render_step8() {
+	render_step9() {
 		this._current_key = "suppliers";
 		const data = this.section_data("suppliers");
 		data.suppliers = Array.isArray(data.suppliers) ? data.suppliers : [];
@@ -1153,7 +1160,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		});
 	}
 
-	render_step9() {
+	render_step10() {
 		this._current_key = "materials";
 		const data = this.section_data("materials");
 		data.materials = Array.isArray(data.materials) ? data.materials : [];
@@ -1201,7 +1208,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		});
 	}
 
-	render_step10() {
+	render_step11() {
 		this._current_key = "budget";
 		const f = this.fields_data("budget");
 		const cols = [
@@ -1226,7 +1233,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		this.bind_profile_inputs("budget");
 	}
 
-	render_step11() {
+	render_step12() {
 		this._current_key = "documents";
 		const cols = [
 			{ key: "title", label: "Document" },
@@ -1243,7 +1250,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		this.bind_repeatable("documents");
 	}
 
-	render_step12() {
+	render_step13() {
 		this._current_key = "schedule";
 		const f = this.fields_data("schedule");
 		const s = this.setup || {};
@@ -1263,7 +1270,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		this.bind_profile_inputs("schedule");
 	}
 
-	render_step13() {
+	render_step14() {
 		this._current_key = "quality";
 		const cols = [
 			{ key: "risk_title", label: "Risk / Issue" },
@@ -1284,7 +1291,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		this.bind_profile_inputs("quality");
 	}
 
-	render_step14() {
+	render_step15() {
 		this._current_key = "review";
 		const s = this.setup || {};
 		const basics = this.fields_data("basics") || {};

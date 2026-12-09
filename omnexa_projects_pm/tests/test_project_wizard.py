@@ -64,12 +64,12 @@ def _run_wizard(template_name, project_name, extra_payload=None, with_budget=Fal
 	setup.save(ignore_permissions=True)
 
 	# step 12 — schedule dates
-	wizard_api.save_wizard_step(setup_name, 12, json.dumps({
+	wizard_api.save_wizard_step(setup_name, 13, json.dumps({
 		"fields": {"start_date": str(today()), "end_date": str(add_days(today(), 120))},
 	}))
 
 	if with_budget:
-		wizard_api.save_wizard_step(setup_name, 10, json.dumps({
+		wizard_api.save_wizard_step(setup_name, 11, json.dumps({
 			"lines": [{"description": "Direct costs", "planned_amount": 50000,
 					   "cost_category": "Direct Material"}],
 			"fields": {"total_budget": 50000},
@@ -98,7 +98,7 @@ class TestProjectWizardSeed(FrappeTestCase):
 	def test_wizard_context_returns_templates_and_lookups(self):
 		ctx = wizard_api.get_wizard_context()
 		self.assertGreaterEqual(len(ctx["templates"]), len(GENERIC_TEMPLATES))
-		self.assertEqual(len(ctx["steps"]), 14)
+		self.assertEqual(len(ctx["steps"]), 15)
 		self.assertIn("companies", ctx["lookups"])
 
 
@@ -171,7 +171,7 @@ class TestProjectWizardGenerate(FrappeTestCase):
 		company, branch = _company_branch()
 		setup_name = wizard_api.create_setup()["name"]
 		wizard_api.select_template(setup_name, "TPL-MARBLE")
-		wizard_api.save_wizard_step(setup_name, 3, json.dumps({
+		wizard_api.save_wizard_step(setup_name, 4, json.dumps({
 			"fields": {"marble_type": "Granite", "total_area_m2": 120.5},
 		}))
 		setup = frappe.get_doc("PM Project Setup", setup_name)
@@ -250,17 +250,17 @@ class TestProjectWizardContractAnchor(FrappeTestCase):
 		setup.save(ignore_permissions=True)
 
 		extra = {
-			6: {"stages": [{"stage_code": "ST-01", "stage_name": "Phase 1",
+			7: {"stages": [{"stage_code": "ST-01", "stage_name": "Phase 1",
 							"stage_type": "PHASE", "sequence_no": 1, "duration_days": 30,
 							"tasks": [{"task_name": "Kickoff", "sequence_no": 1}]}]},
-			5: {"parties": [{"party": customer, "party_type": "Customer"}]},
-			8: {"suppliers": [{"party": "SUP-TEST", "party_type": "Subcontractor",
+			6: {"parties": [{"party": customer, "party_type": "Customer"}]},
+			9: {"suppliers": [{"party": "SUP-TEST", "party_type": "Subcontractor",
 							   "scope": "Civil works"}]},
-			9: {"materials": [{"item": item, "qty": 10, "uom": "Nos",
+			10: {"materials": [{"item": item, "qty": 10, "uom": "Nos",
 							   "purpose": "Test material"}] if item else []},
-			11: {"documents": [{"title": "Contract", "doc_type": "Contract",
+			12: {"documents": [{"title": "Contract", "doc_type": "Contract",
 								"reference": "CNT-REF-1"}]},
-			13: {"risks": [{"risk_title": "Delay risk", "category": "Schedule",
+			14: {"risks": [{"risk_title": "Delay risk", "category": "Schedule",
 								"mitigation": "Buffer"}]},
 		}
 		for step, data in extra.items():
