@@ -275,10 +275,22 @@ def _ensure_contract(project, setup, contract_data: dict | None = None):
 		for i, tm in enumerate(cd.get("terms") or [], start=1):
 			if not isinstance(tm, dict):
 				continue
+			title = (tm.get("clause_title") or "").strip()
+			text = (tm.get("clause_text") or "").strip()
+			if not title and not text:
+				continue
+			# child doctype requires both fields — derive the missing side
+			# rather than failing the whole generation on a half-filled row
+			group = (tm.get("clause_group") or "").strip() or "Other"
+			valid = {o.strip() for o in
+					 (frappe.get_meta("Project Contract Term").get_field("clause_group").options or "").split("\n")
+					 if o.strip()}
+			if valid and group not in valid:
+				group = "Other"
 			doc.append("contract_terms", {
-				"clause_group": tm.get("clause_group") or "Other",
-				"clause_title": tm.get("clause_title") or "",
-				"clause_text": tm.get("clause_text") or "",
+				"clause_group": group,
+				"clause_title": title or (text[:80] if text else f"Clause {i}"),
+				"clause_text": text or title,
 				"sort_order": cint(tm.get("sort_order")) or i,
 			})
 	_wizard_insert(doc)

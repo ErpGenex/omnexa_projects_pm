@@ -769,7 +769,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 					${(c.terms || []).map((tm, ti) => `
 					<div class="d-flex mb-1" style="gap:6px">
 						<select class="form-control ct-term" data-idx="${ti}" data-col="clause_group" style="width:150px">
-							${["", "Scope", "BOQ & Schedule", "Payment & IPC", "Retention", "LDs & Penalties", "Insurance", "Dispute", "Governing Law", "Other"].map((o) => `<option value="${o}" ${(tm.clause_group || "") === o ? "selected" : ""}>${o || "—"}</option>`).join("")}</select>
+							${["", "Scope", "BOQ & Schedule", "Payment & IPC", "Retention & Advance", "Liquidated Damages", "Insurance & Bonds", "Quality & Approvals", "Handover", "Variations", "Other"].map((o) => `<option value="${o}" ${(tm.clause_group || "") === o ? "selected" : ""}>${o || "—"}</option>`).join("")}</select>
 						<input type="text" class="form-control ct-term" data-idx="${ti}" data-col="clause_title" value="${frappe.utils.escape_html(tm.clause_title || "")}" placeholder="${this.t("Clause title")}" style="width:220px">
 						<input type="text" class="form-control ct-term" data-idx="${ti}" data-col="clause_text" value="${frappe.utils.escape_html(tm.clause_text || "")}" placeholder="${this.t("Clause text")}">
 						<button type="button" class="btn btn-xs btn-danger wz-ct-del" data-idx="${ti}"><i class="fa fa-trash"></i></button>
