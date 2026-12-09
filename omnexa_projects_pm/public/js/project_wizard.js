@@ -55,9 +55,13 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 
 	lookup_label(r) {
 		if (!r) return "";
-		return r.customer_name || r.supplier_name || r.employee_name || r.full_name
+		const base = r.customer_name || r.supplier_name || r.employee_name || r.full_name
 			|| r.party_name_en || r.company_name || r.branch_name || r.activity_name_en || r.activity_name_ar
 			|| r.template_name || r.name || "";
+		// Counterparties display as "Name — Code" so the raw document ID
+		// (autoname hash) never shows in pickers.
+		const code = r.customer_code || r.supplier_code || "";
+		return code ? `${base} — ${code}` : base;
 	}
 
 	lookup_label_for(key, name) {
