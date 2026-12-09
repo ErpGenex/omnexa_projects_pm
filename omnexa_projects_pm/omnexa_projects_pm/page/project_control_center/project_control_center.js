@@ -83,7 +83,9 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 
 	function openForm(dt, defaults) {
 		frappe.route_options = defaults || {};
-		frappe.set_route("Form", dt);
+		// "Form/<dt>" without a name resolves to the LIST route — a "new-*"
+		// docname is required to open the actual new-document form.
+		frappe.set_route("Form", dt, "new-" + frappe.router.slug(dt) + "-" + frappe.utils.get_random(6));
 	}
 	function openDoc(dt, name) {
 		if (name) frappe.set_route("Form", dt, name);
