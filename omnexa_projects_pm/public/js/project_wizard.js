@@ -734,10 +734,10 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				<div class="wizard-form-grid">
 					<div class="wizard-field"><label>${this.t("Contract Type")}</label>
 						<select class="form-control ct-input" data-field="contract_type">
-							${["", "Lump Sum", "Unit Price", "Cost Plus", "Turnkey"].map((o) => `<option value="${o}" ${(c.contract_type || "") === o ? "selected" : ""}>${o || "—"}</option>`).join("")}</select></div>
+							${["", "Lump Sum", "Unit Price", "Cost Plus", "Turnkey (EPC)"].map((o) => `<option value="${o}" ${(c.contract_type || "") === o ? "selected" : ""}>${o || "—"}</option>`).join("")}</select></div>
 					<div class="wizard-field"><label>${this.t("Governing Standard")}</label>
 						<select class="form-control ct-input" data-field="governing_standard">
-							<option value="">—</option>${["FIDIC 2017 Red Book (Building & Engineering Works)", "FIDIC 2017 Yellow Book (Plant & Design-Build)", "FIDIC 2017 Silver Book (EPC/Turnkey)", "NEC", "JCT", "Other"].map((o) => `<option value="${frappe.utils.escape_html(o)}" ${(c.governing_standard || "") === o ? "selected" : ""}>${frappe.utils.escape_html(this.t(o))}</option>`).join("")}</select></div>
+							<option value="">—</option>${["FIDIC 2017 Red Book (Building & Engineering)", "FIDIC 2017 Yellow Book (M&E Design-Build)", "FIDIC 2017 Silver Book (EPC/Turnkey)", "FIDIC 1999 Suite (Red/Yellow/Silver)", "NEC4 ECC", "AIA / ConsensusDocs", "Other / Bespoke"].map((o) => `<option value="${frappe.utils.escape_html(o)}" ${(c.governing_standard || "") === o ? "selected" : ""}>${frappe.utils.escape_html(this.t(o))}</option>`).join("")}</select></div>
 					<div class="wizard-field"><label>${this.t("Retention %")}</label>
 						<input type="number" step="any" class="form-control ct-input" data-field="retention_percent" value="${c.retention_percent ?? ""}"></div>
 					<div class="wizard-field"><label>${this.t("Advance Payment")}</label>

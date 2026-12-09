@@ -270,6 +270,29 @@ def _ensure_contract(project, setup, contract_data: dict | None = None):
 	meta = frappe.get_meta("Project Contract")
 	doc = frappe.get_doc({k: v for k, v in candidate.items()
 					   if k == "doctype" or meta.has_field(k)})
+	# Wizard payloads can carry Select labels that don't match the doctype's
+	# options (stale drafts, renamed choices) — coerce instead of failing
+	# _validate_selects at insert. Known stale labels are aliased first.
+	_aliases = {
+		"contract_type": {"Turnkey": "Turnkey (EPC)"},
+		"governing_standard": {
+			"FIDIC 2017 Red Book (Building & Engineering Works)": "FIDIC 2017 Red Book (Building & Engineering)",
+			"FIDIC 2017 Yellow Book (Plant & Design-Build)": "FIDIC 2017 Yellow Book (M&E Design-Build)",
+			"NEC": "NEC4 ECC",
+		},
+	}
+	for f in meta.fields:
+		if f.fieldtype != "Select" or not f.options:
+			continue
+		val = doc.get(f.fieldname)
+		if val in (None, ""):
+			continue
+		val = str(val).strip()
+		val = _aliases.get(f.fieldname, {}).get(val, val)
+		opts = {o.strip() for o in f.options.split("\n") if o.strip()}
+		if val not in opts:
+			val = "Other / Bespoke" if "Other / Bespoke" in opts else ("Other" if "Other" in opts else "")
+		doc.set(f.fieldname, val)
 	# boilerplate clauses → contract_terms child table
 	if meta.has_field("contract_terms") and frappe.db.exists("DocType", "Project Contract Term"):
 		for i, tm in enumerate(cd.get("terms") or [], start=1):
