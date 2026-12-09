@@ -620,6 +620,8 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 	render_step2() {
 		this._current_key = "basics";
 		const f = this.fields_data("basics");
+		const c = ((this.section_data("basics").contract = this.section_data("basics").contract || {}));
+		c.terms = Array.isArray(c.terms) ? c.terms : [];
 		const lookups = (this.ctx && this.ctx.lookups) || {};
 		const s = this.setup || {};
 		const LINK_MAP = { customer: "customers", project_manager: "users", cost_center: "cost_centers" };
@@ -671,6 +673,54 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				</div>
 				<div class="wizard-field mt-3"><label>${this.t("Description")}</label>
 					<textarea class="form-control pf-input" data-field="description" rows="3">${frappe.utils.escape_html(f.description || s.description || "")}</textarea></div>
+			</div>
+			<div class="wizard-section">
+				<h4 class="section-title">${this.t("Contract & terms")}</h4>
+				<p class="text-muted">${this.t("Applied to the Project Contract created on generation — payment, penalties, governing standard and boilerplate clauses.")}</p>
+				<div class="wizard-form-grid">
+					<div class="wizard-field"><label>${this.t("Contract Type")}</label>
+						<select class="form-control ct-input" data-field="contract_type">
+							${["", "Lump Sum", "Unit Price", "Cost Plus", "Turnkey"].map((o) => `<option value="${o}" ${(c.contract_type || "") === o ? "selected" : ""}>${o || "—"}</option>`).join("")}</select></div>
+					<div class="wizard-field"><label>${this.t("Governing Standard")}</label>
+						<select class="form-control ct-input" data-field="governing_standard">
+							<option value="">—</option>${["FIDIC 2017 Red Book (Building & Engineering Works)", "FIDIC 2017 Yellow Book (Plant & Design-Build)", "FIDIC 2017 Silver Book (EPC/Turnkey)", "NEC", "JCT", "Other"].map((o) => `<option value="${frappe.utils.escape_html(o)}" ${(c.governing_standard || "") === o ? "selected" : ""}>${frappe.utils.escape_html(this.t(o))}</option>`).join("")}</select></div>
+					<div class="wizard-field"><label>${this.t("Retention %")}</label>
+						<input type="number" step="any" class="form-control ct-input" data-field="retention_percent" value="${c.retention_percent ?? ""}"></div>
+					<div class="wizard-field"><label>${this.t("Advance Payment")}</label>
+						<input type="number" step="any" class="form-control ct-input" data-field="advance_payment" value="${c.advance_payment ?? ""}"></div>
+					<div class="wizard-field"><label>${this.t("LD per day")}</label>
+						<input type="number" step="any" class="form-control ct-input" data-field="liquidated_damages_per_day" value="${c.liquidated_damages_per_day ?? ""}"></div>
+					<div class="wizard-field"><label>${this.t("LD cap %")}</label>
+						<input type="number" step="any" class="form-control ct-input" data-field="liquidated_damages_cap_percent" value="${c.liquidated_damages_cap_percent ?? ""}"></div>
+					<div class="wizard-field"><label>${this.t("Defects liability (months)")}</label>
+						<input type="number" class="form-control ct-input" data-field="defects_liability_months" value="${c.defects_liability_months ?? ""}"></div>
+					<div class="wizard-field"><label>${this.t("Performance security %")}</label>
+						<input type="number" step="any" class="form-control ct-input" data-field="performance_security_percent" value="${c.performance_security_percent ?? ""}"></div>
+				</div>
+				<div class="wizard-form-grid mt-2">
+					<div class="wizard-field span-2"><label>${this.t("Payment terms")}</label>
+						<textarea class="form-control ct-input" data-field="payment_terms" rows="2">${frappe.utils.escape_html(c.payment_terms || "")}</textarea></div>
+					<div class="wizard-field span-2"><label>${this.t("Penalty clause")}</label>
+						<textarea class="form-control ct-input" data-field="penalty_clause" rows="2">${frappe.utils.escape_html(c.penalty_clause || "")}</textarea></div>
+					<div class="wizard-field span-2"><label>${this.t("Contract clause reference")}</label>
+						<textarea class="form-control ct-input" data-field="contract_clause_reference" rows="2">${frappe.utils.escape_html(c.contract_clause_reference || "")}</textarea></div>
+					<div class="wizard-field span-2"><label>${this.t("Insurance summary")}</label>
+						<textarea class="form-control ct-input" data-field="insurance_summary" rows="2">${frappe.utils.escape_html(c.insurance_summary || "")}</textarea></div>
+				</div>
+				<div class="mt-2">
+					<div class="d-flex justify-between align-items-center mb-1">
+						<small class="text-muted">${this.t("Contract boilerplate clauses")}</small>
+						<button type="button" class="btn btn-xs btn-default wz-ct-add"><i class="fa fa-plus"></i> ${this.t("Add clause")}</button>
+					</div>
+					${(c.terms || []).map((tm, ti) => `
+					<div class="d-flex mb-1" style="gap:6px">
+						<select class="form-control ct-term" data-idx="${ti}" data-col="clause_group" style="width:150px">
+							${["", "Scope", "BOQ & Schedule", "Payment & IPC", "Retention", "LDs & Penalties", "Insurance", "Dispute", "Governing Law", "Other"].map((o) => `<option value="${o}" ${(tm.clause_group || "") === o ? "selected" : ""}>${o || "—"}</option>`).join("")}</select>
+						<input type="text" class="form-control ct-term" data-idx="${ti}" data-col="clause_title" value="${frappe.utils.escape_html(tm.clause_title || "")}" placeholder="${this.t("Clause title")}" style="width:220px">
+						<input type="text" class="form-control ct-term" data-idx="${ti}" data-col="clause_text" value="${frappe.utils.escape_html(tm.clause_text || "")}" placeholder="${this.t("Clause text")}">
+						<button type="button" class="btn btn-xs btn-danger wz-ct-del" data-idx="${ti}"><i class="fa fa-trash"></i></button>
+					</div>`).join("")}
+				</div>
 			</div>`);
 		// restore select values
 		const map = { customer: f.customer || s.customer, project_manager: f.project_manager || s.project_manager, cost_center: f.cost_center };
@@ -678,6 +728,26 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			if (v) this.body.find(`.pf-input[data-field="${k}"]`).val(v);
 		}
 		this.bind_profile_inputs("basics");
+		// contract & terms section — stored under basics.contract payload
+		const cdata = () => this.section_data("basics").contract;
+		this.body.find(".ct-input").on("input change", (e) => {
+			const $el = $(e.target);
+			cdata()[$el.data("field")] = $el.val();
+		});
+		this.body.find(".ct-term").on("input change", (e) => {
+			const $el = $(e.target);
+			const tm = (cdata().terms || [])[frappe.utils.cint($el.data("idx"))];
+			if (tm) tm[$el.data("col")] = $el.val();
+		});
+		this.body.find(".wz-ct-add").on("click", () => {
+			cdata().terms = cdata().terms || [];
+			cdata().terms.push({ clause_group: "Scope", clause_title: "", clause_text: "" });
+			this.render_step();
+		});
+		this.body.find(".wz-ct-del").on("click", (e) => {
+			cdata().terms.splice(frappe.utils.cint($(e.currentTarget).data("idx")), 1);
+			this.render_step();
+		});
 		// organization selects — two-way sync with the top context strip
 		const orgSync = (field) => (e) => {
 			const v = e.target.value;

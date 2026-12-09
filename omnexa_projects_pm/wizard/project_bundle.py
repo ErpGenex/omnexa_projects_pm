@@ -126,7 +126,7 @@ def _execute(setup) -> dict:
 	documents = _section(payload, "documents")
 
 	project = _create_project(setup, payload, specs)
-	contract = _ensure_contract(project, setup)
+	contract = _ensure_contract(project, setup, (_section(payload, "basics") or {}).get("contract"))
 	# PM WBS Task / Stakeholder / Risk Register / BOQ Item / Correspondence
 	# all link to Project Contract — the PM anchor, not the core Project.
 	pm_anchor = contract.name if contract else None
@@ -209,12 +209,35 @@ def _create_project(setup, payload: dict, specs: dict):
 	return doc
 
 
-def _ensure_contract(project, setup):
+_CONTRACT_FIELD_MAP = {
+	"contract_type": "contract_type",
+	"payment_terms": "payment_terms",
+	"penalty_clause": "penalty_clause",
+	"governing_standard": "governing_standard",
+	"contract_clause_reference": "contract_clause_reference",
+	"insurance_summary": "insurance_summary",
+	"retention_percent": "retention_percent",
+	"retention_account": "retention_account",
+	"advance_payment": "advance_payment",
+	"advance_payment_guarantee": "advance_payment_guarantee",
+	"liquidated_damages_per_day": "liquidated_damages_per_day",
+	"liquidated_damages_cap_percent": "liquidated_damages_cap_percent",
+	"defects_liability_months": "defects_liability_months",
+	"defects_liability_end_date": "defects_liability_end_date",
+	"performance_security_percent": "performance_security_percent",
+	"site_location": "site_location",
+	"contract_owner": "contract_owner",
+}
+
+
+def _ensure_contract(project, setup, contract_data: dict | None = None):
 	"""Return the Project Contract anchoring all PM documents.
 
 	PM WBS Task, PM Stakeholder Register, Risk Register, BOQ Item and PM
 	Correspondence all link to ``Project Contract`` — not the core
 	``Project``. Reuse an existing contract for the project when present.
+	``contract_data`` (wizard step-2 payload) fills payment terms,
+	penalties, governing standard and boilerplate ``contract_terms``.
 	"""
 	if not frappe.db.exists("DocType", "Project Contract"):
 		return None
@@ -224,10 +247,11 @@ def _ensure_contract(project, setup):
 	if not project.get("customer"):
 		# client is mandatory on Project Contract — cannot anchor PM docs
 		return None
+	cd = contract_data or {}
 	candidate = {
 		"doctype": "Project Contract",
 		"contract_title": f"{project.project_name} — Contract",
-		"contract_type": "Lump Sum",
+		"contract_type": cd.get("contract_type") or "Lump Sum",
 		"client": project.customer,
 		"project": project.name,
 		"contract_value": flt(project.get("contract_value") or project.get("budget") or 0),
@@ -238,9 +262,25 @@ def _ensure_contract(project, setup):
 		"planned_start": project.get("start_date"),
 		"planned_end": project.get("end_date"),
 	}
+	# wizard contract fields — only those the doctype actually defines
+	for src, dst in _CONTRACT_FIELD_MAP.items():
+		val = cd.get(src)
+		if val not in (None, ""):
+			candidate[dst] = val
 	meta = frappe.get_meta("Project Contract")
 	doc = frappe.get_doc({k: v for k, v in candidate.items()
 					   if k == "doctype" or meta.has_field(k)})
+	# boilerplate clauses → contract_terms child table
+	if meta.has_field("contract_terms") and frappe.db.exists("DocType", "Project Contract Term"):
+		for i, tm in enumerate(cd.get("terms") or [], start=1):
+			if not isinstance(tm, dict):
+				continue
+			doc.append("contract_terms", {
+				"clause_group": tm.get("clause_group") or "Other",
+				"clause_title": tm.get("clause_title") or "",
+				"clause_text": tm.get("clause_text") or "",
+				"sort_order": cint(tm.get("sort_order")) or i,
+			})
 	_wizard_insert(doc)
 	return doc
 
