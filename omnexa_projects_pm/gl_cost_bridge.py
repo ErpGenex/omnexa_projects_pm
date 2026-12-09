@@ -167,7 +167,7 @@ def _journal_entry_expense_total_by_project(project: str | None, company: str | 
 	if not company:
 		return 0.0
 	cost_accounts = frappe.get_all(
-		"GL Account",
+		"Chart of Account",
 		filters={"company": company, "account_class": "Expense", "is_group": 0
 	},
 		pluck="name",

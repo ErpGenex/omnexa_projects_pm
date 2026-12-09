@@ -238,7 +238,7 @@
    "fieldname": "expense_account",
    "fieldtype": "Link",
    "label": "Expense Account",
-   "options": "GL Account"
+   "options": "Chart of Account"
   },
   {
    "fieldname": "item",
