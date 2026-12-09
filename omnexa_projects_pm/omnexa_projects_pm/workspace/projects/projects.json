@@ -563,7 +563,7 @@
    "is_query_report": 0,
    "label": "PM Program Project child",
    "link_count": 0,
-   "link_to": "PM Program Project",
+   "link_to": "PM Program",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -582,7 +582,7 @@
    "is_query_report": 0,
    "label": "PM Task Dependency",
    "link_count": 0,
-   "link_to": "PM Task Dependency",
+   "link_to": "PM WBS Task",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -863,14 +863,14 @@
    "color": "Purple",
    "doc_view": "List",
    "label": "PM Program Project child",
-   "link_to": "PM Program Project",
+   "link_to": "PM Program",
    "type": "DocType"
   },
   {
    "color": "Teal",
    "doc_view": "List",
    "label": "PM Task Dependency",
-   "link_to": "PM Task Dependency",
+   "link_to": "PM WBS Task",
    "type": "DocType"
   },
   {
