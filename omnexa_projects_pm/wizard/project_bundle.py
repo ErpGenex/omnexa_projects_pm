@@ -295,7 +295,9 @@ def _ensure_contract(project, setup, contract_data: dict | None = None):
 		doc.set(f.fieldname, val)
 	# boilerplate clauses → contract_terms child table
 	if meta.has_field("contract_terms") and frappe.db.exists("DocType", "Project Contract Term"):
-		for i, tm in enumerate(cd.get("terms") or [], start=1):
+		from omnexa_projects_pm.wizard.contract_clauses import DEFAULT_CONTRACT_CLAUSES
+		terms = cd.get("terms") or DEFAULT_CONTRACT_CLAUSES
+		for i, tm in enumerate(terms, start=1):
 			if not isinstance(tm, dict):
 				continue
 			title = (tm.get("clause_title") or "").strip()

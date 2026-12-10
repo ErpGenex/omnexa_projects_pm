@@ -18,6 +18,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, getdate, today
 
+from omnexa_projects_pm.wizard.contract_clauses import DEFAULT_CONTRACT_CLAUSES
 from omnexa_projects_pm.wizard.template_engine import (
 	get_template_profile,
 	seed_generic_templates,
@@ -221,6 +222,7 @@ def get_wizard_context(setup_name: str | None = None) -> dict:
 			"branch_activities": _lookup("Branch Activity", {"status": "Active"}, ["branch", "activity", "company"], 2000),
 		},
 		"defaults": {"company": company},
+		"default_clauses": DEFAULT_CONTRACT_CLAUSES,
 	}
 
 

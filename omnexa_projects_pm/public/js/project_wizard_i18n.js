@@ -197,5 +197,6 @@ omnexa_projects_pm.i18n_dict = {
 		"Letter": "خطاب",
 		"Email": "بريد",
 		"Minutes": "محضر",
+		"20 standard clauses pre-loaded; edit, delete or add your own": "20 بنداً قياسياً مُعبّأ مسبقاً؛ عدّل أو احذف أو أضف بنودك",
 	},
 };

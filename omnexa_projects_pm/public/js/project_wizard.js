@@ -908,6 +908,9 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		this._current_key = "contract";
 		const c = this.section_data("contract");
 		c.terms = Array.isArray(c.terms) ? c.terms : [];
+		if (!c.terms.length && this.ctx && Array.isArray(this.ctx.default_clauses) && this.ctx.default_clauses.length) {
+			c.terms = JSON.parse(JSON.stringify(this.ctx.default_clauses));
+		}
 		this.set_step_body(`
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Contract & terms")}</h4>
@@ -944,7 +947,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				</div>
 				<div class="mt-2">
 					<div class="d-flex justify-between align-items-center mb-1">
-						<small class="text-muted">${this.t("Contract boilerplate clauses")}</small>
+						<small class="text-muted">${this.t("Contract boilerplate clauses")} — ${this.t("20 standard clauses pre-loaded; edit, delete or add your own")}</small>
 						<button type="button" class="btn btn-xs btn-default wz-ct-add"><i class="fa fa-plus"></i> ${this.t("Add clause")}</button>
 					</div>
 					${(c.terms || []).map((tm, ti) => `
