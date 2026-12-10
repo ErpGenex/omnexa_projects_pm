@@ -282,3 +282,97 @@ def audit_ghost_fields() -> dict:
 		if ghost:
 			out[dt] = ghost
 	return out
+
+
+# ---------------------------------------------------------------------------
+# Template management (wizard "Manage Templates" + doctype list parity)
+# ---------------------------------------------------------------------------
+
+_STAGE_FIELDS = [
+	"stage_code", "stage_name", "stage_name_ar", "sequence_no", "stage_type",
+	"duration_days", "weight_percent", "depends_on_codes", "start_requirements",
+	"closing_conditions", "required_approval", "description",
+]
+
+_TEMPLATE_FIELDS = [
+	"template_code", "template_name", "template_name_ar", "project_type",
+	"activity", "status", "is_system", "description", "wizard_profile",
+]
+
+
+def _check_template_perm(ptype: str):
+	if not frappe.has_permission("PM Project Template", ptype):
+		frappe.throw(_("Not permitted: {0} on PM Project Template").format(ptype), frappe.PermissionError)
+
+
+@frappe.whitelist()
+def get_project_template(template_name: str) -> dict:
+	"""Full template detail incl. stage rows — for the wizard editor."""
+	_check_template_perm("read")
+	if not frappe.db.exists("PM Project Template", template_name):
+		frappe.throw(_("Template {0} not found.").format(template_name), title=_("Template"))
+	doc = frappe.get_doc("PM Project Template", template_name)
+	out = {f: doc.get(f) for f in _TEMPLATE_FIELDS}
+	out["name"] = doc.name
+	out["stages"] = [
+		{k: s.get(k) for k in _STAGE_FIELDS} for s in (doc.stages or [])
+	]
+	return out
+
+
+@frappe.whitelist(methods=["POST"])
+def save_project_template(payload: str | dict | None = None, **kw) -> dict:
+	"""Create or update a PM Project Template (header + stages).
+
+	``payload`` may be a JSON string or dict:
+	{name?, template_code, template_name, ..., stages: [{...}]}
+	Stages are replaced wholesale — send the full desired list.
+	"""
+	import json as _json
+
+	data = frappe.parse_json(payload) if isinstance(payload, str) else (payload or kw)
+	if not isinstance(data, dict):
+		frappe.throw(_("Invalid template payload."), title=_("Template"))
+
+	name = (data.get("name") or "").strip()
+	existing = bool(name) and frappe.db.exists("PM Project Template", name)
+	_check_template_perm("write" if existing else "create")
+
+	doc = frappe.get_doc("PM Project Template", name) if existing else frappe.new_doc("PM Project Template")
+	for f in _TEMPLATE_FIELDS:
+		if f in data:
+			setattr(doc, f, data.get(f))
+	if not doc.template_name:
+		frappe.throw(_("Template Name is required."), title=_("Template"))
+	if not doc.template_code:
+		doc.template_code = doc.name or ("TPL-" + frappe.generate_hash(length=6).upper())
+
+	# replace stages wholesale
+	doc.set("stages", [])
+	for row in data.get("stages") or []:
+		if not isinstance(row, dict):
+			continue
+		entry = {k: row.get(k) for k in _STAGE_FIELDS if k in row}
+		if not (entry.get("stage_name") or entry.get("stage_code")):
+			continue
+		doc.append("stages", entry)
+
+	doc.save(ignore_permissions=True)
+	frappe.db.commit()
+	return {"name": doc.name, "created": not existing, "stages": len(doc.stages or [])}
+
+
+@frappe.whitelist(methods=["POST"])
+def delete_project_template(template_name: str) -> dict:
+	_check_template_perm("delete")
+	if not frappe.db.exists("PM Project Template", template_name):
+		frappe.throw(_("Template {0} not found.").format(template_name), title=_("Template"))
+	doc = frappe.get_doc("PM Project Template", template_name)
+	if doc.is_system:
+		frappe.throw(
+			_("System templates cannot be deleted — set status to Archived instead."),
+			title=_("Template"),
+		)
+	doc.delete(ignore_permissions=True)
+	frappe.db.commit()
+	return {"deleted": template_name}

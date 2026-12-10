@@ -563,12 +563,14 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				<div class="card-title-en">${frappe.utils.escape_html(title)}</div>
 				${sub ? `<div class="card-title-ar" style="opacity:.65;font-size:11px">${frappe.utils.escape_html(sub)}</div>` : ""}
 				<span class="badge badge-secondary">${frappe.utils.escape_html(this.t(ptype))}</span>
+				<button class="btn btn-xs btn-default tpl-edit-btn" data-tpl-edit="${t.name}" style="margin-top:6px">${this.t("Manage")}</button>
 			</div>`;
 		}).join("");
 		this.set_step_body(`
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Choose a project template")}</h4>
 				<p class="text-muted">${this.t("The template defines stages, required fields and optional sections.")}</p>
+				<p><button class="btn btn-sm btn-primary" id="tpl-new-btn">${this.t("+ New Template")}</button></p>
 				<div class="tpl-progress" style="display:none">
 					<div class="tpl-progress-bar"></div>
 					<span class="tpl-progress-label"></span>
@@ -576,9 +578,151 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				<div class="building-type-grid">${cards}</div>
 			</div>`);
 		this.body.find(".building-type-card").on("click", (e) => {
+			if ($(e.target).closest(".tpl-edit-btn").length) return;
 			const name = $(e.currentTarget).data("tpl");
 			this.select_template(name);
 		});
+		this.body.find(".tpl-edit-btn").on("click", (e) => {
+			e.stopPropagation();
+			this.open_template_editor($(e.currentTarget).data("tpl-edit"));
+		});
+		this.body.find("#tpl-new-btn").on("click", () => this.open_template_editor(null));
+	}
+
+	// ── template manager (view / edit / create) ──────────────────────────
+	open_template_editor(name) {
+		const build = (data) => this._render_template_dialog(data || {});
+		if (!name) return build({ stages: [] });
+		frappe.call({
+			method: "omnexa_projects_pm.template_api.get_project_template",
+			args: { template_name: name },
+			callback: (r) => build(r.message || {}),
+			error: (r) => frappe.msgprint({ message: this.server_error_message(r, this.t("Template not found.")), indicator: "red" }),
+		});
+	}
+
+	_render_template_dialog(tpl) {
+		const stages = Array.isArray(tpl.stages) ? tpl.stages : [];
+		const esc = frappe.utils.escape_html;
+		const stageTypes = ["PHASE", "MILESTONE", "TASK"];
+		const typeOpts = (cur) => stageTypes.map((t) =>
+			`<option value="${t}" ${t === cur ? "selected" : ""}>${t}</option>`).join("");
+
+		const stageRows = () => stages.map((s, i) => `
+			<tr data-i="${i}">
+				<td><input class="form-control input-xs tpl-st-code" value="${esc(s.stage_code || "")}"></td>
+				<td><input class="form-control input-xs tpl-st-name" value="${esc(s.stage_name || "")}"></td>
+				<td><input class="form-control input-xs tpl-st-namear" value="${esc(s.stage_name_ar || "")}"></td>
+				<td><select class="form-control input-xs tpl-st-type">${typeOpts(s.stage_type || "PHASE")}</select></td>
+				<td><input class="form-control input-xs tpl-st-seq" type="number" value="${s.sequence_no ?? i + 1}"></td>
+				<td><input class="form-control input-xs tpl-st-dur" type="number" value="${s.duration_days ?? ""}"></td>
+				<td><input class="form-control input-xs tpl-st-w" type="number" step="0.01" value="${s.weight_percent ?? ""}"></td>
+				<td><input class="form-control input-xs tpl-st-deps" value="${esc(s.depends_on_codes || "")}" placeholder="ST-01,ST-02"></td>
+				<td><button class="btn btn-xs btn-danger tpl-st-del">×</button></td>
+			</tr>`).join("");
+
+		const d = new frappe.ui.Dialog({
+			title: tpl.name ? this.t("Manage Template") + ": " + esc(tpl.template_name || tpl.name) : this.t("New Template"),
+			size: "extra-large",
+			fields: [
+				{ fieldtype: "HTML", fieldname: "tpl_head" },
+				{ fieldtype: "HTML", fieldname: "tpl_stages" },
+			],
+		});
+
+		d.fields_dict.tpl_head.$wrapper.html(`
+			<div class="row">
+				<div class="col-md-2"><label>${this.t("Code")}</label><input id="tplf_code" class="form-control" value="${esc(tpl.template_code || "")}"></div>
+				<div class="col-md-4"><label>${this.t("Name (EN)")}</label><input id="tplf_name" class="form-control" value="${esc(tpl.template_name || "")}"></div>
+				<div class="col-md-4"><label>${this.t("Name (AR)")}</label><input id="tplf_namear" class="form-control" value="${esc(tpl.template_name_ar || "")}"></div>
+				<div class="col-md-2"><label>${this.t("Type")}</label><input id="tplf_type" class="form-control" value="${esc(tpl.project_type || "")}"></div>
+			</div>
+			<div class="row" style="margin-top:8px">
+				<div class="col-md-3"><label>${this.t("Status")}</label>
+					<select id="tplf_status" class="form-control">
+						${["Active", "Archived"].map((s) => `<option ${s === (tpl.status || "Active") ? "selected" : ""}>${s}</option>`).join("")}
+					</select></div>
+				<div class="col-md-6"><label>${this.t("Description")}</label><input id="tplf_desc" class="form-control" value="${esc(tpl.description || "")}"></div>
+				<div class="col-md-3"><label>${this.t("Wizard Profile (JSON)")}</label><input id="tplf_profile" class="form-control" value="${esc(tpl.wizard_profile || "")}" placeholder='{"sections":{...}}'></div>
+			</div>`);
+
+		d.fields_dict.tpl_stages.$wrapper.html(`
+			<div style="margin-top:12px">
+				<div class="flex justify-between" style="margin-bottom:6px">
+					<b>${this.t("Stages")}</b>
+					<button class="btn btn-xs btn-default" id="tpl-st-add">${this.t("+ Add Stage")}</button>
+				</div>
+				<div style="max-height:320px;overflow:auto">
+				<table class="table table-bordered table-condensed" style="font-size:11px">
+					<thead><tr>
+						<th>${this.t("Code")}</th><th>${this.t("Name EN")}</th><th>${this.t("Name AR")}</th>
+						<th>${this.t("Type")}</th><th>#</th><th>${this.t("Days")}</th><th>%</th><th>${this.t("Depends On")}</th><th></th>
+					</tr></thead>
+					<tbody id="tpl-st-body">${stageRows()}</tbody>
+				</table>
+				</div>
+			</div>`);
+
+		d.fields_dict.tpl_stages.$wrapper.on("click", "#tpl-st-add", () => {
+			const i = $("#tpl-st-body tr").length;
+			$("#tpl-st-body").append(`
+				<tr data-i="${i}">
+					<td><input class="form-control input-xs tpl-st-code" value="ST-${String(i + 1).padStart(2, "0")}"></td>
+					<td><input class="form-control input-xs tpl-st-name"></td>
+					<td><input class="form-control input-xs tpl-st-namear"></td>
+					<td><select class="form-control input-xs tpl-st-type">${typeOpts("PHASE")}</select></td>
+					<td><input class="form-control input-xs tpl-st-seq" type="number" value="${i + 1}"></td>
+					<td><input class="form-control input-xs tpl-st-dur" type="number"></td>
+					<td><input class="form-control input-xs tpl-st-w" type="number" step="0.01"></td>
+					<td><input class="form-control input-xs tpl-st-deps"></td>
+					<td><button class="btn btn-xs btn-danger tpl-st-del">×</button></td>
+				</tr>`);
+		});
+		d.fields_dict.tpl_stages.$wrapper.on("click", ".tpl-st-del", (e) => {
+			$(e.currentTarget).closest("tr").remove();
+		});
+
+		d.set_primary_action(this.t("Save Template"), () => {
+			const stages = [];
+			d.fields_dict.tpl_stages.$wrapper.find("#tpl-st-body tr").each((_, tr) => {
+				const $tr = $(tr);
+				stages.push({
+					stage_code: $tr.find(".tpl-st-code").val(),
+					stage_name: $tr.find(".tpl-st-name").val(),
+					stage_name_ar: $tr.find(".tpl-st-namear").val(),
+					stage_type: $tr.find(".tpl-st-type").val(),
+					sequence_no: cint($tr.find(".tpl-st-seq").val()) || null,
+					duration_days: cint($tr.find(".tpl-st-dur").val()) || null,
+					weight_percent: flt($tr.find(".tpl-st-w").val()) || null,
+					depends_on_codes: $tr.find(".tpl-st-deps").val(),
+				});
+			});
+			const payload = {
+				name: tpl.name || null,
+				template_code: d.fields_dict.tpl_head.$wrapper.find("#tplf_code").val(),
+				template_name: d.fields_dict.tpl_head.$wrapper.find("#tplf_name").val(),
+				template_name_ar: d.fields_dict.tpl_head.$wrapper.find("#tplf_namear").val(),
+				project_type: d.fields_dict.tpl_head.$wrapper.find("#tplf_type").val(),
+				status: d.fields_dict.tpl_head.$wrapper.find("#tplf_status").val(),
+				description: d.fields_dict.tpl_head.$wrapper.find("#tplf_desc").val(),
+				wizard_profile: d.fields_dict.tpl_head.$wrapper.find("#tplf_profile").val(),
+				stages,
+			};
+			frappe.call({
+				method: "omnexa_projects_pm.template_api.save_project_template",
+				args: { payload: JSON.stringify(payload) },
+				freeze: true,
+				freeze_message: this.t("Saving template..."),
+				callback: (r) => {
+					const m = r.message || {};
+					frappe.show_alert({ message: this.t("Template saved"), indicator: "green" });
+					d.hide();
+					this.load();
+				},
+				error: (r) => frappe.msgprint({ message: this.server_error_message(r, this.t("Save failed.")), indicator: "red" }),
+			});
+		});
+		d.show();
 	}
 
 	select_template(name) {
