@@ -29,9 +29,44 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			"fa-paperclip", "fa-calendar", "fa-shield", "fa-check-circle",
 		];
 		this.make_layout();
+		this.can_delete = this._can_delete();
+		this._apply_delete_lock();
 		this.render_loading_skeleton();
 		this._bind_error_trap();
 		this.load();
+	}
+
+	// Accountants (finance users without a manager/PM role) must not be able
+	// to delete anything inside the wizard. Destructive actions stay limited
+	// to manager/admin/PM roles — same convention as the Accounting workspace.
+	_can_delete() {
+		const DELETE_ROLES = [
+			"System Manager", "Administrator", "Company Admin",
+			"Accounts Manager", "Finance Manager", "Project Manager",
+			"Projects Manager", "Projects User", "PM User",
+			"Construction Commercial Manager", "Engineering Manager",
+			"HR Manager",
+		];
+		const roles = frappe.user_roles
+			|| (frappe.boot && frappe.boot.user && frappe.boot.user.roles)
+			|| [];
+		return DELETE_ROLES.some((r) => roles.indexOf(r) !== -1);
+	}
+
+	// Hide every delete/trash control for non-privileged users. All wizard
+	// delete buttons carry .btn-danger (or a *-del class); the rule is
+	// descendant-scoped so it also covers rows added dynamically later.
+	_apply_delete_lock() {
+		if (this.can_delete) return;
+		if (!document.getElementById("pm-wizard-no-delete-css")) {
+			const st = document.createElement("style");
+			st.id = "pm-wizard-no-delete-css";
+			st.textContent =
+				".pm-wizard.wz-no-delete .btn-danger{display:none!important;}" +
+				".pm-wizard.wz-no-delete button[class$='-del']{display:none!important;}";
+			document.head.appendChild(st);
+		}
+		this.wrapper.addClass("wz-no-delete");
 	}
 
 	// report uncaught client errors to Error Log — silent JS failures are
