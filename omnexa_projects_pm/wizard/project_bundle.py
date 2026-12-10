@@ -15,7 +15,7 @@ import json
 import frappe
 from frappe import _
 from frappe.model.naming import make_autoname
-from frappe.utils import cint, flt, getdate, today, add_days
+from frappe.utils import cint, escape_html, flt, getdate, today, add_days
 
 
 def _next_project_code() -> str:
@@ -113,6 +113,74 @@ def _wizard_insert(doc):
 	return doc.insert(ignore_permissions=True)
 
 
+_LINK_MASTER_DOCTYPES = ("Customer", "Supplier", "Employee", "Party", "Cost Center", "Item")
+
+
+def _master_dims(dt: str, name: str) -> dict:
+	"""activity/company dimensions of a master record (missing cols → {})."""
+	dims = {}
+	for f in ("activity", "company"):
+		try:
+			if frappe.db.has_column(dt, f):
+				dims[f] = frappe.db.get_value(dt, name, f)
+		except Exception:
+			pass
+	return dims
+
+
+def _is_dynamic_activity(act: str | None) -> bool:
+	return bool(act) and frappe.db.exists("Activity", act) and not frappe.db.get_value("Activity", act, "is_system")
+
+
+def _check_link_coherence(issues: list, label: str, name: str | None, activity: str | None, company: str | None) -> None:
+	"""Mirror of activity_coherence for wizard payload links — a master
+	tagged with a *dynamic* activity must match the resolved project
+	activity, and counterparties/cost centers must belong to the company.
+	Untagged and static-activity masters stay shared (same as backend)."""
+	name = (name or "").strip()
+	if not name:
+		return
+	for dt in _LINK_MASTER_DOCTYPES:
+		if not frappe.db.exists(dt, name):
+			continue
+		dims = _master_dims(dt, name)
+		ma = dims.get("activity")
+		if _is_dynamic_activity(ma) and activity and ma != activity:
+			issues.append(_("{0} {1} belongs to activity {2}, not {3}").format(label, name, ma, activity))
+		mc = dims.get("company")
+		if mc and company and mc != company:
+			issues.append(_("{0} {1} belongs to company {2}, not {3}").format(label, name, mc, company))
+		return
+	issues.append(_("{0} {1} was not found").format(label, name))
+
+
+def _validate_payload_coherence(setup, payload: dict, basics: dict, parties: dict, suppliers: dict, workforce: dict, materials: dict) -> None:
+	"""Refuse generation when the payload links masters that contradict the
+	resolved activity/company — nothing is recorded on failure."""
+	activity = _resolve_activity(setup, basics)
+	company = setup.company
+	issues: list[str] = []
+	_check_link_coherence(issues, _("Customer"), setup.customer or basics.get("customer"), activity, company)
+	_check_link_coherence(issues, _("Cost Center"), basics.get("cost_center"), activity, company)
+	for r in (parties.get("parties") or []):
+		if isinstance(r, dict):
+			_check_link_coherence(issues, _("Party") + f" ({r.get('party_type') or '?'})", r.get("party"), activity, company)
+	for r in ((suppliers or {}).get("suppliers") or []):
+		if isinstance(r, dict):
+			_check_link_coherence(issues, _("Supplier"), r.get("party"), activity, company)
+	for r in (workforce.get("internal_team") or []):
+		if isinstance(r, dict):
+			_check_link_coherence(issues, _("Employee"), r.get("employee") or r.get("member"), activity, company)
+	for r in (materials.get("materials") or []):
+		if isinstance(r, dict):
+			_check_link_coherence(issues, _("Item"), r.get("item"), activity, company)
+	if issues:
+		frappe.throw(
+			_("Cannot generate project — coherence violations:") + "<br>" + "<br>".join(escape_html(i) for i in issues),
+			title=_("Validation"),
+		)
+
+
 def _execute(setup) -> dict:
 	payload = _payload(setup)
 	specs = _fields(_section(payload, "specs"))
@@ -124,6 +192,9 @@ def _execute(setup) -> dict:
 	schedule = _section(payload, "schedule")
 	quality = _section(payload, "quality")
 	documents = _section(payload, "documents")
+	basics = _fields(_section(payload, "basics"))
+
+	_validate_payload_coherence(setup, payload, basics, parties, suppliers, workforce, materials)
 
 	project = _create_project(setup, payload, specs)
 	contract = _ensure_contract(project, setup, _section(payload, "contract"))

@@ -136,8 +136,8 @@ def _party_profile_lookup(profile_doctype: str, company: str | None = None, limi
 	if company:
 		filters["company"] = company
 	return [
-		{"name": p.name, "supplier_name": p.party_name_en, "activity": p.activity}
-		for p in _lookup("Party", filters, ["name", "party_name_en", "activity"], limit)
+		{"name": p.name, "supplier_name": p.party_name_en, "activity": p.activity, "company": p.company}
+		for p in _lookup("Party", filters, ["name", "party_name_en", "activity", "company"], limit)
 	]
 
 
@@ -195,9 +195,9 @@ def get_wizard_context(setup_name: str | None = None) -> dict:
 			# Dynamic activities only — static (is_system=1) activities express
 			# apps and are managed inside Company/Branch settings.
 			"activities": _lookup("Activity", {"status": "Active", "is_system": 0}, ["name", "activity_name_en", "activity_name_ar"], 200),
-			"customers": _lookup("Customer", party_filters, ["name", "customer_name", "customer_code", "activity", "branch"], 500),
+			"customers": _lookup("Customer", party_filters, ["name", "customer_name", "customer_code", "activity", "branch", "company"], 500),
 			# Suppliers are counterparties too — company-scoped, not activity-scoped.
-			"suppliers": _lookup("Supplier", dict(party_filters), ["name", "supplier_name", "supplier_code", "activity"], 500),
+			"suppliers": _lookup("Supplier", dict(party_filters), ["name", "supplier_name", "supplier_code", "activity", "company"], 500),
 			"employees": _lookup_scoped("Employee", ["name", "employee_name", "activity"], 500, {"status": "Active"}),
 			"subcontractors": _party_profile_lookup("Subcontractor Profile", party_company),
 			"contractors": _party_profile_lookup("Contractor Profile", party_company),
@@ -218,7 +218,7 @@ def get_wizard_context(setup_name: str | None = None) -> dict:
 			"items": _lookup_scoped("Item", ["name", "item_name", "item_name_ar", "activity", "stock_uom", "standard_buying_rate", "standard_selling_rate"], 1000, {"disabled": 0}),
 			"uoms": _lookup("UOM", {}, ["name"], 200),
 			"currencies": _lookup("Currency", {}, ["name"], 200),
-			"cost_centers": _lookup("Cost Center", {}, ["name"], 200),
+			"cost_centers": _lookup("Cost Center", {}, ["name", "company", "activity"], 200),
 			"branch_activities": _lookup("Branch Activity", {"status": "Active"}, ["branch", "activity", "company"], 2000),
 		},
 		"defaults": {"company": company},

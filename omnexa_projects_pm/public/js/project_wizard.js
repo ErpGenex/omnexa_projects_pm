@@ -284,18 +284,21 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		const lookups = (this.ctx && this.ctx.lookups) || {};
 		const act = this._current_activity();
 		const br = this._current_branch();
+		const co = this._current_company();
 		const ok = (key, name) => {
 			if (!name) return true;
 			const row = (lookups[key] || []).find((r) => r.name === name);
 			if (!row) return true;
-			// Customers are company-scoped (any branch/activity) — the backend
-			// already restricts the list to the selected company.
-			if (key !== "customers" && act && row.activity && row.activity !== act) return false;
+			// same coherence the backend enforces: dynamic-activity tags must
+			// match; counterparties must also belong to the selected company.
+			if (!this._activity_tag_ok(row.activity, act)) return false;
+			if ((this._is_counterparty_key(key) || key === "cost_centers") && row.company && co && row.company !== co) return false;
 			return true;
 		};
 		const basics = this.fields_data("basics");
 		let basicsChanged = false;
 		if (basics.customer && !ok("customers", basics.customer)) { basics.customer = ""; basicsChanged = true; }
+		if (basics.cost_center && !ok("cost_centers", basics.cost_center)) { basics.cost_center = ""; basicsChanged = true; }
 		if (this.setup && this.setup.customer && !ok("customers", this.setup.customer)) {
 			this.setup.customer = "";
 			basicsChanged = true;
@@ -1022,23 +1025,36 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 	// static activities express apps, not selectable business scopes, and
 	// such tags must not hide counterparties behind an unrelated dynamic
 	// activity (e.g. customers tagged "engineering_consulting" under SIM-A5).
-	_row_context_ok(r) {
-		const act = this._current_activity();
-		if (!act || !r || !r.activity || r.activity === act) return true;
+	// Activity-coherence rule (mirrors omnexa_core.activity_coherence):
+	// a master tagged with a *dynamic* activity must match the document
+	// activity; untagged and static-activity masters stay shared.
+	_activity_tag_ok(tag, act) {
+		if (!act || !tag || tag === act) return true;
 		const dynamic = (((this.ctx || {}).lookups || {}).activities || [])
-			.some((a) => a.name === r.activity);
+			.some((a) => a.name === tag);
 		return !dynamic;
 	}
 
-	// Counterparties are company-scoped server-side — never activity-filter them
-	// in pickers, or suppliers tagged to another activity would be hidden.
+	_row_context_ok(r) {
+		return this._activity_tag_ok(r && r.activity, this._current_activity());
+	}
+
+	// Counterparty masters are company-scoped — hide rows owned by another
+	// company once one is selected in the context strip.
 	_is_counterparty_key(key) {
 		return ["customers", "suppliers", "subcontractors", "contractors", "consultants"]
 			.indexOf(key) !== -1;
 	}
 
+	_company_scope_ok(key, r) {
+		const scoped = this._is_counterparty_key(key) || key === "cost_centers";
+		if (!scoped || !r || !r.company) return true;
+		const co = this._current_company();
+		return !co || r.company === co;
+	}
+
 	_lookup_options(key, cur) {
-		const scopeOk = (r) => this._is_counterparty_key(key) || this._row_context_ok(r);
+		const scopeOk = (r) => this._row_context_ok(r) && this._company_scope_ok(key, r);
 		const rows = (((this.ctx && this.ctx.lookups) || {})[key] || []).filter(scopeOk);
 		return rows.map((r) =>
 			`<option value="${r.name}" ${r.name === cur ? "selected" : ""}>${frappe.utils.escape_html(this.lookup_label(r))}</option>`).join("");
@@ -1066,7 +1082,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			const opts = [];
 			mergeKeys.forEach((k) => {
 				(((this.ctx && this.ctx.lookups) || {})[k] || [])
-					.filter((r) => this._is_counterparty_key(k) || this._row_context_ok(r))
+					.filter((r) => this._row_context_ok(r) && this._company_scope_ok(k, r))
 					.forEach((r) => {
 						if (seen.has(r.name)) return;
 						seen.add(r.name);
