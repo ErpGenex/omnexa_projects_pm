@@ -1,5 +1,10 @@
 frappe.provide("omnexa_projects_pm");
 
+// Frappe 15 removed frappe.utils.cint — polyfill so every row handler works.
+if (!frappe.utils.cint) {
+	frappe.utils.cint = function (v) { return parseInt(v, 10) || 0; };
+}
+
 /**
  * Generic Project Wizard — omnexa_projects_pm
  * Visual/UX pattern cloned from the Construction Project Wizard;
@@ -25,7 +30,27 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		];
 		this.make_layout();
 		this.render_loading_skeleton();
+		this._bind_error_trap();
 		this.load();
+	}
+
+	// report uncaught client errors to Error Log — silent JS failures are
+	// otherwise invisible to support.
+	_bind_error_trap() {
+		if (this._error_trap_bound) return;
+		this._error_trap_bound = true;
+		window.addEventListener("error", (e) => {
+			try {
+				frappe.call({
+					method: "omnexa_projects_pm.wizard.wizard_api.log_js_error",
+					args: {
+						step: this.step || 0,
+						message: String((e && e.message) || ""),
+						stack: String((e && e.error && e.error.stack) || "").slice(0, 3000),
+					},
+				});
+			} catch (err) { /* never break the page for telemetry */ }
+		});
 	}
 
 	// ── i18n helper (falls back to key) ──────────────────────────────────
@@ -369,6 +394,16 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			fn.call(this);
 		} catch (err) {
 			console.error("[ProjectWizard] render_step" + this.step + " failed:", err);
+			try {
+				frappe.call({
+					method: "omnexa_projects_pm.wizard.wizard_api.log_js_error",
+					args: {
+						step: this.step,
+						message: "render_step" + this.step + ": " + String(err && err.message || err),
+						stack: String(err && err.stack || "").slice(0, 3000),
+					},
+				});
+			} catch (e2) { /* ignore */ }
 			this.set_step_body(`
 				<div class="alert alert-danger">
 					${this.t("Could not render this step.")} ${frappe.utils.escape_html(String(err && err.message || err))}
@@ -1228,7 +1263,8 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			const col = $el.data("col");
 			s[col] = (numCols.includes(col) && $el.val() !== "") ? parseFloat($el.val()) : ($el.val() === "" && numCols.includes(col) ? null : $el.val());
 		});
-		const milestoneOf = ($el) => {
+		const milestoneOf = (el) => {
+			const $el = $(el);
 			const s = stages[frappe.utils.cint($el.data("s"))];
 			const m = s && s.milestones ? s.milestones[frappe.utils.cint($el.data("m"))] : null;
 			return { s, m };

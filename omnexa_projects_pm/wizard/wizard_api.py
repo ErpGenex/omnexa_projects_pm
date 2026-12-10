@@ -337,6 +337,19 @@ def preview_stages(setup_name: str) -> dict:
 
 
 @frappe.whitelist()
+def log_js_error(step: int | str = 0, message: str = "", stack: str = "") -> dict:
+	"""Receive client-side wizard errors into Error Log for diagnosis."""
+	try:
+		frappe.log_error(
+			title=f"ProjectWizard JS error (step {cint(step)})",
+			message=f"{message}\n\n{stack}"[:60000],
+		)
+	except Exception:
+		pass
+	return {"ok": True}
+
+
+@frappe.whitelist()
 def generate_project(setup_name: str, force: int | str = 0) -> dict:
 	"""Materialize the wizard draft into a real Project."""
 	from omnexa_projects_pm.wizard.project_bundle import create_project_from_setup
