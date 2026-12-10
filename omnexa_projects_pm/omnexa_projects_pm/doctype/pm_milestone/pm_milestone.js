@@ -1,20 +1,35 @@
 // PM Milestone — strict hierarchy: Stage -> Milestone -> Task
-// A milestone must belong to a project stage of the same contract.
+// The stage is picked FIRST; the Project Contract (project) is derived
+// server-side and shown read-only.
 
 frappe.ui.form.on("PM Milestone", {
 	refresh(frm) {
-		// Only stages bound to this milestone's contract are selectable.
+		// Stages are searchable across contracts (contract shown in description).
 		frm.set_query("stage", () => ({
 			query: "omnexa_projects_pm.api.search_project_stages_for_link",
-			filters: { project_contract: frm.doc.project },
+			filters: { company: frm.doc.company || "" },
 		}));
-		frm.set_df_property("stage", "reqd", 1);
+	},
+
+	stage(frm) {
+		if (!frm.doc.stage) return;
+		frappe.call({
+			method: "omnexa_projects_pm.api.get_stage_context",
+			args: { stage_name: frm.doc.stage },
+			callback(r) {
+				const ctx = r.message || {};
+				if (ctx.project_contract) frm.set_value("project", ctx.project_contract);
+				if (ctx.company) frm.set_value("company", ctx.company);
+				if (ctx.branch) frm.set_value("branch", ctx.branch);
+				if (ctx.activity) frm.set_value("activity", ctx.activity);
+			},
+		});
 	},
 
 	validate(frm) {
-		if (!frm.doc.stage) {
+		if (!frm.doc.stage && !frm.doc.project) {
 			frappe.throw(
-				__("Stage is required — a milestone must belong to a project stage (Stage → Milestone → Task).")
+				__("Select a Stage first — the Project Contract is derived from it.")
 			);
 		}
 	},

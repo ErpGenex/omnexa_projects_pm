@@ -13,6 +13,7 @@ from omnexa_projects_pm.pm_approvals import (
 
 class PMMilestone(Document):
 	def validate(self):
+		self._derive_contract_from_stage()
 		apply_pm_scope(self)
 		validate_linked_pm_wbs_task(self.project, self.related_wbs_task, label="Related WBS Task")
 		self._validate_milestone_lifecycle_controls()
@@ -24,6 +25,37 @@ class PMMilestone(Document):
 			elif stage_completion_requires_approval() and not self.approved_by:
 				require_pm_approver(_("complete a milestone"))
 			stamp_approval(self)
+
+	def _derive_contract_from_stage(self):
+		"""Contract is derived from the selected stage (hierarchy anchor).
+
+		UI picks Stage first; ``project`` (Project Contract) is filled
+		server-side so stage → contract → scope always stay consistent.
+		Legacy docs that only carry ``project`` get attached to the
+		contract's first stage.
+		"""
+		if self.stage:
+			contract = frappe.db.get_value("PM Project Stage", self.stage, "project_contract")
+			if not contract:
+				proj = frappe.db.get_value("PM Project Stage", self.stage, "project")
+				contract = frappe.db.get_value(
+					"Project Contract", {"project": proj, "docstatus": ["<", 2]}, "name"
+				) if proj else None
+			if contract:
+				self.project = contract
+		elif self.project and not self.stage and self.is_new():
+			stage = frappe.db.get_value(
+				"PM Project Stage",
+				{"project_contract": self.project, "docstatus": ["<", 2]},
+				"name", order_by="sequence_no, creation",
+			)
+			if stage:
+				self.stage = stage
+		if not self.project:
+			frappe.throw(
+				_("Select a Stage first — the Project Contract is derived from it."),
+				title=_("Validation"),
+			)
 
 	def _validate_milestone_lifecycle_controls(self):
 		if self.status == "Completed":

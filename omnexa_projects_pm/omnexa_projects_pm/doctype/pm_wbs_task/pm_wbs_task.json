@@ -65,22 +65,33 @@
   {
    "fieldname": "tab_break_overview",
    "fieldtype": "Tab Break",
-   "label": "Overview"
+   "label": "Overview",
+   "idx": 1
   },
   {
    "fieldname": "tab_break_1",
    "fieldtype": "Tab Break",
-   "label": "Details"
+   "label": "Details",
+   "idx": 2
   },
   {
    "fieldname": "tab_break_2",
    "fieldtype": "Tab Break",
-   "label": "Further"
+   "label": "Further",
+   "idx": 3
   },
   {
    "fieldname": "tab_break_3",
    "fieldtype": "Tab Break",
-   "label": "Posting"
+   "label": "Posting",
+   "idx": 4
+  },
+  {
+   "fieldname": "milestone",
+   "fieldtype": "Link",
+   "label": "Milestone",
+   "options": "PM Milestone",
+   "idx": 5
   },
   {
    "fieldname": "project",
@@ -88,126 +99,149 @@
    "label": "Project Contract",
    "options": "Project Contract",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "idx": 6,
+   "read_only": 1
   },
   {
    "fieldname": "task_name",
    "fieldtype": "Data",
    "label": "Task Name",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "idx": 7
   },
   {
    "fieldname": "deliverable_summary",
    "fieldtype": "Small Text",
    "label": "Deliverable / Output",
-   "description": "Maps this WBS node to a named deliverable or output (ISO 21500 / PMBOK)."
+   "description": "Maps this WBS node to a named deliverable or output (ISO 21500 / PMBOK).",
+   "idx": 8
   },
   {
    "fieldname": "cost_code",
    "fieldtype": "Data",
    "label": "Cost Code",
-   "description": "Links WBS to BOQ/GL cost allocation."
+   "description": "Links WBS to BOQ/GL cost allocation.",
+   "idx": 9
   },
   {
    "fieldname": "boq_item",
    "fieldtype": "Link",
    "label": "BOQ Item",
-   "options": "BOQ Item"
+   "options": "BOQ Item",
+   "idx": 10
   },
   {
    "fieldname": "schedule_baseline_ref",
    "fieldtype": "Data",
    "label": "Schedule Baseline Ref",
-   "description": "Baseline task name for Construction Schedule sync."
+   "description": "Baseline task name for Construction Schedule sync.",
+   "idx": 11
   },
   {
    "fieldname": "parent_task",
    "fieldtype": "Link",
    "label": "Parent Task",
-   "options": "PM WBS Task"
+   "options": "PM WBS Task",
+   "idx": 12
   },
   {
    "fieldname": "sequence_no",
    "fieldtype": "Int",
    "label": "Sequence",
    "default": "0",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "idx": 13
   },
   {
    "fieldname": "schedule_section",
    "fieldtype": "Section Break",
-   "label": "Schedule"
+   "label": "Schedule",
+   "idx": 14
   },
   {
    "fieldname": "planned_start",
    "fieldtype": "Date",
-   "label": "Planned Start"
+   "label": "Planned Start",
+   "idx": 15
   },
   {
    "fieldname": "planned_end",
    "fieldtype": "Date",
-   "label": "Planned End"
+   "label": "Planned End",
+   "idx": 16
   },
   {
    "fieldname": "baseline_start",
    "fieldtype": "Date",
-   "label": "Baseline Start"
+   "label": "Baseline Start",
+   "idx": 17
   },
   {
    "fieldname": "baseline_end",
    "fieldtype": "Date",
-   "label": "Baseline End"
+   "label": "Baseline End",
+   "idx": 18
   },
   {
    "fieldname": "actual_start",
    "fieldtype": "Date",
-   "label": "Actual Start"
+   "label": "Actual Start",
+   "idx": 19
   },
   {
    "fieldname": "actual_end",
    "fieldtype": "Date",
-   "label": "Actual End"
+   "label": "Actual End",
+   "idx": 20
   },
   {
    "fieldname": "cost_section",
    "fieldtype": "Section Break",
-   "label": "Cost and Progress"
+   "label": "Cost and Progress",
+   "idx": 21
   },
   {
    "fieldname": "planned_cost",
    "fieldtype": "Currency",
    "label": "Planned Cost",
-   "default": "0"
+   "default": "0",
+   "idx": 22
   },
   {
    "fieldname": "actual_cost",
    "fieldtype": "Currency",
    "label": "Actual Cost",
-   "default": "0"
+   "default": "0",
+   "idx": 23
   },
   {
    "fieldname": "progress_percent",
    "fieldtype": "Percent",
    "label": "Progress %",
-   "default": "0"
+   "default": "0",
+   "idx": 24
   },
   {
    "fieldname": "weight_percent",
    "fieldtype": "Percent",
    "label": "Weight %",
-   "description": "Relative weight for weighted progress calculation"
+   "description": "Relative weight for weighted progress calculation",
+   "idx": 25
   },
   {
    "fieldname": "dependencies_section",
    "fieldtype": "Section Break",
-   "label": "Dependencies and Status"
+   "label": "Dependencies and Status",
+   "idx": 26
   },
   {
    "fieldname": "dependencies",
    "fieldtype": "Table",
    "label": "Dependencies",
-   "options": "PM Task Dependency"
+   "options": "PM Task Dependency",
+   "idx": 27
   },
   {
    "fieldname": "status",
@@ -215,86 +249,94 @@
    "label": "Status",
    "options": "Draft\nPlanned\nReady\nIn Progress\nUnder Review\nApproved\nCompleted\nOn Hold\nDelayed\nCancelled",
    "default": "Planned",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "idx": 28
   },
   {
    "fieldname": "delay_reason",
    "fieldtype": "Small Text",
    "label": "Delay / Hold Reason",
-   "depends_on": "eval:doc.status=='On Hold'||doc.status=='Delayed'"
+   "depends_on": "eval:doc.status=='On Hold'||doc.status=='Delayed'",
+   "idx": 29
   },
   {
    "fieldname": "reporting_tag",
    "fieldtype": "Data",
-   "label": "Reporting Tag"
+   "label": "Reporting Tag",
+   "idx": 30
   },
   {
    "fieldname": "cost_center",
    "fieldtype": "Link",
    "label": "Cost Center",
-   "options": "Cost Center"
+   "options": "Cost Center",
+   "idx": 31
   },
   {
    "fieldname": "expense_account",
    "fieldtype": "Link",
    "label": "Expense Account",
-   "options": "Chart of Account"
+   "options": "Chart of Account",
+   "idx": 32
   },
   {
    "fieldname": "item",
    "fieldtype": "Link",
    "label": "Item",
-   "options": "Item"
+   "options": "Item",
+   "idx": 33
   },
   {
    "fieldname": "responsible_party",
    "fieldtype": "Link",
    "label": "Responsible Party",
-   "options": "Party"
-  },
-  {
-   "fieldname": "milestone",
-   "fieldtype": "Link",
-   "label": "Milestone",
-   "options": "PM Milestone"
+   "options": "Party",
+   "idx": 34
   },
   {
    "fieldname": "remaining_duration",
    "fieldtype": "Int",
-   "label": "Remaining Duration (days)"
+   "label": "Remaining Duration (days)",
+   "idx": 35
   },
   {
    "fieldname": "estimated_duration",
    "fieldtype": "Int",
-   "label": "Estimated Duration (days)"
+   "label": "Estimated Duration (days)",
+   "idx": 36
   },
   {
    "fieldname": "forecast_cost",
    "fieldtype": "Currency",
-   "label": "Forecast Cost"
+   "label": "Forecast Cost",
+   "idx": 37
   },
   {
    "fieldname": "actual_hours",
    "fieldtype": "Float",
-   "label": "Actual Hours"
+   "label": "Actual Hours",
+   "idx": 38
   },
   {
    "fieldname": "planned_hours",
    "fieldtype": "Float",
-   "label": "Planned Hours"
+   "label": "Planned Hours",
+   "idx": 39
   },
   {
    "fieldname": "priority",
    "fieldtype": "Select",
    "label": "Priority",
-   "options": "Low\nMedium\nHigh\nCritical"
+   "options": "Low\nMedium\nHigh\nCritical",
+   "idx": 40
   },
   {
    "fieldname": "stage",
    "fieldtype": "Link",
    "label": "Stage",
    "options": "PM Project Stage",
-   "description": "Derived from milestone when set; required for stage-level rollup."
+   "description": "Derived from milestone when set; required for stage-level rollup.",
+   "idx": 41
   },
   {
    "fieldname": "company",
@@ -305,7 +347,8 @@
    "in_list_view": 1,
    "hidden": 1,
    "read_only": 1,
-   "in_standard_filter": 0
+   "in_standard_filter": 0,
+   "idx": 42
   },
   {
    "fieldname": "branch",
@@ -316,32 +359,38 @@
    "in_list_view": 1,
    "hidden": 1,
    "read_only": 1,
-   "in_standard_filter": 0
+   "in_standard_filter": 0,
+   "idx": 43
   },
   {
    "fieldname": "activity",
    "fieldtype": "Link",
    "label": "Activity",
    "options": "Activity",
-   "read_only": 1
+   "read_only": 1,
+   "idx": 44
   },
   {
    "fieldname": "owner_user",
    "fieldtype": "Link",
    "label": "Owner",
-   "options": "User"
+   "options": "User",
+   "idx": 45
   },
   {
    "fieldname": "column_break_omnexa_1",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "idx": 46
   },
   {
    "fieldname": "column_break_omnexa_2",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "idx": 47
   },
   {
    "fieldname": "column_break_omnexa_3",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "idx": 48
   },
   {
    "fieldname": "attachments_section",
@@ -364,7 +413,8 @@
    "bold": 0,
    "fetch_if_empty": 0,
    "collapsible": 0,
-   "permlevel": 0
+   "permlevel": 0,
+   "idx": 49
   },
   {
    "fieldname": "supporting_attachment",
@@ -387,7 +437,8 @@
    "bold": 0,
    "fetch_if_empty": 0,
    "collapsible": 0,
-   "permlevel": 0
+   "permlevel": 0,
+   "idx": 50
   },
   {
    "fieldname": "p6_activity_id",
@@ -410,7 +461,8 @@
    "bold": 0,
    "fetch_if_empty": 0,
    "collapsible": 0,
-   "permlevel": 0
+   "permlevel": 0,
+   "idx": 51
   },
   {
    "fieldname": "p6_activity_object_id",
@@ -433,7 +485,8 @@
    "bold": 0,
    "fetch_if_empty": 0,
    "collapsible": 0,
-   "permlevel": 0
+   "permlevel": 0,
+   "idx": 52
   },
   {
    "fieldname": "p6_last_sync",
@@ -456,7 +509,8 @@
    "bold": 0,
    "fetch_if_empty": 0,
    "collapsible": 0,
-   "permlevel": 0
+   "permlevel": 0,
+   "idx": 53
   },
   {
    "fieldname": "p6_sync_status",
@@ -481,7 +535,8 @@
    "bold": 0,
    "fetch_if_empty": 0,
    "collapsible": 0,
-   "permlevel": 0
+   "permlevel": 0,
+   "idx": 54
   },
   {
    "fieldname": "cost_category",
@@ -489,7 +544,8 @@
    "label": "Cost Category",
    "options": "Direct Material\nDirect Labor\nEquipment\nSubcontractor\nProcurement\nTransportation\nOperational\nOther Direct\nAllocated Indirect\nOverhead\nOther",
    "insert_after": "cost_code",
-   "description": "Cost category per ISO 21508 / PMBOK cost management."
+   "description": "Cost category per ISO 21508 / PMBOK cost management.",
+   "idx": 55
   }
  ],
  "links": [

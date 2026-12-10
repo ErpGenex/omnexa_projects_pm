@@ -39,12 +39,23 @@
   {
    "fieldname": "tab_break_overview",
    "fieldtype": "Tab Break",
-   "label": "Overview"
+   "label": "Overview",
+   "idx": 1
   },
   {
    "fieldname": "tab_break_1",
    "fieldtype": "Tab Break",
-   "label": "Details"
+   "label": "Details",
+   "idx": 2
+  },
+  {
+   "fieldname": "stage",
+   "fieldtype": "Link",
+   "label": "Stage",
+   "options": "PM Project Stage",
+   "insert_after": "project",
+   "idx": 3,
+   "reqd": 0
   },
   {
    "fieldname": "project",
@@ -52,64 +63,76 @@
    "label": "Project Contract",
    "options": "Project Contract",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "idx": 4,
+   "read_only": 1
   },
   {
    "fieldname": "milestone_name",
    "fieldtype": "Data",
    "label": "Milestone Name",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "idx": 5
   },
   {
    "fieldname": "schedule_section",
    "fieldtype": "Section Break",
-   "label": "Schedule Integration"
+   "label": "Schedule Integration",
+   "idx": 6
   },
   {
    "fieldname": "related_wbs_task",
    "fieldtype": "Link",
    "label": "Related WBS Task",
    "options": "PM WBS Task",
-   "description": "Optional link to the WBS node this milestone tracks."
+   "description": "Optional link to the WBS node this milestone tracks.",
+   "idx": 7
   },
   {
    "fieldname": "planned_date",
    "fieldtype": "Date",
    "label": "Planned Date",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "idx": 8
   },
   {
    "fieldname": "requires_approval",
    "fieldtype": "Check",
-   "label": "Requires Formal Approval"
+   "label": "Requires Formal Approval",
+   "idx": 9
   },
   {
    "fieldname": "responsible_user",
    "fieldtype": "Link",
    "label": "Responsible Owner",
-   "options": "User"
+   "options": "User",
+   "idx": 10
   },
   {
    "fieldname": "forecast_date",
    "fieldtype": "Date",
-   "label": "Forecast Date"
+   "label": "Forecast Date",
+   "idx": 11
   },
   {
    "fieldname": "is_critical",
    "fieldtype": "Check",
-   "label": "Critical Milestone"
+   "label": "Critical Milestone",
+   "idx": 12
   },
   {
    "fieldname": "actual_date",
    "fieldtype": "Date",
-   "label": "Actual Date"
+   "label": "Actual Date",
+   "idx": 13
   },
   {
    "fieldname": "weight_percent",
    "fieldtype": "Percent",
    "label": "Weight %",
-   "default": "0"
+   "default": "0",
+   "idx": 14
   },
   {
    "fieldname": "status",
@@ -117,28 +140,33 @@
    "label": "Status",
    "options": "Planned\nIn Progress\nCompleted\nDelayed",
    "default": "Planned",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "idx": 15
   },
   {
    "fieldname": "acceptance_criteria",
    "fieldtype": "Small Text",
-   "label": "Acceptance Criteria"
+   "label": "Acceptance Criteria",
+   "idx": 16
   },
   {
    "fieldname": "approved_by",
    "fieldtype": "Link",
    "label": "Approved By",
-   "options": "User"
+   "options": "User",
+   "idx": 17
   },
   {
    "fieldname": "approved_on",
    "fieldtype": "Date",
-   "label": "Approved On"
+   "label": "Approved On",
+   "idx": 18
   },
   {
    "fieldname": "acceptance_document",
    "fieldtype": "Attach",
-   "label": "Acceptance Document"
+   "label": "Acceptance Document",
+   "idx": 19
   },
   {
    "fieldname": "company",
@@ -149,7 +177,8 @@
    "in_list_view": 1,
    "hidden": 1,
    "read_only": 1,
-   "in_standard_filter": 0
+   "in_standard_filter": 0,
+   "idx": 20
   },
   {
    "fieldname": "branch",
@@ -160,18 +189,21 @@
    "in_list_view": 1,
    "hidden": 1,
    "read_only": 1,
-   "in_standard_filter": 0
+   "in_standard_filter": 0,
+   "idx": 21
   },
   {
    "fieldname": "activity",
    "fieldtype": "Link",
    "label": "Activity",
    "options": "Activity",
-   "read_only": 1
+   "read_only": 1,
+   "idx": 22
   },
   {
    "fieldname": "column_break_omnexa_1",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "idx": 23
   },
   {
    "fieldname": "attachments_section",
@@ -194,7 +226,8 @@
    "bold": 0,
    "fetch_if_empty": 0,
    "collapsible": 0,
-   "permlevel": 0
+   "permlevel": 0,
+   "idx": 24
   },
   {
    "fieldname": "supporting_attachment",
@@ -217,42 +250,40 @@
    "bold": 0,
    "fetch_if_empty": 0,
    "collapsible": 0,
-   "permlevel": 0
-  },
-  {
-   "fieldname": "stage",
-   "fieldtype": "Link",
-   "label": "Stage",
-   "options": "PM Project Stage",
-   "insert_after": "project"
+   "permlevel": 0,
+   "idx": 25
   },
   {
    "fieldname": "progress_percent",
    "fieldtype": "Percent",
    "label": "Progress %",
    "read_only": 1,
-   "insert_after": "weight_percent"
+   "insert_after": "weight_percent",
+   "idx": 26
   },
   {
    "fieldname": "planned_cost",
    "fieldtype": "Currency",
    "label": "Planned Cost",
    "read_only": 1,
-   "insert_after": "progress_percent"
+   "insert_after": "progress_percent",
+   "idx": 27
   },
   {
    "fieldname": "actual_cost",
    "fieldtype": "Currency",
    "label": "Actual Cost",
    "read_only": 1,
-   "insert_after": "planned_cost"
+   "insert_after": "planned_cost",
+   "idx": 28
   },
   {
    "fieldname": "cost_breakdown",
    "fieldtype": "JSON",
    "label": "Cost Breakdown",
    "read_only": 1,
-   "insert_after": "actual_cost"
+   "insert_after": "actual_cost",
+   "idx": 29
   }
  ],
  "module": "Omnexa Projects PM",

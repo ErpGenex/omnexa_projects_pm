@@ -26,6 +26,7 @@ _TERMINAL = {"Completed", "Cancelled"}
 
 class PMWBSTask(Document):
 	def validate(self):
+		self._derive_project()
 		apply_pm_scope(self)
 		before = self.get_doc_before_save()
 		old_status = before.status if before else None
@@ -75,6 +76,25 @@ class PMWBSTask(Document):
 			self.actual_start = nowdate()
 		if self.status in _TERMINAL and not self.actual_end:
 			self.actual_end = nowdate()
+
+	def _derive_project(self):
+		"""Contract is derived from the hierarchy anchor (milestone → stage →
+		parent task). ``project`` is read-only in the UI; server-side writers
+		(e.g. BOQ sync) may still set it directly when no anchor exists yet."""
+		proj = None
+		if self.milestone:
+			proj = frappe.db.get_value("PM Milestone", self.milestone, "project")
+		if not proj and self.stage:
+			proj = frappe.db.get_value("PM Project Stage", self.stage, "project_contract")
+		if not proj and self.parent_task:
+			proj = frappe.db.get_value("PM WBS Task", self.parent_task, "project")
+		if proj:
+			self.project = proj
+		elif not self.project:
+			frappe.throw(
+				_("Select a Milestone (or Stage / Parent Task) first — the Project Contract is derived from it."),
+				title=_("Validation"),
+			)
 
 	def _derive_stage(self):
 		"""Stage is derived from the milestone; kept in sync for rollups."""

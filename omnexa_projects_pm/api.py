@@ -256,41 +256,91 @@ def search_project_stages_for_link(
 		doctype, txt, searchfield, start, page_length, filters, **kw
 	)
 	contract = kw.get("project_contract")
-	if not contract:
-		return []
-	project_name = frappe.db.get_value("Project Contract", contract, "project")
-	fields = ["name", "stage_name", "stage_name_ar", "stage_code", "stage_type", "sequence_no", "status"]
-	rows = frappe.get_list(
-		"PM Project Stage",
-		filters={"project_contract": contract, "docstatus": ["<", 2]},
-		fields=fields,
-		order_by="sequence_no, creation",
-		limit_page_length=500,
-	)
-	if project_name:
-		linked = {r.name for r in rows}
-		extra = frappe.get_list(
+	fields = ["name", "stage_name", "stage_name_ar", "stage_code", "stage_type", "sequence_no", "status", "project_contract"]
+	if contract:
+		project_name = frappe.db.get_value("Project Contract", contract, "project")
+		rows = frappe.get_list(
 			"PM Project Stage",
-			filters={
-				"project": project_name,
-				"docstatus": ["<", 2],
-				"project_contract": ["in", ["", None]],
-			},
+			filters={"project_contract": contract, "docstatus": ["<", 2]},
 			fields=fields,
 			order_by="sequence_no, creation",
 			limit_page_length=500,
 		)
-		rows += [r for r in extra if r.name not in linked]
+		if project_name:
+			linked = {r.name for r in rows}
+			extra = frappe.get_list(
+				"PM Project Stage",
+				filters={
+					"project": project_name,
+					"docstatus": ["<", 2],
+					"project_contract": ["in", ["", None]],
+				},
+				fields=fields,
+				order_by="sequence_no, creation",
+				limit_page_length=500,
+			)
+			rows += [r for r in extra if r.name not in linked]
+	else:
+		# Hierarchy-first UX: stage is picked before the contract, so search
+		# across all contracts (optionally narrowed by company).
+		filters = {"docstatus": ["<", 2]}
+		company = kw.get("company")
+		if company:
+			filters["company"] = company
+		rows = frappe.get_list(
+			"PM Project Stage",
+			filters=filters,
+			fields=fields,
+			order_by="creation",
+			limit_page_length=500,
+		)
 	rows = _like_search(rows, txt, ["stage_name", "stage_name_ar", "stage_code"])
 	return [
-		{
-			"value": r.name,
-			"description": " · ".join(
-				p for p in [r.stage_name or r.name, r.stage_name_ar, r.stage_type] if p
+		(
+			r.name,
+			" · ".join(
+				p for p in [r.stage_name or r.name, r.stage_name_ar, r.project_contract] if p
 			),
-		}
+		)
 		for r in rows[start : start + page_length]
 	]
+
+
+@frappe.whitelist()
+def get_stage_context(stage_name: str) -> dict:
+	"""Return contract + org scope for a stage — used by milestone/task forms
+	to derive the read-only ``project`` field as soon as a stage is picked."""
+	if not stage_name or not frappe.db.exists("PM Project Stage", stage_name):
+		return {}
+	row = frappe.db.get_value(
+		"PM Project Stage", stage_name,
+		["project_contract", "project", "company", "branch", "activity"], as_dict=True,
+	)
+	if not row:
+		return {}
+	contract = row.project_contract
+	if not contract and row.project:
+		contract = frappe.db.get_value(
+			"Project Contract", {"project": row.project, "docstatus": ["<", 2]}, "name"
+		)
+	company, branch = row.company, row.branch
+	activity = row.activity
+	if contract:
+		c = frappe.db.get_value(
+			"Project Contract", contract, ["project", "company", "branch"], as_dict=True
+		)
+		if c:
+			company = company or c.company
+			branch = branch or c.branch
+			if not activity and c.project:
+				activity = frappe.db.get_value("Project", c.project, "activity")
+	return {
+		"project_contract": contract,
+		"project": row.project,
+		"company": company,
+		"branch": branch,
+		"activity": activity,
+	}
 
 
 @frappe.whitelist()
@@ -302,20 +352,29 @@ def search_milestones_for_contract(
 		doctype, txt, searchfield, start, page_length, filters, **kw
 	)
 	contract = kw.get("project_contract")
-	if not contract:
-		return []
-	rows = frappe.get_list(
-		"PM Milestone",
-		filters={"project": contract, "docstatus": ["<", 2]},
-		fields=["name", "milestone_name", "status", "stage"],
-		order_by="creation",
-		limit_page_length=500,
-	)
+	fields = ["name", "milestone_name", "status", "stage", "project"]
+	if contract:
+		rows = frappe.get_list(
+			"PM Milestone",
+			filters={"project": contract, "docstatus": ["<", 2]},
+			fields=fields,
+			order_by="creation",
+			limit_page_length=500,
+		)
+	else:
+		# Hierarchy-first UX: milestone is picked before the contract.
+		rows = frappe.get_list(
+			"PM Milestone",
+			filters={"docstatus": ["<", 2]},
+			fields=fields,
+			order_by="creation",
+			limit_page_length=500,
+		)
 	rows = _like_search(rows, txt, ["milestone_name"])
 	return [
-		{
-			"value": r.name,
-			"description": " · ".join(p for p in [r.milestone_name or r.name, r.status] if p),
-		}
+		(
+			r.name,
+			" · ".join(p for p in [r.milestone_name or r.name, r.project, r.status] if p),
+		)
 		for r in rows[start : start + page_length]
 	]
