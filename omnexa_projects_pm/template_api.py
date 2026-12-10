@@ -217,7 +217,7 @@ def seed_default_templates() -> dict:
 				"weight_percent": weight, "depends_on_codes": deps,
 				"required_approval": 1 if seq == len(t["stages"]) else 0,
 			})
-		doc.insert()
+		doc.insert(ignore_permissions=True)
 		created.append(doc.name)
 	frappe.db.commit()
 	return {"created": created, "total": frappe.db.count("PM Project Template")}

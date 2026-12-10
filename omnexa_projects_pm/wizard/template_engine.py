@@ -369,6 +369,15 @@ def seed_generic_templates() -> dict:
 	"""Idempotently create/refresh system templates + wizard profiles."""
 	created, updated = [], []
 
+	# Core system templates (Construction / Marble / Finishing) live in
+	# template_api._DEFAULT_TEMPLATES — ensure they exist on any server
+	# before attaching wizard profiles below.
+	try:
+		from omnexa_projects_pm.template_api import seed_default_templates
+		seed_default_templates()
+	except Exception:
+		frappe.log_error(frappe.get_traceback(), "PM Template: seed_default_templates failed")
+
 	for code, profile in GENERIC_PROFILES.items():
 		if code in PROFILE_ONLY:
 			continue
