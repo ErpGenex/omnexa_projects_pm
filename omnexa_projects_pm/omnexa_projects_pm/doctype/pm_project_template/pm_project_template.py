@@ -7,6 +7,7 @@ from frappe.model.document import Document
 
 class PMProjectTemplate(Document):
 	def validate(self):
+		self.stage_count = len(self.stages or [])
 		codes = [(r.stage_code or "").strip() for r in self.stages]
 		if any(not c for c in codes):
 			frappe.throw(_("Every stage requires a Stage Code."), title=_("Validation"))

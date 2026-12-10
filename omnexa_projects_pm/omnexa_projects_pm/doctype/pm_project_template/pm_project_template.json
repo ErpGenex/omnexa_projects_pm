@@ -25,32 +25,45 @@
    "label": "Template Code",
    "reqd": 1,
    "unique": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "idx": 1
   },
   {
    "fieldname": "template_name",
    "fieldtype": "Data",
    "label": "Template Name (EN)",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "idx": 2
   },
   {
    "fieldname": "template_name_ar",
    "fieldtype": "Data",
    "label": "Template Name (AR)",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "idx": 3
   },
   {
    "fieldname": "project_type",
    "fieldtype": "Data",
    "label": "Project Type",
-   "description": "e.g. Construction, Marble Supply & Install, Fit-Out"
+   "description": "e.g. Construction, Marble Supply & Install, Fit-Out",
+   "idx": 4
+  },
+  {
+   "fieldname": "stage_count",
+   "fieldtype": "Int",
+   "label": "Stage Count",
+   "read_only": 1,
+   "in_list_view": 1,
+   "idx": 5
   },
   {
    "fieldname": "activity",
    "fieldtype": "Link",
    "label": "Business Activity",
-   "options": "Activity"
+   "options": "Activity",
+   "idx": 6
   },
   {
    "fieldname": "status",
@@ -59,40 +72,47 @@
    "options": "Active\nArchived",
    "default": "Active",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "idx": 7
   },
   {
    "fieldname": "is_system",
    "fieldtype": "Check",
-   "label": "System Template"
+   "label": "System Template",
+   "idx": 8
   },
   {
    "fieldname": "description",
    "fieldtype": "Small Text",
-   "label": "Description"
+   "label": "Description",
+   "idx": 9
   },
   {
    "fieldname": "stages",
    "fieldtype": "Table",
    "label": "Template Stages",
    "options": "PM Template Stage",
-   "reqd": 1
+   "reqd": 1,
+   "idx": 10
   },
   {
    "fieldname": "wizard_profile",
    "fieldtype": "Long Text",
    "label": "Wizard Profile (JSON)",
-   "description": "Generic project-wizard configuration: field groups and optional sections for this template."
+   "description": "Generic project-wizard configuration: field groups and optional sections for this template.",
+   "idx": 11
   },
   {
    "fieldname": "attachments_section",
    "fieldtype": "Section Break",
-   "label": "Attachments"
+   "label": "Attachments",
+   "idx": 12
   },
   {
    "fieldname": "supporting_attachment",
    "fieldtype": "Attach",
-   "label": "Supporting Attachment"
+   "label": "Supporting Attachment",
+   "idx": 13
   }
  ],
  "index_web_pages_for_search": 1,
