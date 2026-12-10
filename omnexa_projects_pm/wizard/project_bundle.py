@@ -603,6 +603,20 @@ def _create_stage_deliverables(contract_name: str | None, setup, stage_code: str
 	# set milestone weights, evenly otherwise — so every level of the
 	# Stage → Milestone → Task hierarchy carries real dates.
 	ms_list = [m for m in milestones if isinstance(m, dict) and (m.get("milestone_name") or "").strip()]
+	if not ms_list:
+		# Fully automatic: an empty stage still gets one milestone + one
+		# task named after the stage so the hierarchy is never hollow.
+		fallback = (stage.get("stage_name") or "").strip() or stage_code
+		ms_list = [{"milestone_name": fallback, "weight_percent": None,
+		            "tasks": [{"task_name": fallback, "weight_percent": 100}]}]
+	else:
+		# Milestones without tasks get a single default task so every
+		# milestone anchors at least one WBS task.
+		for m in ms_list:
+			mt = [t for t in (m.get("tasks") or []) if isinstance(t, dict) and (t.get("task_name") or "").strip()]
+			if not mt:
+				mt = [{"task_name": (m.get("milestone_name") or "").strip(), "weight_percent": 100}]
+			m["tasks"] = mt
 	ms_weight = sum(flt(m.get("weight_percent")) for m in ms_list)
 	ms_cursor = getdate(sd)
 	for m in ms_list:

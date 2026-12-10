@@ -104,7 +104,7 @@ def get_control_center(project: str) -> dict:
 	payload = {"project": project_name, "contract": contract_name}
 	payload["header"] = _header(project_name, contract_name)
 	payload["kpis"] = _kpis(project_name, contract_name)
-	payload["stages"] = _stages(contract_name)
+	payload["stages"] = _stages(contract_name, project_name)
 	payload["tasks"] = _tasks(contract_name)
 	payload["boq"] = _boq(contract_name)
 	payload["budget"] = _budget(project_name)
@@ -272,27 +272,60 @@ def _kpis(project_name, contract_name):
 	return k
 
 
-def _stages(contract_name):
-	if not (contract_name and _has_doctype("PM WBS Task")):
-		return []
-	rows = frappe.db.sql(
-		"""SELECT name, task_name, status, progress_percent, planned_start, planned_end,
-		          actual_start, actual_end, planned_cost, actual_cost, sequence_no
-		   FROM `tabPM WBS Task`
-		   WHERE project=%s AND parent_task IS NULL AND docstatus<2
-		   ORDER BY sequence_no, planned_start""",
-		(contract_name,), as_dict=True)
+def _stages(contract_name, project_name=None):
+	"""Stage list = PM Project Stage rows (canonical) + orphan WBS root tasks.
+
+	The wizard writes ``PM Project Stage`` per template stage; WBS tasks only
+	exist when the user adds milestones/tasks.  Show the real stages either
+	way, and keep legacy WBS-root "stages" that are not linked to a PM stage.
+	"""
 	out = []
-	for r in rows:
-		out.append({
-			"name": r.name, "title": r.task_name, "status": r.status,
-			"progress": flt(r.progress_percent),
-			"planned_start": str(r.planned_start or ""), "planned_end": str(r.planned_end or ""),
-			"actual_start": str(r.actual_start or ""), "actual_end": str(r.actual_end or ""),
-			"planned_cost": flt(r.planned_cost), "actual_cost": flt(r.actual_cost),
-			"overdue": bool(r.planned_end and getdate(r.planned_end) < getdate(today())
-			                and r.status not in ("Completed", "Cancelled")),
-		})
+	pm_stage_names = set()
+	if project_name and _has_doctype("PM Project Stage"):
+		for r in frappe.db.sql(
+			"""SELECT name, stage_name, stage_name_ar, status, sequence_no,
+			          progress_percent, planned_start, planned_end,
+			          actual_start, actual_end, planned_cost, actual_cost
+			   FROM `tabPM Project Stage`
+			   WHERE project=%s AND docstatus<2
+			   ORDER BY sequence_no, planned_start""",
+			(project_name,), as_dict=True):
+			pm_stage_names.add(r.name)
+			out.append({
+				"name": r.name,
+				"title": r.stage_name_ar or r.stage_name or r.name,
+				"title_en": r.stage_name,
+				"link_doctype": "PM Project Stage",
+				"status": r.status,
+				"progress": flt(r.progress_percent),
+				"planned_start": str(r.planned_start or ""), "planned_end": str(r.planned_end or ""),
+				"actual_start": str(r.actual_start or ""), "actual_end": str(r.actual_end or ""),
+				"planned_cost": flt(r.planned_cost), "actual_cost": flt(r.actual_cost),
+				"overdue": bool(r.planned_end and getdate(r.planned_end) < getdate(today())
+				                and r.status not in ("Completed", "Cancelled")),
+			})
+	if contract_name and _has_doctype("PM WBS Task"):
+		rows = frappe.db.sql(
+			"""SELECT name, task_name, status, progress_percent, planned_start, planned_end,
+			          actual_start, actual_end, planned_cost, actual_cost, sequence_no, stage
+			   FROM `tabPM WBS Task`
+			   WHERE project=%s AND parent_task IS NULL AND docstatus<2
+			   ORDER BY sequence_no, planned_start""",
+			(contract_name,), as_dict=True)
+		for r in rows:
+			# skip WBS roots already represented by a PM Project Stage link
+			if r.stage and r.stage in pm_stage_names:
+				continue
+			out.append({
+				"name": r.name, "title": r.task_name, "link_doctype": "PM WBS Task",
+				"status": r.status,
+				"progress": flt(r.progress_percent),
+				"planned_start": str(r.planned_start or ""), "planned_end": str(r.planned_end or ""),
+				"actual_start": str(r.actual_start or ""), "actual_end": str(r.actual_end or ""),
+				"planned_cost": flt(r.planned_cost), "actual_cost": flt(r.actual_cost),
+				"overdue": bool(r.planned_end and getdate(r.planned_end) < getdate(today())
+				                and r.status not in ("Completed", "Cancelled")),
+			})
 	return out
 
 

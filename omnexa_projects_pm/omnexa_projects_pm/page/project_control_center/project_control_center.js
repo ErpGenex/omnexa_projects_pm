@@ -426,7 +426,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			html += `<h5>${__("Project Stages")}</h5><div class="pcc-stage-flow">`;
 			(d.stages || []).forEach((s) => {
 				const cls = s.status === "Completed" ? "done" : s.overdue ? "overdue" : (s.progress > 0 ? "active" : "");
-				html += `<div class="pcc-stage ${cls}" data-link="PM WBS Task|${esc(s.name)}">
+				html += `<div class="pcc-stage ${cls}" data-link="${esc(s.link_doctype || "PM WBS Task")}|${esc(s.name)}">
 					<div class="t">${esc(s.title)}</div>
 					<div class="s">${esc(s.status)} · ${flt(s.progress)}% · ${fmtDate(s.planned_start)}→${fmtDate(s.planned_end)}</div>
 					<div class="bar"><i style="width:${Math.min(100, flt(s.progress))}%"></i></div>
@@ -849,7 +849,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		let html = `<table class="pcc-table"><thead><tr><th>${__("Stage")}</th><th>${__("Status")}</th><th>${__("Progress")}</th><th>${__("Start")}</th><th>${__("End")}</th><th>${__("Planned Cost")}</th><th>${__("Actual Cost")}</th></tr></thead><tbody>`;
 		stages.forEach((s) => {
 			const cls = s.status === "Completed" ? "" : s.overdue ? "overdue" : "";
-			html += `<tr class="clickable ${cls}" data-link="PM WBS Task|${esc(s.name)}">
+			html += `<tr class="clickable ${cls}" data-link="${esc(s.link_doctype || "PM WBS Task")}|${esc(s.name)}">
 				<td>${esc(s.title)}</td><td>${esc(s.status)}</td><td>${flt(s.progress)}%</td>
 				<td>${fmtDate(s.planned_start)}</td><td>${fmtDate(s.planned_end)}</td>
 				<td>${fmtMoney(s.planned_cost)}</td><td>${fmtMoney(s.actual_cost)}</td></tr>`;
@@ -1116,7 +1116,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		}</tbody></table>`;
 		const stl = document.getElementById("an-stage-timeline");
 		if (stl && stages.length) stl.innerHTML = `<table class="pcc-table"><thead><tr><th>${__("Stage")}</th><th>${__("Start")}</th><th>${__("Finish")}</th><th>${__("Actual Start")}</th><th>${__("Actual End")}</th><th>${__("Progress")}</th><th>${__("Status")}</th></tr></thead><tbody>${
-			stages.map((s) => `<tr data-link="PM WBS Task|${esc(s.name)}" style="cursor:pointer"><td>${esc(s.label)}</td><td>${fmtDate(s.planned_start)}</td><td>${fmtDate(s.planned_end)}</td><td>${fmtDate(s.actual_start)}</td><td>${fmtDate(s.actual_end)}</td><td class="num">${flt(s.progress)}%</td><td>${esc(s.status)}</td></tr>`).join("")
+			stages.map((s) => `<tr data-link="${esc(s.link_doctype || "PM WBS Task")}|${esc(s.name)}" style="cursor:pointer"><td>${esc(s.label || s.title)}</td><td>${fmtDate(s.planned_start)}</td><td>${fmtDate(s.planned_end)}</td><td>${fmtDate(s.actual_start)}</td><td>${fmtDate(s.actual_end)}</td><td class="num">${flt(s.progress)}%</td><td>${esc(s.status)}</td></tr>`).join("")
 		}</tbody></table>`;
 		const td = document.getElementById("an-task-dist");
 		if (td && dist.length) anChart(td, "donut", dist.map((x) => x.status), [{ name: __("Tasks"), values: dist.map((x) => x.count) }]);
