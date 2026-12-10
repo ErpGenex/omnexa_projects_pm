@@ -24,6 +24,16 @@ def enforce_supported_frappe_version():
 		)
 
 
+def after_install():
+	"""Provision the 11 system project templates immediately on app install."""
+	try:
+		from omnexa_projects_pm.wizard.template_engine import seed_generic_templates
+
+		seed_generic_templates()
+	except Exception:
+		frappe.log_error(frappe.get_traceback(), "Omnexa Projects PM: template seed failed")
+
+
 def after_migrate():
 	try:
 		from omnexa_projects_pm.workspace.projects_workspace import sync_projects_workspace_menu

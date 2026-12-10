@@ -86,6 +86,7 @@ app_include_css = [
 
 before_install = "omnexa_projects_pm.omnexa_projects_pm.install.enforce_supported_frappe_version"
 before_migrate = "omnexa_projects_pm.omnexa_projects_pm.install.enforce_supported_frappe_version"
+after_install = "omnexa_projects_pm.omnexa_projects_pm.install.after_install"
 after_migrate = "omnexa_projects_pm.omnexa_projects_pm.install.after_migrate"
 
 # Uninstallation
