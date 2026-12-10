@@ -216,15 +216,15 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 	}
 
 	// ── context strip (company/branch/activity) ──────────────────────────
-	_branch_rows() {
+	_branch_rows(co) {
 		const lookups = (this.ctx && this.ctx.lookups) || {};
-		const co = this._current_company();
+		co = co !== undefined ? co : this._current_company();
 		return (lookups.branches || []).filter((r) => !co || !r.company || r.company === co);
 	}
 
-	_activity_rows() {
+	_activity_rows(br) {
 		const lookups = (this.ctx && this.ctx.lookups) || {};
-		const br = this._current_branch();
+		br = br !== undefined ? br : this._current_branch();
 		const assigned = new Set(
 			(lookups.branch_activities || [])
 				.filter((r) => !br || r.branch === br)
@@ -249,11 +249,11 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				</div>
 				<div class="wizard-context-field">
 					<label class="wizard-context-label">${this.t("Branch")}</label>
-					<select class="form-control ctx-branch"><option value="">—</option>${opts(this._branch_rows(), s.branch)}</select>
+					<select class="form-control ctx-branch"><option value="">—</option>${opts(this._branch_rows(s.company), s.branch)}</select>
 				</div>
 				<div class="wizard-context-field">
 					<label class="wizard-context-label">${this.t("Activity")}</label>
-					<select class="form-control ctx-activity"><option value="">—</option>${opts(this._activity_rows(), s.activity)}</select>
+					<select class="form-control ctx-activity"><option value="">—</option>${opts(this._activity_rows(s.branch), s.activity)}</select>
 				</div>
 				${s.name ? `<div class="wizard-context-chips"><span class="wizard-chip"><i class="fa fa-file-text-o"></i> <strong>${frappe.utils.escape_html(s.name)}</strong></span></div>` : ""}
 			</div>`);
@@ -833,9 +833,9 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 					<div class="wizard-field"><label>${this.t("Company")} <span class="text-danger">*</span></label>
 						<select class="form-control org-company">${orgOpts(lookups.companies, s.company, false)}</select></div>
 					<div class="wizard-field"><label>${this.t("Branch")} <span class="text-danger">*</span></label>
-						<select class="form-control org-branch">${orgOpts(this._branch_rows(), s.branch)}</select></div>
+						<select class="form-control org-branch">${orgOpts(this._branch_rows(s.company), s.branch)}</select></div>
 					<div class="wizard-field"><label>${this.t("Activity")}</label>
-						<select class="form-control org-activity">${orgOpts(this._activity_rows(), s.activity)}</select></div>
+						<select class="form-control org-activity">${orgOpts(this._activity_rows(s.branch), s.activity)}</select></div>
 				</div>
 			</div>
 			<div class="wizard-section">
