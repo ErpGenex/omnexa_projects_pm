@@ -594,6 +594,10 @@ def _create_stage_deliverables(contract_name: str | None, setup, stage_code: str
 		milestones = [{"milestone_name": k, "tasks": groups[k]} for k in order]
 	count = 0
 	stage_cost = 0.0
+	# Task weight_percent in the wizard is relative to its stage; PM WBS Task
+	# validates a single global sibling pool (<=100%), so normalize to project
+	# weight: stage% x task% / 100.
+	stage_weight = flt(stage.get("weight_percent"))
 	for m in milestones:
 		if not isinstance(m, dict):
 			continue
@@ -602,6 +606,7 @@ def _create_stage_deliverables(contract_name: str | None, setup, stage_code: str
 			continue
 		if not frappe.db.exists("DocType", "PM Milestone"):
 			break
+		mtasks = m.get("tasks") or []
 		ms_doc = frappe.get_doc({
 			"doctype": "PM Milestone",
 			"project": contract_name,
@@ -609,13 +614,14 @@ def _create_stage_deliverables(contract_name: str | None, setup, stage_code: str
 			"stage": stage_name,
 			"planned_date": sd,
 			"status": "Planned",
+			"weight_percent": round(stage_weight * sum(flt(t.get("weight_percent")) for t in mtasks if isinstance(t, dict)) / 100, 4) or None,
+			"planned_cost": sum(flt(t.get("planned_cost")) for t in mtasks if isinstance(t, dict)) or None,
 			"company": setup.company,
 			"branch": setup.branch,
 			"activity": setup.activity,
 		})
 		_wizard_insert(ms_doc)
-		mtasks = m.get("tasks") or []
-		count += _create_mileestone_tasks(contract_name, setup, stage_code, ms_doc.name, mtasks, sd, ed, stage_name=stage_name)
+		count += _create_milestone_tasks(contract_name, setup, stage_code, ms_doc.name, mtasks, sd, ed, stage_name=stage_name, stage_weight=stage_weight)
 		stage_cost += sum(flt(t.get("planned_cost")) for t in mtasks if isinstance(t, dict))
 	# roll task costs up to the stage so hierarchy totals stay consistent
 	if stage_name and stage_cost:
@@ -623,7 +629,7 @@ def _create_stage_deliverables(contract_name: str | None, setup, stage_code: str
 	return count
 
 
-def _create_mileestone_tasks(contract_name: str, setup, stage_code: str, milestone_name: str, tasks: list, sd, ed, stage_name: str | None = None) -> int:
+def _create_milestone_tasks(contract_name: str, setup, stage_code: str, milestone_name: str, tasks: list, sd, ed, stage_name: str | None = None, stage_weight: float = 0.0) -> int:
 	"""Create PM WBS Task rows anchored to a milestone (and its stage)."""
 	if not frappe.db.exists("DocType", "PM WBS Task"):
 		return 0
@@ -642,7 +648,7 @@ def _create_mileestone_tasks(contract_name: str, setup, stage_code: str, milesto
 			"stage": stage_name,
 			"planned_start": sd,
 			"planned_end": ed,
-			"weight_percent": flt(t.get("weight_percent")),
+			"weight_percent": round(stage_weight * flt(t.get("weight_percent")) / 100, 4) or None,
 			"progress_percent": 0,
 			"status": "Planned",
 			"sequence_no": cint(t.get("sequence_no")) or None,
