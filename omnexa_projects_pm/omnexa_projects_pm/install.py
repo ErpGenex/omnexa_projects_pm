@@ -31,3 +31,12 @@ def after_migrate():
 		sync_projects_workspace_menu(save=True)
 	except Exception:
 		frappe.log_error(frappe.get_traceback(), "Omnexa Projects PM: workspace sync failed")
+
+	# Provision the 11 system project templates on every server —
+	# idempotent: only creates missing templates, never overwrites edits.
+	try:
+		from omnexa_projects_pm.wizard.template_engine import seed_generic_templates
+
+		seed_generic_templates()
+	except Exception:
+		frappe.log_error(frappe.get_traceback(), "Omnexa Projects PM: template seed failed")
