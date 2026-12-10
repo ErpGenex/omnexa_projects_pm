@@ -123,7 +123,7 @@ def _lookup_scoped(doctype: str, fields: list, limit: int = 500, extra_filters: 
 	return _lookup(doctype, filters, fields, limit, or_filters=or_filters)
 
 
-def _party_profile_lookup(profile_doctype: str, limit: int = 300) -> list:
+def _party_profile_lookup(profile_doctype: str, company: str | None = None, limit: int = 300) -> list:
 	"""Subcontractor/Contractor Profile → Party rows for pickers."""
 	if not frappe.db.exists("DocType", profile_doctype):
 		return []
@@ -131,14 +131,12 @@ def _party_profile_lookup(profile_doctype: str, limit: int = 300) -> list:
 	party_names = [p.party for p in profiles if p.party]
 	if not party_names:
 		return []
-	scope = _scope_activity_filter()
-	if scope.get("name") == "__out_of_scope__":
-		return []
 	filters = {"name": ["in", party_names]}
-	or_filters = _activity_scope_or_filters(scope)
+	if company:
+		filters["company"] = company
 	return [
 		{"name": p.name, "supplier_name": p.party_name_en, "activity": p.activity}
-		for p in _lookup("Party", filters, ["name", "party_name_en", "activity"], limit, or_filters=or_filters)
+		for p in _lookup("Party", filters, ["name", "party_name_en", "activity"], limit)
 	]
 
 
@@ -197,11 +195,12 @@ def get_wizard_context(setup_name: str | None = None) -> dict:
 			# apps and are managed inside Company/Branch settings.
 			"activities": _lookup("Activity", {"status": "Active", "is_system": 0}, ["name", "activity_name_en", "activity_name_ar"], 200),
 			"customers": _lookup("Customer", party_filters, ["name", "customer_name", "customer_code", "activity", "branch"], 500),
-			"suppliers": _lookup_scoped("Supplier", ["name", "supplier_name", "supplier_code", "activity"], 500, {"status": "Active"}),
+			# Suppliers are counterparties too — company-scoped, not activity-scoped.
+			"suppliers": _lookup("Supplier", dict(party_filters), ["name", "supplier_name", "supplier_code", "activity"], 500),
 			"employees": _lookup_scoped("Employee", ["name", "employee_name", "activity"], 500, {"status": "Active"}),
-			"subcontractors": _party_profile_lookup("Subcontractor Profile"),
-			"contractors": _party_profile_lookup("Contractor Profile"),
-			"consultants": _party_profile_lookup("Consultant Profile"),
+			"subcontractors": _party_profile_lookup("Subcontractor Profile", party_company),
+			"contractors": _party_profile_lookup("Contractor Profile", party_company),
+			"consultants": _party_profile_lookup("Consultant Profile", party_company),
 			"templates": _lookup_scoped(
 				"PM Project Template",
 				["name", "template_name", "template_name_ar", "project_type", "activity"],

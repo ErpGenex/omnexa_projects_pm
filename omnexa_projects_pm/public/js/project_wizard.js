@@ -840,8 +840,16 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		return !dynamic;
 	}
 
+	// Counterparties are company-scoped server-side — never activity-filter them
+	// in pickers, or suppliers tagged to another activity would be hidden.
+	_is_counterparty_key(key) {
+		return ["customers", "suppliers", "subcontractors", "contractors", "consultants"]
+			.indexOf(key) !== -1;
+	}
+
 	_lookup_options(key, cur) {
-		const rows = (((this.ctx && this.ctx.lookups) || {})[key] || []).filter((r) => this._row_context_ok(r));
+		const scopeOk = (r) => this._is_counterparty_key(key) || this._row_context_ok(r);
+		const rows = (((this.ctx && this.ctx.lookups) || {})[key] || []).filter(scopeOk);
 		return rows.map((r) =>
 			`<option value="${r.name}" ${r.name === cur ? "selected" : ""}>${frappe.utils.escape_html(this.lookup_label(r))}</option>`).join("");
 	}
@@ -868,7 +876,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			const opts = [];
 			mergeKeys.forEach((k) => {
 				(((this.ctx && this.ctx.lookups) || {})[k] || [])
-					.filter((r) => this._row_context_ok(r))
+					.filter((r) => this._is_counterparty_key(k) || this._row_context_ok(r))
 					.forEach((r) => {
 						if (seen.has(r.name)) return;
 						seen.add(r.name);
@@ -881,7 +889,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		return `<input type="text" class="form-control ${cssPrefix}-party" data-idx="${idx}" value="${frappe.utils.escape_html(row.party || "")}">`;
 	}
 
-	bind_party_picker(stepKey, listKey, cssPrefix, extraCols) {
+	bind_party_picker(stepKey, listKey, cssPrefix, extraCols, defaultRow) {
 		const data = this.section_data(stepKey);
 		const rows = data[listKey] || [];
 		this.body.find(`.${cssPrefix}-del`).on("click", (e) => {
@@ -889,7 +897,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			this.render_step();
 		});
 		this.body.find(`.${cssPrefix}-add`).on("click", () => {
-			rows.push({});
+			rows.push(defaultRow || {});
 			this.render_step();
 		});
 		this.body.find(`.${cssPrefix}-type`).on("change", (e) => {
@@ -949,7 +957,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 						<textarea class="form-control pf-input" data-field="notes" rows="2">${frappe.utils.escape_html(this.fields_data("parties").notes || "")}</textarea></div>
 				</div>
 			</div>` : `<div class="alert alert-info">${this.t("No parties section for this template.")}</div>`}`);
-		this.bind_party_picker("parties", "parties", "pt", [["role", "pt-c"], ["contact", "pt-c"]]);
+		this.bind_party_picker("parties", "parties", "pt", [["role", "pt-c"], ["contact", "pt-c"]], { party_type: "Customer" });
 		this.bind_profile_inputs("parties");
 	}
 
@@ -1150,7 +1158,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				<button type="button" class="btn btn-xs btn-primary sp-add"><i class="fa fa-plus"></i> ${this.t("Add row")}</button>
 			</div>` : `<div class="alert alert-info">${this.t("No suppliers section for this template.")}</div>`}`);
 		const rows = data.suppliers;
-		this.body.find(".sp-add").on("click", () => { rows.push({}); this.render_step(); });
+		this.body.find(".sp-add").on("click", () => { rows.push({ party_type: "Supplier" }); this.render_step(); });
 		this.body.find(".sp-del").on("click", (e) => { rows.splice(frappe.utils.cint($(e.currentTarget).data("idx")), 1); this.render_step(); });
 		this.body.find(".sp-type").on("change", (e) => {
 			const i = frappe.utils.cint($(e.target).data("idx"));
