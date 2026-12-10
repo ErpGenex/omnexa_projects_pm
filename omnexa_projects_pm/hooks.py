@@ -28,7 +28,9 @@ required_apps = ["omnexa_core"]
 app_include_css = [
 	"/assets/omnexa_projects_pm/css/project_control_center.css?v=20261213a",
 ]
-# app_include_js = "/assets/omnexa_projects_pm/js/omnexa_projects_pm.js"
+app_include_js = [
+	"/assets/omnexa_projects_pm/js/pcc_return_button.js",
+]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/omnexa_projects_pm/css/omnexa_projects_pm.css"

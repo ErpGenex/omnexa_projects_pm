@@ -81,14 +81,24 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			cols.map((c) => cellHtml(c, r[c])).join("") + `</tr>`;
 	}
 
+	function _markPccReturn() {
+		// Lets the global return button (pcc_return_button.js) offer a way
+		// back to this control center from any form opened below.
+		try {
+			sessionStorage.setItem("pcc_return", JSON.stringify({ project: state.project || null, ts: Date.now() }));
+		} catch (e) { /* storage unavailable */ }
+	}
 	function openForm(dt, defaults) {
+		_markPccReturn();
 		frappe.route_options = defaults || {};
 		// "Form/<dt>" without a name resolves to the LIST route — a "new-*"
 		// docname is required to open the actual new-document form.
 		frappe.set_route("Form", dt, "new-" + frappe.router.slug(dt) + "-" + frappe.utils.get_random(6));
 	}
 	function openDoc(dt, name) {
-		if (name) frappe.set_route("Form", dt, name);
+		if (!name) return;
+		_markPccReturn();
+		frappe.set_route("Form", dt, name);
 	}
 
 	// ---------- selector ----------

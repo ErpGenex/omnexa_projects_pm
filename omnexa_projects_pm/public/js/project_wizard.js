@@ -84,9 +84,15 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			|| r.party_name_en || r.company_name || r.branch_name || r.activity_name_en || r.activity_name_ar
 			|| r.template_name || r.name || "";
 		// Counterparties display as "Name — Code" so the raw document ID
-		// (autoname hash) never shows in pickers.
+		// (autoname hash) never shows in pickers.  customer_code/supplier_code
+		// series are shared across companies (CUST-000001 exists under both
+		// MH-CUST-* and SM-CUST-*), so the unique docname is shown instead —
+		// it is itself a readable per-company code (MH-CUST-000007).
 		const code = r.customer_code || r.supplier_code || "";
-		return code ? `${base} — ${code}` : base;
+		// prefer the docname when it is itself a readable series code
+		// (MH-CUST-000007); fall back to the shared code otherwise.
+		const uid = code ? ((r.name && r.name.includes("-")) ? r.name : code) : "";
+		return uid ? `${base} — ${uid}` : base;
 	}
 
 	lookup_label_for(key, name) {
