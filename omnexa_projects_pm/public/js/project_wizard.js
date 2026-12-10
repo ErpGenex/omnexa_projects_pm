@@ -627,7 +627,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			size: "extra-large",
 		});
 
-		d.body.html(`
+		d.$body.html(`
 			<div class="row">
 				<div class="col-md-2"><label>${t("Code")}</label><input id="tplf_code" class="form-control" value="${esc(tpl.template_code || "")}"></div>
 				<div class="col-md-4"><label>${t("Name (EN)")}</label><input id="tplf_name" class="form-control" value="${esc(tpl.template_name || "")}"></div>
@@ -658,9 +658,9 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				</div>
 			</div>`);
 
-		d.body.on("click", "#tpl-st-add", () => {
-			const i = d.body.find("#tpl-st-body tr").length;
-			d.body.find("#tpl-st-body").append(`
+		d.$body.on("click", "#tpl-st-add", () => {
+			const i = d.$body.find("#tpl-st-body tr").length;
+			d.$body.find("#tpl-st-body").append(`
 				<tr>
 					<td><input class="form-control input-xs tpl-st-code" value="ST-${String(i + 1).padStart(2, "0")}"></td>
 					<td><input class="form-control input-xs tpl-st-name"></td>
@@ -673,13 +673,13 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 					<td><button class="btn btn-xs btn-danger tpl-st-del" type="button">×</button></td>
 				</tr>`);
 		});
-		d.body.on("click", ".tpl-st-del", (e) => {
+		d.$body.on("click", ".tpl-st-del", (e) => {
 			$(e.currentTarget).closest("tr").remove();
 		});
 
 		d.set_primary_action(t("Save Template"), () => {
 			const rows = [];
-			d.body.find("#tpl-st-body tr").each((_, tr) => {
+			d.$body.find("#tpl-st-body tr").each((_, tr) => {
 				const $tr = $(tr);
 				rows.push({
 					stage_code: $tr.find(".tpl-st-code").val(),
@@ -694,13 +694,13 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			});
 			const payload = {
 				name: tpl.name || null,
-				template_code: d.body.find("#tplf_code").val(),
-				template_name: d.body.find("#tplf_name").val(),
-				template_name_ar: d.body.find("#tplf_namear").val(),
-				project_type: d.body.find("#tplf_type").val(),
-				status: d.body.find("#tplf_status").val(),
-				description: d.body.find("#tplf_desc").val(),
-				wizard_profile: d.body.find("#tplf_profile").val(),
+				template_code: d.$body.find("#tplf_code").val(),
+				template_name: d.$body.find("#tplf_name").val(),
+				template_name_ar: d.$body.find("#tplf_namear").val(),
+				project_type: d.$body.find("#tplf_type").val(),
+				status: d.$body.find("#tplf_status").val(),
+				description: d.$body.find("#tplf_desc").val(),
+				wizard_profile: d.$body.find("#tplf_profile").val(),
 				stages: rows,
 			};
 			frappe.call({
