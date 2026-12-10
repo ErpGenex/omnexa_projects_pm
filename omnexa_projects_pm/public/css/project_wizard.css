@@ -1057,3 +1057,23 @@
 	color: var(--wz-muted, #6c757d);
 	margin-top: 4px;
 }
+
+/* ── schedule gantt preview ─────────────────────────────────────────── */
+.pm-wizard .wz-gantt { position: relative; height: 18px; padding: 2px 0; }
+.pm-wizard .wz-gantt-track {
+	position: absolute; left: 0; right: 0; top: 4px; height: 10px;
+	background: var(--wz-border, #e2e6ea); border-radius: 999px;
+}
+.pm-wizard .wz-gantt-bar {
+	position: absolute; top: 4px; height: 10px; border-radius: 999px;
+	background: var(--wz-navy, #0f2744); min-width: 4px;
+}
+.pm-wizard .wz-gantt-bar.wz-gantt-stage { background: #2e7d5b; }
+.pm-wizard .wz-ms-row td { color: var(--wz-muted, #6c757d); font-size: 12px; }
+
+/* ── milestone cards (step 7) ───────────────────────────────────────── */
+.pm-wizard .wz-milestone-card {
+	border: 1px dashed var(--wz-border, #d5d9dd);
+	border-radius: 6px; padding: 8px 10px; margin-bottom: 8px;
+	background: var(--wz-surface, #fafbfc);
+}

@@ -598,21 +598,30 @@ def _create_stage_deliverables(contract_name: str | None, setup, stage_code: str
 	# validates a single global sibling pool (<=100%), so normalize to project
 	# weight: stage% x task% / 100.
 	stage_weight = flt(stage.get("weight_percent"))
-	for m in milestones:
-		if not isinstance(m, dict):
-			continue
+	stage_days = max(1, (getdate(ed) - getdate(sd)).days + 1)
+	# Distribute the stage window across milestones — weighted when the user
+	# set milestone weights, evenly otherwise — so every level of the
+	# Stage → Milestone → Task hierarchy carries real dates.
+	ms_list = [m for m in milestones if isinstance(m, dict) and (m.get("milestone_name") or "").strip()]
+	ms_weight = sum(flt(m.get("weight_percent")) for m in ms_list)
+	ms_cursor = getdate(sd)
+	for m in ms_list:
 		mname = (m.get("milestone_name") or "").strip()
-		if not mname:
-			continue
+		mtasks = m.get("tasks") or []
+		mdays = max(1, round(stage_days * flt(m.get("weight_percent")) / ms_weight)) if ms_weight else max(1, round(stage_days / len(ms_list)))
+		msd = min(ms_cursor, getdate(ed))
+		med = min(getdate(ed), add_days(msd, mdays - 1))
+		if med < msd:
+			med = msd
+		ms_cursor = add_days(med, 1)
 		if not frappe.db.exists("DocType", "PM Milestone"):
 			break
-		mtasks = m.get("tasks") or []
 		ms_doc = frappe.get_doc({
 			"doctype": "PM Milestone",
 			"project": contract_name,
 			"milestone_name": mname,
 			"stage": stage_name,
-			"planned_date": sd,
+			"planned_date": msd,
 			"status": "Planned",
 			"weight_percent": round(stage_weight * sum(flt(t.get("weight_percent")) for t in mtasks if isinstance(t, dict)) / 100, 4) or None,
 			"planned_cost": sum(flt(t.get("planned_cost")) for t in mtasks if isinstance(t, dict)) or None,
@@ -621,7 +630,7 @@ def _create_stage_deliverables(contract_name: str | None, setup, stage_code: str
 			"activity": setup.activity,
 		})
 		_wizard_insert(ms_doc)
-		count += _create_milestone_tasks(contract_name, setup, stage_code, ms_doc.name, mtasks, sd, ed, stage_name=stage_name, stage_weight=stage_weight)
+		count += _create_milestone_tasks(contract_name, setup, stage_code, ms_doc.name, mtasks, msd, med, stage_name=stage_name, stage_weight=stage_weight)
 		stage_cost += sum(flt(t.get("planned_cost")) for t in mtasks if isinstance(t, dict))
 	# roll task costs up to the stage so hierarchy totals stay consistent
 	if stage_name and stage_cost:
@@ -760,6 +769,9 @@ def _iter_party_rows(parties: dict, suppliers: dict):
 			"party_type": ptype,
 			"role": ptype,
 			"scope": r.get("scope"),
+			"scope_detail": r.get("scope_detail"),
+			"duration_days": r.get("duration_days"),
+			"cost": r.get("cost"),
 		}
 
 
@@ -794,7 +806,7 @@ def _create_stakeholders(contract_name: str | None, setup, parties: dict, suppli
 			"stakeholder_name": party,
 			"organization": organization,
 			"role": role,
-			"engagement_strategy": r.get("scope") or r.get("role"),
+			"engagement_strategy": " — ".join(p for p in [r.get("scope"), r.get("scope_detail")] if p) or r.get("role"),
 			"contact_email": contact if "@" in contact else None,
 			"contact_phone": None if "@" in contact else (contact or None),
 			"status": "Active",
@@ -991,8 +1003,12 @@ def _create_resource_assignments(contract_name: str | None, setup, workforce: di
 		ptype = (r.get("party_type") or "Supplier").strip()
 		rtype = {"Supplier": "Subcontractor", "Contractor": "Contractor",
 				 "Subcontractor": "Subcontractor", "Consultant": "Consultant"}.get(ptype, "Service")
+		notes = " — ".join(p for p in [
+			r.get("scope"), r.get("scope_detail"),
+			(f"{cint(r.get('duration_days'))} days" if cint(r.get("duration_days")) else None),
+		] if p) or None
 		data = {"resource_type": rtype, "resource_label": party,
-				"cost_rate": flt(r.get("rate")) or None, "notes": r.get("scope")}
+				"cost_rate": flt(r.get("rate") or r.get("cost")) or None, "notes": notes}
 		data.update(_party_link_fields(party, ptype))
 		_save(data)
 
@@ -1030,6 +1046,17 @@ def _create_document_log(contract_name: str | None, setup, documents: dict) -> i
 			continue
 		doc_type = (r.get("doc_type") or "").strip()
 		reference = (r.get("reference") or r.get("notes") or "").strip()
+		file_url = (r.get("file_url") or "").strip()
+		# files uploaded during the wizard are attached to PM Project Setup —
+		# re-anchor them to the generated contract so they travel with it.
+		if file_url and frappe.db.exists("File", {"file_url": file_url}):
+			fname = frappe.db.get_value("File", {"file_url": file_url}, "name")
+			frappe.db.set_value("File", fname, {
+				"attached_to_doctype": "Project Contract",
+				"attached_to_name": contract_name,
+			}, update_modified=False)
+		if file_url:
+			reference = "\n".join(p for p in [reference, f"File: {file_url}"] if p)
 		doc = frappe.get_doc({
 			"doctype": "PM Correspondence",
 			"naming_series": "CORR-.YYYY.-.#####",
@@ -1108,9 +1135,12 @@ def _create_budget(project_name: str, setup, budget_sec: dict) -> int:
 	for ln in lines:
 		if not isinstance(ln, dict):
 			continue
+		amount = flt(ln.get("planned_amount") or ln.get("amount") or ln.get("budget"))
+		if not amount and flt(ln.get("qty")) and flt(ln.get("unit_cost")):
+			amount = flt(ln.get("qty")) * flt(ln.get("unit_cost"))
 		entry = {
 			"description": ln.get("description") or ln.get("line_name") or ln.get("name") or ln.get("category") or "Line",
-			"planned_amount": flt(ln.get("planned_amount") or ln.get("amount") or ln.get("budget")),
+			"planned_amount": amount,
 			"cost_category": ln.get("cost_category") or ln.get("category"),
 			"cost_code": ln.get("cost_code"),
 			"notes": ln.get("notes"),

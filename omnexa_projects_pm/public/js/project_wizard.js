@@ -364,7 +364,16 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		this.render_steps_bar();
 		this.update_footer();
 		const fn = this["render_step" + this.step];
-		if (fn) fn.call(this);
+		if (!fn) return;
+		try {
+			fn.call(this);
+		} catch (err) {
+			console.error("[ProjectWizard] render_step" + this.step + " failed:", err);
+			this.set_step_body(`
+				<div class="alert alert-danger">
+					${this.t("Could not render this step.")} ${frappe.utils.escape_html(String(err && err.message || err))}
+				</div>`);
+		}
 	}
 
 	update_footer() {
@@ -767,7 +776,6 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 	render_step2() {
 		this._current_key = "basics";
 		const f = this.fields_data("basics");
-		c.terms = Array.isArray(c.terms) ? c.terms : [];
 		const lookups = (this.ctx && this.ctx.lookups) || {};
 		const s = this.setup || {};
 		const LINK_MAP = { customer: "customers", project_manager: "users", cost_center: "cost_centers" };
@@ -1099,13 +1107,38 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		this.bind_profile_inputs("parties");
 	}
 
-	// ── step 6: editable stages + per-stage tasks ────────────────────────
+	// ── step 7: editable stages → milestones → tasks ─────────────────────
 	_ensure_wizard_stages() {
 		const data = this.section_data("stages");
 		if (!Array.isArray(data.stages)) {
 			data.stages = JSON.parse(JSON.stringify(this.payload.template_stages || []));
 		}
+		// normalize every stage to the Stage → Milestone → Task model:
+		// legacy flat `tasks` (with optional milestone_name) are grouped
+		// into milestone buckets once, then `tasks` is cleared so the
+		// backend never double-counts them.
+		data.stages.forEach((s) => this._normalize_stage(s));
 		return data.stages;
+	}
+
+	_normalize_stage(s) {
+		if (!s || typeof s !== "object") return;
+		if (!Array.isArray(s.milestones)) s.milestones = [];
+		const flat = Array.isArray(s.tasks) ? s.tasks.filter((t) => t && t.task_name) : [];
+		if (flat.length) {
+			const fallback = (s.stage_name || "").trim() || s.stage_code || this.t("Milestone");
+			flat.forEach((t) => {
+				const key = (t.milestone_name || "").trim() || fallback;
+				let m = s.milestones.find((x) => (x.milestone_name || "").trim() === key);
+				if (!m) {
+					m = { milestone_name: key, weight_percent: null, tasks: [] };
+					s.milestones.push(m);
+				}
+				m.tasks.push({ task_name: t.task_name, weight_percent: t.weight_percent ?? null, planned_cost: t.planned_cost ?? null });
+			});
+		}
+		s.tasks = [];
+		s.milestones.forEach((m) => { if (m && !Array.isArray(m.tasks)) m.tasks = []; });
 	}
 
 	_next_stage_code(stages) {
@@ -1120,94 +1153,127 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 	render_step7() {
 		this._current_key = "stages";
 		const stages = this._ensure_wizard_stages();
+		const esc = frappe.utils.escape_html;
 		const stageCards = stages.map((s, i) => {
-			s.tasks = Array.isArray(s.tasks) ? s.tasks : [];
-			const taskRows = s.tasks.map((t, j) => `
-				<tr>
-					<td><input type="text" class="form-control wz-task-name" data-s="${i}" data-t="${j}" data-col="task_name" value="${frappe.utils.escape_html(t.task_name || "")}" placeholder="${frappe.utils.escape_html(this.t("Task name"))}"></td>
-					<td style="width:140px"><input type="text" class="form-control wz-task-ms" data-s="${i}" data-t="${j}" data-col="milestone_name" value="${frappe.utils.escape_html(t.milestone_name || "")}" placeholder="${frappe.utils.escape_html(this.t("Milestone"))}"></td>
-					<td style="width:110px"><input type="number" step="any" class="form-control wz-task-num" data-s="${i}" data-t="${j}" data-col="weight_percent" value="${t.weight_percent ?? ""}" placeholder="%"></td>
-					<td style="width:120px"><input type="number" step="any" class="form-control wz-task-cost" data-s="${i}" data-t="${j}" data-col="planned_cost" value="${t.planned_cost ?? ""}" placeholder="${this.t("Cost")}"></td>
-					<td style="width:40px"><button type="button" class="btn btn-xs btn-danger wz-task-del" data-s="${i}" data-t="${j}"><i class="fa fa-trash"></i></button></td>
-				</tr>`).join("");
+			const msCards = (s.milestones || []).map((m, mi) => {
+				const taskRows = (m.tasks || []).map((t, j) => `
+					<tr>
+						<td><input type="text" class="form-control wz-task-name" data-s="${i}" data-m="${mi}" data-t="${j}" data-col="task_name" value="${esc(t.task_name || "")}" placeholder="${esc(this.t("Task name"))}"></td>
+						<td style="width:110px"><input type="number" step="any" class="form-control wz-task-num" data-s="${i}" data-m="${mi}" data-t="${j}" data-col="weight_percent" value="${t.weight_percent ?? ""}" placeholder="%"></td>
+						<td style="width:130px"><input type="number" step="any" class="form-control wz-task-cost" data-s="${i}" data-m="${mi}" data-t="${j}" data-col="planned_cost" value="${t.planned_cost ?? ""}" placeholder="${esc(this.t("Cost"))}"></td>
+						<td style="width:40px"><button type="button" class="btn btn-xs btn-danger wz-task-del" data-s="${i}" data-m="${mi}" data-t="${j}"><i class="fa fa-trash"></i></button></td>
+					</tr>`).join("");
+				return `
+				<div class="wz-milestone-card">
+					<div class="d-flex align-items-center mb-1" style="gap:6px">
+						<i class="fa fa-flag text-muted"></i>
+						<input type="text" class="form-control input-sm wz-ms-name" data-s="${i}" data-m="${mi}" value="${esc(m.milestone_name || "")}" placeholder="${esc(this.t("Milestone name"))}" style="max-width:320px">
+						<input type="number" step="any" class="form-control input-sm wz-ms-num" data-s="${i}" data-m="${mi}" data-col="weight_percent" value="${m.weight_percent ?? ""}" placeholder="%" style="width:80px" title="${esc(this.t("Weight %"))}">
+						<button type="button" class="btn btn-xs btn-danger wz-ms-del" data-s="${i}" data-m="${mi}"><i class="fa fa-trash"></i></button>
+					</div>
+					<table class="table table-bordered table-sm" style="margin-bottom:4px">
+						<tbody>${taskRows || `<tr><td class="text-muted text-center" colspan="4">${esc(this.t("No tasks"))}</td></tr>`}</tbody>
+					</table>
+					<button type="button" class="btn btn-xs btn-default wz-task-add" data-s="${i}" data-m="${mi}"><i class="fa fa-plus"></i> ${esc(this.t("Add task"))}</button>
+				</div>`;
+			}).join("");
 			return `
 			<div class="wizard-section wz-stage-card">
 				<div class="d-flex justify-between align-items-center mb-2">
-					<strong><span class="badge badge-secondary">${frappe.utils.escape_html(s.stage_code || "")}</span> ${frappe.utils.escape_html(this.t("Stage"))} ${i + 1}</strong>
-					<button type="button" class="btn btn-xs btn-danger wz-stage-del" data-s="${i}"><i class="fa fa-trash"></i> ${this.t("Delete stage")}</button>
+					<strong><span class="badge badge-secondary">${esc(s.stage_code || "")}</span> ${esc(this.t("Stage"))} ${i + 1}</strong>
+					<button type="button" class="btn btn-xs btn-danger wz-stage-del" data-s="${i}"><i class="fa fa-trash"></i> ${esc(this.t("Delete stage"))}</button>
 				</div>
 				<div class="wizard-form-grid">
-					<div class="wizard-field"><label>${this.t("Name (EN)")}</label>
-						<input type="text" class="form-control wz-stage-in" data-s="${i}" data-col="stage_name" value="${frappe.utils.escape_html(s.stage_name || "")}"></div>
-					<div class="wizard-field"><label>${this.t("Name (AR)")}</label>
-						<input type="text" class="form-control wz-stage-in" data-s="${i}" data-col="stage_name_ar" value="${frappe.utils.escape_html(s.stage_name_ar || "")}" dir="rtl"></div>
-					<div class="wizard-field"><label>${this.t("Type")}</label>
+					<div class="wizard-field"><label>${esc(this.t("Name (EN)"))}</label>
+						<input type="text" class="form-control wz-stage-in" data-s="${i}" data-col="stage_name" value="${esc(s.stage_name || "")}"></div>
+					<div class="wizard-field"><label>${esc(this.t("Name (AR)"))}</label>
+						<input type="text" class="form-control wz-stage-in" data-s="${i}" data-col="stage_name_ar" value="${esc(s.stage_name_ar || "")}" dir="rtl"></div>
+					<div class="wizard-field"><label>${esc(this.t("Type"))}</label>
 						<select class="form-control wz-stage-in" data-s="${i}" data-col="stage_type">
 							${this._select_options(["PHASE", "MILESTONE", "TASK"], s.stage_type)}</select></div>
-					<div class="wizard-field"><label>${this.t("Seq")}</label>
+					<div class="wizard-field"><label>${esc(this.t("Seq"))}</label>
 						<input type="number" class="form-control wz-stage-in" data-s="${i}" data-col="sequence_no" value="${s.sequence_no ?? i + 1}"></div>
-					<div class="wizard-field"><label>${this.t("Days")}</label>
+					<div class="wizard-field"><label>${esc(this.t("Days"))}</label>
 						<input type="number" class="form-control wz-stage-in" data-s="${i}" data-col="duration_days" value="${s.duration_days ?? ""}"></div>
-					<div class="wizard-field"><label>${this.t("Weight %")}</label>
+					<div class="wizard-field"><label>${esc(this.t("Weight %"))}</label>
 						<input type="number" step="any" class="form-control wz-stage-in" data-s="${i}" data-col="weight_percent" value="${s.weight_percent ?? ""}"></div>
-					<div class="wizard-field span-2"><label>${this.t("Depends on (codes)")}</label>
-						<input type="text" class="form-control wz-stage-in" data-s="${i}" data-col="depends_on_codes" value="${frappe.utils.escape_html(s.depends_on_codes || "")}" placeholder="ST-01,ST-02"></div>
+					<div class="wizard-field span-2"><label>${esc(this.t("Depends on (codes)"))}</label>
+						<input type="text" class="form-control wz-stage-in" data-s="${i}" data-col="depends_on_codes" value="${esc(s.depends_on_codes || "")}" placeholder="ST-01,ST-02"></div>
 				</div>
 				<div class="mt-2">
 					<div class="d-flex justify-between align-items-center mb-1">
-						<small class="text-muted">${this.t("Tasks in this stage")}</small>
-						<button type="button" class="btn btn-xs btn-default wz-task-add" data-s="${i}"><i class="fa fa-plus"></i> ${this.t("Add task")}</button>
+						<small class="text-muted">${esc(this.t("Milestones in this stage"))}</small>
+						<button type="button" class="btn btn-xs btn-primary wz-ms-add" data-s="${i}"><i class="fa fa-plus"></i> ${esc(this.t("Add milestone"))}</button>
 					</div>
-					<table class="table table-bordered table-sm">
-						<tbody>${taskRows || `<tr><td class="text-muted text-center" colspan="5">${this.t("No tasks")}</td></tr>`}</tbody>
-					</table>
+					${msCards || `<div class="text-muted" style="font-size:12px">${esc(this.t("No milestones — add one, or tasks will group under the stage name."))}</div>`}
 				</div>
 			</div>`;
 		}).join("");
 		this.set_step_body(`
 			<div class="wizard-section">
-				<h4 class="section-title">${this.t("Stages → Milestones → Tasks")}</h4>
-				<p class="text-muted">${this.t("Strict hierarchy: each stage holds milestones, each milestone holds tasks. Give a task a milestone name to group it — leave empty to use the stage name.")}</p>
-				${stageCards || `<div class="alert alert-info">${this.t("No stages — add one below or pick a template in step 1.")}</div>`}
-				<button type="button" class="btn btn-primary btn-sm wz-stage-add"><i class="fa fa-plus"></i> ${this.t("Add stage")}</button>
+				<h4 class="section-title">${esc(this.t("Stages → Milestones → Tasks"))}</h4>
+				<p class="text-muted">${esc(this.t("Strict hierarchy: each stage holds milestones, each milestone holds tasks. Dates and costs roll up automatically."))}</p>
+				${stageCards || `<div class="alert alert-info">${esc(this.t("No stages — add one below or pick a template in step 1."))}</div>`}
+				<button type="button" class="btn btn-primary btn-sm wz-stage-add"><i class="fa fa-plus"></i> ${esc(this.t("Add stage"))}</button>
 			</div>`);
 		this.bind_stage_editor(stages);
 	}
 
 	bind_stage_editor(stages) {
-		const data = this.section_data("stages");
+		const numCols = ["sequence_no", "duration_days", "weight_percent"];
 		this.body.find(".wz-stage-in").on("input change", (e) => {
 			const $el = $(e.target);
 			const s = stages[frappe.utils.cint($el.data("s"))];
 			if (!s) return;
 			const col = $el.data("col");
-			if (["sequence_no", "duration_days", "weight_percent"].includes(col)) {
-				s[col] = $el.val() === "" ? null : parseFloat($el.val());
-			} else {
-				s[col] = $el.val();
-			}
+			s[col] = (numCols.includes(col) && $el.val() !== "") ? parseFloat($el.val()) : ($el.val() === "" && numCols.includes(col) ? null : $el.val());
 		});
-		this.body.find(".wz-task-name,.wz-task-num,.wz-task-ms,.wz-task-cost").on("input", (e) => {
-			const $el = $(e.target);
+		const milestoneOf = ($el) => {
 			const s = stages[frappe.utils.cint($el.data("s"))];
-			if (!s) return;
-			s.tasks = s.tasks || [];
-			const t = s.tasks[frappe.utils.cint($el.data("t"))];
+			const m = s && s.milestones ? s.milestones[frappe.utils.cint($el.data("m"))] : null;
+			return { s, m };
+		};
+		this.body.find(".wz-ms-name").on("input", (e) => {
+			const { m } = milestoneOf(e.target);
+			if (m) m.milestone_name = $(e.target).val();
+		});
+		this.body.find(".wz-ms-num").on("input change", (e) => {
+			const { m } = milestoneOf(e.target);
+			if (m) m.weight_percent = $(e.target).val() === "" ? null : parseFloat($(e.target).val());
+		});
+		this.body.find(".wz-task-name,.wz-task-num,.wz-task-cost").on("input", (e) => {
+			const $el = $(e.target);
+			const { m } = milestoneOf($el);
+			if (!m) return;
+			const t = m.tasks[frappe.utils.cint($el.data("t"))];
 			if (!t) return;
 			const col = $el.data("col");
-			t[col] = ["weight_percent", "planned_cost"].includes(col) ? ($el.val() === "" ? null : parseFloat($el.val())) : $el.val();
+			t[col] = ["weight_percent", "planned_cost"].includes(col)
+				? ($el.val() === "" ? null : parseFloat($el.val())) : $el.val();
 		});
 		this.body.find(".wz-task-add").on("click", (e) => {
-			const s = stages[frappe.utils.cint($(e.currentTarget).data("s"))];
-			if (!s) return;
-			s.tasks = s.tasks || [];
-			s.tasks.push({ task_name: "", weight_percent: null });
+			const { m } = milestoneOf(e.currentTarget);
+			if (!m) return;
+			m.tasks.push({ task_name: "", weight_percent: null, planned_cost: null });
 			this.render_step();
 		});
 		this.body.find(".wz-task-del").on("click", (e) => {
 			const $b = $(e.currentTarget);
+			const { m } = milestoneOf($b);
+			if (m && m.tasks) m.tasks.splice(frappe.utils.cint($b.data("t")), 1);
+			this.render_step();
+		});
+		this.body.find(".wz-ms-del").on("click", (e) => {
+			const $b = $(e.currentTarget);
 			const s = stages[frappe.utils.cint($b.data("s"))];
-			if (s && s.tasks) s.tasks.splice(frappe.utils.cint($b.data("t")), 1);
+			if (s && s.milestones) s.milestones.splice(frappe.utils.cint($b.data("m")), 1);
+			this.render_step();
+		});
+		this.body.find(".wz-ms-add").on("click", (e) => {
+			const s = stages[frappe.utils.cint($(e.currentTarget).data("s"))];
+			if (!s) return;
+			s.milestones = s.milestones || [];
+			s.milestones.push({ milestone_name: "", weight_percent: null, tasks: [] });
 			this.render_step();
 		});
 		this.body.find(".wz-stage-del").on("click", (e) => {
@@ -1216,12 +1282,14 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		});
 		this.body.find(".wz-stage-add").on("click", () => {
 			const seq = stages.reduce((m, s) => Math.max(m, frappe.utils.cint(s.sequence_no) || 0), 0) + 1;
-			stages.push({
+			const ns = {
 				stage_code: this._next_stage_code(stages),
 				stage_name: "", stage_name_ar: "", stage_type: "TASK",
 				sequence_no: seq, duration_days: 10, weight_percent: 0,
-				depends_on_codes: "", tasks: [],
-			});
+				depends_on_codes: "", milestones: [],
+			};
+			this._normalize_stage(ns);
+			stages.push(ns);
 			this.render_step();
 		});
 	}
@@ -1239,10 +1307,11 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 					<optgroup label="${frappe.utils.escape_html(this.t("Employees"))}">${this._lookup_options("employees", r.employee || r.member)}</optgroup>
 					<optgroup label="${frappe.utils.escape_html(this.t("Users"))}">${this._lookup_options("users", r.employee || r.member)}</optgroup>
 				</select></td>
-				<td><input type="text" class="form-control wf-c" data-idx="${i}" data-col="role_in_project" value="${frappe.utils.escape_html(r.role_in_project || "")}" placeholder="${frappe.utils.escape_html(this.t("Role"))}"></td>
+				<td><input type="text" class="form-control wf-c" list="wf-roles" data-idx="${i}" data-col="role_in_project" value="${frappe.utils.escape_html(r.role_in_project || "")}" placeholder="${frappe.utils.escape_html(this.t("Role"))}"></td>
 				<td style="width:110px"><input type="number" step="any" class="form-control wf-c" data-idx="${i}" data-col="allocation_percent" value="${r.allocation_percent ?? ""}"></td>
 				<td style="width:40px"><button type="button" class="btn btn-xs btn-danger wf-del" data-idx="${i}"><i class="fa fa-trash"></i></button></td>
 			</tr>`).join("");
+		const roleOpts = ["Project Manager", "Project Engineer", "Site Engineer", "Supervisor", "QS / Quantity Surveyor", "Accountant", "HSE Officer", "Admin", "Member"];
 		this.set_step_body(`
 			${this.section_enabled("team") || this.section_enabled("resources") ? `
 			<div class="wizard-section">
@@ -1252,6 +1321,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 					<thead><tr><th>${this.t("Employee / User")}</th><th>${this.t("Role")}</th><th>${this.t("Allocation %")}</th><th></th></tr></thead>
 					<tbody>${bodyRows || `<tr><td colspan="4" class="text-muted text-center">${this.t("No team members — click Add row.")}</td></tr>`}</tbody>
 				</table></div>
+				<datalist id="wf-roles">${roleOpts.map((o) => `<option value="${o}">`).join("")}</datalist>
 				<button type="button" class="btn btn-xs btn-primary wf-add"><i class="fa fa-plus"></i> ${this.t("Add row")}</button>
 			</div>` : `<div class="alert alert-info">${this.t("No workforce section for this template.")}</div>`}`);
 		const rows = data.internal_team;
@@ -1282,16 +1352,21 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 					<option value="">—</option>${this._select_options(SUPPLIER_TYPES, r.party_type)}</select></td>
 				<td>${this._party_picker_html(r, i, "sp")}</td>
 				<td><input type="text" class="form-control sp-c" data-idx="${i}" data-col="scope" value="${frappe.utils.escape_html(r.scope || "")}" placeholder="${frappe.utils.escape_html(this.t("Scope of work"))}"></td>
+				<td><input type="text" class="form-control sp-c" data-idx="${i}" data-col="scope_detail" value="${frappe.utils.escape_html(r.scope_detail || "")}" placeholder="${frappe.utils.escape_html(this.t("Details"))}"></td>
+				<td style="width:90px"><input type="number" step="any" class="form-control sp-c" data-idx="${i}" data-col="duration_days" value="${r.duration_days ?? ""}" placeholder="${this.t("Days")}"></td>
+				<td style="width:120px"><input type="number" step="any" class="form-control sp-c" data-idx="${i}" data-col="cost" value="${r.cost ?? ""}" placeholder="${this.t("Est. cost")}"></td>
 				<td style="width:40px"><button type="button" class="btn btn-xs btn-danger sp-del" data-idx="${i}"><i class="fa fa-trash"></i></button></td>
 			</tr>`).join("");
+		const spTotal = data.suppliers.reduce((a, r) => a + (parseFloat(r.cost) || 0), 0);
 		this.set_step_body(`
 			${this.section_enabled("parties") ? `
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Suppliers & subcontractors")}</h4>
-				<p class="text-muted">${this.t("Suppliers are fetched automatically from existing records. Optional — not required to create the project.")}</p>
+				<p class="text-muted">${this.t("Suppliers are fetched automatically from existing records. Optional — not required to create the project. Costs roll up into the budget automatically.")}</p>
 				<div class="table-responsive"><table class="table table-bordered table-sm">
-					<thead><tr><th>${this.t("Type")}</th><th>${this.t("Supplier / Subcontractor")}</th><th>${this.t("Scope of work")}</th><th></th></tr></thead>
-					<tbody>${bodyRows || `<tr><td colspan="4" class="text-muted text-center">${this.t("No suppliers — click Add row.")}</td></tr>`}</tbody>
+					<thead><tr><th>${this.t("Type")}</th><th>${this.t("Supplier / Subcontractor")}</th><th>${this.t("Scope of work")}</th><th>${this.t("Details")}</th><th>${this.t("Days")}</th><th>${this.t("Est. cost")}</th><th></th></tr></thead>
+					<tbody>${bodyRows || `<tr><td colspan="7" class="text-muted text-center">${this.t("No suppliers — click Add row.")}</td></tr>`}</tbody>
+					${data.suppliers.length ? `<tfoot><tr><th colspan="5" class="text-right">${this.t("Total")}</th><th>${this.money(spTotal)}</th><th></th></tr></tfoot>` : ""}
 				</table></div>
 				<button type="button" class="btn btn-xs btn-primary sp-add"><i class="fa fa-plus"></i> ${this.t("Add row")}</button>
 			</div>` : `<div class="alert alert-info">${this.t("No suppliers section for this template.")}</div>`}`);
@@ -1310,11 +1385,12 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			rows[i] = rows[i] || {};
 			rows[i].party = $(e.target).val();
 		});
-		this.body.find(".sp-c").on("input", (e) => {
+		this.body.find(".sp-c").on("input change", (e) => {
 			const $el = $(e.target);
 			const i = frappe.utils.cint($el.data("idx"));
 			rows[i] = rows[i] || {};
-			rows[i][$el.data("col")] = $el.val();
+			const col = $el.data("col");
+			rows[i][col] = ["duration_days", "cost"].includes(col) && $el.val() !== "" ? parseFloat($el.val()) : $el.val();
 		});
 	}
 
@@ -1322,30 +1398,45 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		this._current_key = "materials";
 		const data = this.section_data("materials");
 		data.materials = Array.isArray(data.materials) ? data.materials : [];
+		const uomOpts = (cur) => `<option value="">—</option>` + (((this.ctx || {}).lookups || {}).uoms || [])
+			.map((u) => `<option value="${frappe.utils.escape_html(u.name)}" ${u.name === cur ? "selected" : ""}>${frappe.utils.escape_html(u.name)}</option>`).join("");
+		const rowAmount = (r) => (parseFloat(r.qty) || 0) * (parseFloat(r.unit_cost) || parseFloat(r.unit_rate) || 0);
 		const bodyRows = data.materials.map((r, i) => `
 			<tr>
 				<td><select class="form-control mt-item" data-idx="${i}">
 					<option value="">—</option>${this._lookup_options("items", r.item)}</select></td>
 				<td style="width:100px"><input type="number" step="any" class="form-control mt-c" data-idx="${i}" data-col="qty" value="${r.qty ?? ""}"></td>
-				<td style="width:90px"><input type="text" class="form-control mt-c" data-idx="${i}" data-col="uom" value="${frappe.utils.escape_html(r.uom || "")}" placeholder="UOM"></td>
+				<td style="width:100px"><select class="form-control mt-c" data-idx="${i}" data-col="uom">${uomOpts(r.uom)}</select></td>
 				<td style="width:120px"><input type="number" step="any" class="form-control mt-c" data-idx="${i}" data-col="unit_cost" value="${r.unit_cost ?? ""}" placeholder="${this.t("Unit cost")}"></td>
 				<td style="width:120px"><input type="number" step="any" class="form-control mt-c" data-idx="${i}" data-col="unit_rate" value="${r.unit_rate ?? ""}" placeholder="${this.t("Sell rate")}"></td>
+				<td style="width:120px" class="text-right mt-amt">${this.money(rowAmount(r))}</td>
 				<td><input type="text" class="form-control mt-c" data-idx="${i}" data-col="purpose" value="${frappe.utils.escape_html(r.purpose || "")}"></td>
 				<td style="width:40px"><button type="button" class="btn btn-xs btn-danger mt-del" data-idx="${i}"><i class="fa fa-trash"></i></button></td>
 			</tr>`).join("");
+		const matTotal = data.materials.reduce((a, r) => a + rowAmount(r), 0);
 		this.set_step_body(`
 			${this.section_enabled("materials") ? `
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Materials & equipment")}</h4>
 				<p class="text-muted">${this.t("Each row becomes a contract item (BOQ line) with quantity and selling price. Item is optional — describe the work/material in Purpose.")}</p>
 				<div class="table-responsive"><table class="table table-bordered table-sm">
-					<thead><tr><th>${this.t("Item / Material")}</th><th>${this.t("Qty")}</th><th>${this.t("UOM")}</th><th>${this.t("Unit cost")}</th><th>${this.t("Sell rate")}</th><th>${this.t("Purpose")}</th><th></th></tr></thead>
-					<tbody>${bodyRows || `<tr><td colspan="7" class="text-muted text-center">${this.t("No rows")}</td></tr>`}</tbody>
+					<thead><tr><th>${this.t("Item / Material")}</th><th>${this.t("Qty")}</th><th>${this.t("UOM")}</th><th>${this.t("Unit cost")}</th><th>${this.t("Sell rate")}</th><th>${this.t("Amount")}</th><th>${this.t("Purpose")}</th><th></th></tr></thead>
+					<tbody>${bodyRows || `<tr><td colspan="8" class="text-muted text-center">${this.t("No rows")}</td></tr>`}</tbody>
+					${data.materials.length ? `<tfoot><tr><th colspan="5" class="text-right">${this.t("Total")}</th><th class="mt-total">${this.money(matTotal)}</th><th colspan="2"></th></tr></tfoot>` : ""}
 				</table></div>
 				<button type="button" class="btn btn-xs btn-primary mt-add"><i class="fa fa-plus"></i> ${this.t("Add row")}</button>
 			</div>` : `<div class="alert alert-info">${this.t("No materials section for this template.")}</div>`}`);
 		const rows = data.materials;
 		const lookups = (this.ctx && this.ctx.lookups) || {};
+		const refreshTotals = () => {
+			let total = 0;
+			rows.forEach((r, i) => {
+				const amt = rowAmount(r);
+				total += amt;
+				this.body.find(".mt-amt").eq(i).text(this.money(amt));
+			});
+			this.body.find(".mt-total").text(this.money(total));
+		};
 		this.body.find(".mt-add").on("click", () => { rows.push({}); this.render_step(); });
 		this.body.find(".mt-del").on("click", (e) => { rows.splice(frappe.utils.cint($(e.currentTarget).data("idx")), 1); this.render_step(); });
 		this.body.find(".mt-item").on("change", (e) => {
@@ -1353,78 +1444,342 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			rows[i] = rows[i] || {};
 			rows[i].item = $(e.target).val();
 			const it = (lookups.items || []).find((r) => r.name === rows[i].item);
-			if (it && it.stock_uom && !rows[i].uom) {
+			if (!it) return;
+			if (it.stock_uom && !rows[i].uom) {
 				rows[i].uom = it.stock_uom;
 				this.body.find(`.mt-c[data-idx="${i}"][data-col="uom"]`).val(it.stock_uom);
 			}
+			const rate = parseFloat(it.standard_buying_rate) || parseFloat(it.standard_selling_rate) || 0;
+			if (rate && !rows[i].unit_cost) {
+				rows[i].unit_cost = rate;
+				this.body.find(`.mt-c[data-idx="${i}"][data-col="unit_cost"]`).val(rate);
+			}
+			if (it.standard_selling_rate && !rows[i].unit_rate) {
+				rows[i].unit_rate = parseFloat(it.standard_selling_rate);
+				this.body.find(`.mt-c[data-idx="${i}"][data-col="unit_rate"]`).val(it.standard_selling_rate);
+			}
+			refreshTotals();
 		});
-		this.body.find(".mt-c").on("input", (e) => {
+		this.body.find(".mt-c").on("input change", (e) => {
 			const $el = $(e.target);
 			const i = frappe.utils.cint($el.data("idx"));
 			rows[i] = rows[i] || {};
 			const col = $el.data("col");
 			rows[i][col] = ["qty", "unit_cost", "unit_rate"].includes(col) && $el.val() !== "" ? parseFloat($el.val()) : $el.val();
+			refreshTotals();
 		});
+	}
+
+	_budget_categories() {
+		return ["Direct Material", "Direct Labor", "Subcontractors", "Equipment & Machinery",
+			"Site Overheads", "Professional Fees", "Permits & Approvals", "Contingency", "Other"];
+	}
+
+	// aggregate cost lines from materials / suppliers / stage tasks so the
+	// budget writes itself — the user only reviews and adjusts.
+	_auto_budget_lines() {
+		const lines = [];
+		const mats = (((this.section_data("materials") || {}).materials) || []).filter((r) => r && (r.item || r.purpose));
+		const matCost = mats.reduce((a, r) => a + (parseFloat(r.qty) || 0) * (parseFloat(r.unit_cost) || parseFloat(r.unit_rate) || 0), 0);
+		const matQty = mats.reduce((a, r) => a + (parseFloat(r.qty) || 0), 0);
+		if (matCost) lines.push({ description: this.t("Materials & equipment"), cost_category: "Direct Material", qty: matQty || null, unit_cost: null, planned_amount: matCost });
+		const sups = (((this.section_data("suppliers") || {}).suppliers) || []).filter((r) => r && r.party);
+		const supCost = sups.reduce((a, r) => a + (parseFloat(r.cost) || 0), 0);
+		if (supCost) lines.push({ description: this.t("Subcontractors & suppliers"), cost_category: "Subcontractors", planned_amount: supCost });
+		const stages = this._ensure_wizard_stages();
+		let taskCost = 0;
+		stages.forEach((s) => (s.milestones || []).forEach((m) => (m.tasks || []).forEach((t) => { taskCost += parseFloat(t.planned_cost) || 0; })));
+		if (taskCost) lines.push({ description: this.t("Project execution (tasks)"), cost_category: "Direct Labor", planned_amount: taskCost });
+		const team = (((this.section_data("workforce") || {}).internal_team) || []).length;
+		if (team && !taskCost) lines.push({ description: this.t("Internal team"), cost_category: "Direct Labor", planned_amount: null });
+		return lines;
 	}
 
 	render_step11() {
 		this._current_key = "budget";
 		const f = this.fields_data("budget");
-		const cols = [
-			{ key: "description", label: "Description" },
-			{ key: "cost_category", label: "Category" },
-			{ key: "planned_amount", label: "Amount" },
-		];
+		const data = this.section_data("budget");
+		data.lines = Array.isArray(data.lines) ? data.lines : [];
+		const cats = this._budget_categories();
+		const catOpts = (cur) => `<option value="">—</option>` + cats.map((c) =>
+			`<option value="${c}" ${c === cur ? "selected" : ""}>${this.t(c)}</option>`).join("");
+		const lineAmount = (r) => {
+			const q = parseFloat(r.qty), u = parseFloat(r.unit_cost);
+			if (!isNaN(q) && !isNaN(u) && q && u) return q * u;
+			return parseFloat(r.planned_amount) || 0;
+		};
+		const bodyRows = data.lines.map((r, i) => `
+			<tr>
+				<td><input type="text" class="form-control bg-c" data-idx="${i}" data-col="description" value="${frappe.utils.escape_html(r.description || "")}"></td>
+				<td style="width:170px"><select class="form-control bg-c" data-idx="${i}" data-col="cost_category">${catOpts(r.cost_category)}</select></td>
+				<td style="width:90px"><input type="number" step="any" class="form-control bg-c" data-idx="${i}" data-col="qty" value="${r.qty ?? ""}"></td>
+				<td style="width:120px"><input type="number" step="any" class="form-control bg-c" data-idx="${i}" data-col="unit_cost" value="${r.unit_cost ?? ""}"></td>
+				<td style="width:130px" class="text-right bg-amt">${this.money(lineAmount(r))}</td>
+				<td style="width:40px"><button type="button" class="btn btn-xs btn-danger bg-del" data-idx="${i}"><i class="fa fa-trash"></i></button></td>
+			</tr>`).join("");
+		const linesTotal = data.lines.reduce((a, r) => a + lineAmount(r), 0);
+		const contingency = parseFloat(f.contingency_percent) || 0;
+		const grandTotal = linesTotal * (1 + contingency / 100);
 		this.set_step_body(`
 			${this.section_enabled("budget_lines") ? `
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Budget lines")}</h4>
-				<p class="text-muted">${this.t("Creates a draft Project Budget. Leave empty to use the summary budget only.")}</p>
-				${this.repeatable_table("budget", "lines", cols)}
+				<p class="text-muted">${this.t("Amount = Qty × Unit cost when both are set, otherwise the planned amount. Use Auto-fill to pull costs from materials, suppliers and tasks.")}</p>
+				<p><button type="button" class="btn btn-sm btn-default" id="bg-autofill"><i class="fa fa-magic"></i> ${this.t("Auto-fill from project data")}</button></p>
+				<div class="table-responsive"><table class="table table-bordered table-sm">
+					<thead><tr><th>${this.t("Description")}</th><th>${this.t("Category")}</th><th>${this.t("Qty")}</th><th>${this.t("Unit cost")}</th><th>${this.t("Amount")}</th><th></th></tr></thead>
+					<tbody>${bodyRows || `<tr><td colspan="6" class="text-muted text-center">${this.t("No lines — auto-fill or add manually.")}</td></tr>`}</tbody>
+					${data.lines.length ? `<tfoot>
+						<tr><th colspan="4" class="text-right">${this.t("Lines total")}</th><th class="bg-lines-total">${this.money(linesTotal)}</th><th></th></tr>
+						<tr><th colspan="4" class="text-right">${this.t("With contingency")} (${contingency}%)</th><th class="bg-grand-total"><strong>${this.money(grandTotal)}</strong></th><th></th></tr>
+					</tfoot>` : ""}
+				</table></div>
+				<button type="button" class="btn btn-xs btn-primary bg-add"><i class="fa fa-plus"></i> ${this.t("Add line")}</button>
 				<div class="wizard-form-grid mt-3">
 					<div class="wizard-field"><label>${this.t("Total Budget")}</label>
-						<input type="number" step="any" class="form-control pf-input" data-field="total_budget" value="${f.total_budget ?? this.setup?.budget ?? ""}"></div>
+						<input type="number" step="any" class="form-control pf-input" id="bg-total" data-field="total_budget" value="${f.total_budget ?? this.setup?.budget ?? ""}"></div>
 					<div class="wizard-field"><label>${this.t("Contingency %")}</label>
-						<input type="number" step="any" class="form-control pf-input" data-field="contingency_percent" value="${f.contingency_percent ?? ""}"></div>
+						<input type="number" step="any" class="form-control pf-input" id="bg-contingency" data-field="contingency_percent" value="${f.contingency_percent ?? ""}"></div>
 				</div>
+				<small class="text-muted">${this.t("Total Budget auto-fills from the lines + contingency — override only if needed.")}</small>
 			</div>` : `<div class="alert alert-info">${this.t("No budget section for this template.")}</div>`}`);
-		this.bind_repeatable("budget");
+		const rows = data.lines;
+		const syncAmounts = () => {
+			rows.forEach((r, i) => {
+				r.planned_amount = lineAmount(r) || null;
+				this.body.find(".bg-amt").eq(i).text(this.money(lineAmount(r)));
+			});
+			const lt = rows.reduce((a, r) => a + lineAmount(r), 0);
+			const c = parseFloat(this.body.find("#bg-contingency").val()) || 0;
+			this.body.find(".bg-lines-total").text(this.money(lt));
+			this.body.find(".bg-grand-total").html(`<strong>${this.money(lt * (1 + c / 100))}</strong>`);
+			const tf = this.body.find("#bg-total");
+			if (tf.length && !tf.data("touched")) tf.val(lt * (1 + c / 100));
+		};
+		this.body.find("#bg-autofill").on("click", () => {
+			const auto = this._auto_budget_lines();
+			if (!auto.length) { frappe.show_alert({ message: this.t("No cost data found in materials, suppliers or tasks."), indicator: "orange" }); return; }
+			data.lines = auto.concat(data.lines.filter((r) => r && (r.description || r.planned_amount)));
+			this.render_step();
+			frappe.show_alert({ message: `${this.t("Budget lines generated")}: ${auto.length}`, indicator: "green" });
+		});
+		this.body.find(".bg-add").on("click", () => { rows.push({ cost_category: "Other" }); this.render_step(); });
+		this.body.find(".bg-del").on("click", (e) => { rows.splice(frappe.utils.cint($(e.currentTarget).data("idx")), 1); this.render_step(); });
+		this.body.find(".bg-c").on("input change", (e) => {
+			const $el = $(e.target);
+			const i = frappe.utils.cint($el.data("idx"));
+			rows[i] = rows[i] || {};
+			const col = $el.data("col");
+			rows[i][col] = ["qty", "unit_cost"].includes(col) && $el.val() !== "" ? parseFloat($el.val()) : $el.val();
+			syncAmounts();
+		});
+		this.body.find("#bg-total").on("input", () => this.body.find("#bg-total").data("touched", 1));
+		this.body.find("#bg-contingency").on("input change", syncAmounts);
 		this.bind_profile_inputs("budget");
+	}
+
+	_default_documents() {
+		return [
+			{ title: "Contract Agreement", doc_type: "Contract", reference: "Signed contract — main agreement" },
+			{ title: "Bill of Quantities (BOQ)", doc_type: "Report", reference: "Priced BOQ approved by client" },
+			{ title: "Technical Specifications", doc_type: "Report", reference: "Specs & standards governing the works" },
+			{ title: "Architectural Drawings", doc_type: "Drawing", reference: "Latest revision set" },
+			{ title: "Structural / MEP Drawings", doc_type: "Drawing", reference: "Latest revision set" },
+			{ title: "Permits & Approvals", doc_type: "Permit", reference: "Building permit, NOC, municipality approvals" },
+			{ title: "Insurance Certificates", doc_type: "Report", reference: "CAR / All-risk / Third-party policies" },
+			{ title: "HSE Plan", doc_type: "Report", reference: "Health, safety & environment management plan" },
+			{ title: "Handover Protocol", doc_type: "Report", reference: "Defects liability & taking-over certificate" },
+		];
 	}
 
 	render_step12() {
 		this._current_key = "documents";
-		const cols = [
-			{ key: "title", label: "Document" },
-			{ key: "doc_type", label: "Type" },
-			{ key: "reference", label: "Reference / Notes" },
-		];
+		const data = this.section_data("documents");
+		data.documents = Array.isArray(data.documents) ? data.documents : [];
+		// auto-seed the standard document checklist once — user edits/deletes freely
+		if (!data._seeded && !data.documents.length) {
+			data.documents = this._default_documents();
+			data._seeded = 1;
+		}
+		const DOC_TYPES = ["Contract", "Drawing", "Permit", "Report", "Letter", "Email", "Minutes", "Other"];
+		const typeOpts = (cur) => `<option value="">—</option>` + DOC_TYPES.map((o) =>
+			`<option value="${o}" ${o === cur ? "selected" : ""}>${this.t(o)}</option>`).join("");
+		const esc = frappe.utils.escape_html;
+		const bodyRows = data.documents.map((r, i) => `
+			<tr>
+				<td><input type="text" class="form-control dc-c" data-idx="${i}" data-col="title" value="${esc(r.title || "")}"></td>
+				<td style="width:130px"><select class="form-control dc-c" data-idx="${i}" data-col="doc_type">${typeOpts(r.doc_type)}</select></td>
+				<td><input type="text" class="form-control dc-c" data-idx="${i}" data-col="reference" value="${esc(r.reference || "")}" placeholder="${esc(this.t("Reference / Notes"))}"></td>
+				<td style="width:170px">
+					${r.file_url
+						? `<a href="${esc(r.file_url)}" target="_blank" class="dc-file"><i class="fa fa-paperclip"></i> ${esc(r.file_name || "Attached")}</a>`
+						: `<button type="button" class="btn btn-xs btn-default dc-upload" data-idx="${i}"><i class="fa fa-upload"></i> ${esc(this.t("Upload"))}</button>`}
+				</td>
+				<td style="width:40px"><button type="button" class="btn btn-xs btn-danger dc-del" data-idx="${i}"><i class="fa fa-trash"></i></button></td>
+			</tr>`).join("");
 		this.set_step_body(`
 			${this.section_enabled("documents") ? `
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Documents & attachments")}</h4>
-				<p class="text-muted">${this.t("Register key documents (contracts, drawings, permits). Files themselves attach to the Project after creation.")}</p>
-				${this.repeatable_table("documents", "documents", cols)}
+				<p class="text-muted">${this.t("Standard project documents are pre-listed — attach files now or add your own rows. Files attach to the generated project automatically.")}</p>
+				<div class="table-responsive"><table class="table table-bordered table-sm">
+					<thead><tr><th>${this.t("Document")}</th><th>${this.t("Type")}</th><th>${this.t("Reference / Notes")}</th><th>${this.t("File")}</th><th></th></tr></thead>
+					<tbody>${bodyRows || `<tr><td colspan="5" class="text-muted text-center">${this.t("No documents")}</td></tr>`}</tbody>
+				</table></div>
+				<button type="button" class="btn btn-xs btn-primary dc-add"><i class="fa fa-plus"></i> ${this.t("Add document")}</button>
 			</div>` : `<div class="alert alert-info">${this.t("No documents section for this template.")}</div>`}`);
-		this.bind_repeatable("documents");
+		const rows = data.documents;
+		this.body.find(".dc-add").on("click", () => { rows.push({ doc_type: "Report" }); this.render_step(); });
+		this.body.find(".dc-del").on("click", (e) => { rows.splice(frappe.utils.cint($(e.currentTarget).data("idx")), 1); this.render_step(); });
+		this.body.find(".dc-c").on("input change", (e) => {
+			const $el = $(e.target);
+			const i = frappe.utils.cint($el.data("idx"));
+			rows[i] = rows[i] || {};
+			rows[i][$el.data("col")] = $el.val();
+		});
+		this.body.find(".dc-upload").on("click", (e) => this._upload_document(e.currentTarget));
 	}
+
+	_upload_document(btn) {
+		const idx = frappe.utils.cint($(btn).data("idx"));
+		const rows = (this.section_data("documents").documents) || [];
+		const row = rows[idx];
+		if (!row || !this.setup_name) return;
+		const input = document.createElement("input");
+		input.type = "file";
+		input.onchange = () => {
+			const file = input.files && input.files[0];
+			if (!file) return;
+			frappe.show_alert({ message: this.t("Uploading..."), indicator: "blue" });
+			const fd = new FormData();
+			fd.append("file", file);
+			fd.append("doctype", "PM Project Setup");
+			fd.append("docname", this.setup_name);
+			fd.append("is_private", "0");
+			fd.append("folder", "Home/Attachments");
+			fetch("/api/method/frappe.handler.upload_file", {
+				method: "POST",
+				headers: { "X-Frappe-CSRF-Token": frappe.csrf_token || "" },
+				body: fd,
+				credentials: "same-origin",
+			}).then((res) => res.json()).then((r) => {
+				const msg = r && r.message;
+				const fileUrl = msg && (msg.file_url || (msg.message && msg.message.file_url));
+				if (fileUrl) {
+					row.file_url = fileUrl;
+					row.file_name = file.name || fileUrl.split("/").pop();
+					frappe.show_alert({ message: this.t("File attached"), indicator: "green" });
+					this.render_step();
+				} else {
+					frappe.msgprint({ message: this.server_error_message(r, this.t("Upload failed.")), indicator: "red" });
+				}
+			}).catch(() => frappe.msgprint({ message: this.t("Upload failed."), indicator: "red" }));
+		};
+		input.click();
+	}
+
+	// mirror of project_bundle._create_stages date distribution — used for
+	// the live schedule preview (stages sequential, milestones/tasks inherit).
+	_compute_schedule() {
+		const f = this.fields_data("schedule");
+		const s = this.setup || {};
+		const stages = this._ensure_wizard_stages()
+			.slice()
+			.sort((a, b) => (parseInt(a.sequence_no) || 0) - (parseInt(b.sequence_no) || 0));
+		if (!stages.length) return { rows: [], start: null, end: null };
+		const startStr = f.start_date || s.start_date;
+		const start = startStr ? new Date(startStr + "T00:00:00") : new Date();
+		const endStr = f.end_date || s.end_date;
+		const end = endStr ? new Date(endStr + "T00:00:00") : null;
+		const spanDays = end ? Math.max(1, Math.round((end - start) / 86400000) + 1)
+			: stages.reduce((a, x) => a + Math.max(1, parseInt(x.duration_days) || 1), 0);
+		const totalWeight = stages.reduce((a, x) => a + (parseFloat(x.weight_percent) || 0), 0) || 100;
+		const cursor = new Date(start);
+		const rows = [];
+		stages.forEach((st) => {
+			const days = Math.max(1, parseInt(st.duration_days) || Math.max(1, Math.round(spanDays * (parseFloat(st.weight_percent) || 0) / totalWeight)) || 1);
+			const sd = new Date(cursor);
+			const ed = new Date(cursor);
+			ed.setDate(ed.getDate() + days - 1);
+			cursor.setDate(cursor.getDate() + days);
+			// milestones split the stage window evenly (weighted if set)
+			const ms = (st.milestones || []).filter((m) => m && (m.milestone_name || "").trim());
+			const msWeight = ms.reduce((a, m) => a + (parseFloat(m.weight_percent) || 0), 0);
+			let mcur = new Date(sd);
+			const mrows = ms.map((m) => {
+				const mdays = msWeight
+					? Math.max(1, Math.round(days * (parseFloat(m.weight_percent) || 0) / msWeight))
+					: Math.max(1, Math.round(days / ms.length));
+				const msd = new Date(mcur);
+				const med = new Date(mcur);
+				med.setDate(med.getDate() + mdays - 1);
+				if (med > ed) med.setTime(ed.getTime());
+				mcur = new Date(med);
+				mcur.setDate(mcur.getDate() + 1);
+				return { name: m.milestone_name, tasks: (m.tasks || []).filter((t) => t && t.task_name).length, start: msd, end: med };
+			});
+			rows.push({ stage: st, start: sd, end: ed, days, milestones: mrows });
+		});
+		return { rows, start, end: rows.length ? rows[rows.length - 1].end : null, totalDays: spanDays };
+	}
+
+	_fmt_d(d) { return d ? frappe.datetime.obj_to_user(d) : "—"; }
 
 	render_step13() {
 		this._current_key = "schedule";
 		const f = this.fields_data("schedule");
 		const s = this.setup || {};
+		const sched = this._compute_schedule();
+		const totalDays = sched.totalDays || 0;
+		const projectStart = sched.start;
+		const projectEnd = sched.end;
+		const esc = frappe.utils.escape_html;
+		const pct = (d) => {
+			if (!projectStart || !projectEnd || !d) return 0;
+			const span = Math.max(1, (projectEnd - projectStart) / 86400000);
+			return Math.max(0, Math.min(100, Math.round(((d - projectStart) / 86400000) / span * 100)));
+		};
+		const bar = (st, en, cls) => {
+			const l = pct(st), r = 100 - pct(en);
+			return `<div class="wz-gantt-bar ${cls}" style="left:${l}%;width:${Math.max(1, 100 - l - r)}%"></div>`;
+		};
+		const timelineRows = sched.rows.map((r) => {
+			const msRows = r.milestones.map((m) => `
+				<tr class="wz-ms-row">
+					<td class="text-muted" style="padding-right:20px">└ ${esc(m.name)} <small>(${m.tasks} ${esc(this.t("tasks"))})</small></td>
+					<td>${this._fmt_d(m.start)} → ${this._fmt_d(m.end)}</td>
+					<td></td>
+				</tr>`).join("");
+			return `
+			<tr>
+				<td><strong>${esc(r.stage.stage_name || r.stage.stage_code || "")}</strong> <small class="text-muted">${esc(r.stage.stage_code || "")}</small></td>
+				<td>${this._fmt_d(r.start)} → ${this._fmt_d(r.end)} <small class="text-muted">(${r.days}d)</small></td>
+				<td class="wz-gantt"><div class="wz-gantt-track">${bar(r.start, r.end, "wz-gantt-stage")}</div></td>
+			</tr>${msRows}`;
+		}).join("");
 		this.set_step_body(`
 			<div class="wizard-section">
 				<h4 class="section-title">${this.t("Schedule")}</h4>
+				<p class="text-muted">${this.t("Dates are computed automatically: stages run sequentially, milestones and tasks inherit their stage window. Set start/end to bound the whole project.")}</p>
 				<div class="wizard-form-grid">
 					<div class="wizard-field"><label>${this.t("Start Date")}</label>
 						<input type="date" class="form-control pf-input" data-field="start_date" value="${f.start_date || s.start_date || ""}"></div>
-					<div class="wizard-field"><label>${this.t("End Date")}</label>
+					<div class="wizard-field"><label>${this.t("End Date")} <small class="text-muted">(${this.t("auto if empty")})</small></label>
 						<input type="date" class="form-control pf-input" data-field="end_date" value="${f.end_date || s.end_date || ""}"></div>
 					<div class="wizard-field"><label>${this.t("Working days / week")}</label>
 						<input type="number" class="form-control pf-input" data-field="working_days_per_week" value="${f.working_days_per_week ?? ""}"></div>
 				</div>
-				<p class="text-muted mt-2">${this.t("Stage dates are distributed automatically across this window; milestones follow template durations.")}</p>
+				${sched.rows.length ? `
+				<div class="mt-3">
+					<div class="d-flex justify-between mb-1">
+						<strong>${this.t("Auto schedule preview")}</strong>
+						<span class="text-muted">${this._fmt_d(projectStart)} → ${this._fmt_d(projectEnd)} · ${totalDays} ${this.t("days")}</span>
+					</div>
+					<div class="table-responsive"><table class="table table-sm" style="font-size:12px">
+						<thead><tr><th>${this.t("Stage / Milestone")}</th><th>${this.t("Dates")}</th><th style="width:30%"></th></tr></thead>
+						<tbody>${timelineRows}</tbody>
+					</table></div>
+				</div>` : `<div class="alert alert-info mt-2">${this.t("No stages yet — pick a template in step 1 or add stages in step 7.")}</div>`}
 			</div>`);
 		this.bind_profile_inputs("schedule");
 	}
@@ -1458,7 +1813,10 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 		const tpl = this.template ? `${this.template.template_name || this.template.name} (${this.template.template_name_ar || ""})` : "—";
 		const custName = basics.customer || s.customer || "";
 		const mgrName = basics.project_manager || s.project_manager || "";
-		const stages = (this.payload.template_stages || []).length;
+		const wStages = this._ensure_wizard_stages();
+		const stages = wStages.length || (this.payload.template_stages || []).length;
+		const msCount = wStages.reduce((a, s) => a + ((s.milestones || []).length), 0);
+		const taskCount = wStages.reduce((a, s) => a + (s.milestones || []).reduce((b, m) => b + ((m.tasks || []).filter((t) => t && t.task_name).length), 0), 0);
 		const budgetLines = ((this.section_data("budget").lines) || []).length;
 		const team = ((this.section_data("workforce").internal_team) || []).length;
 		this.set_step_body(`
@@ -1473,6 +1831,8 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 					<div class="review-item"><span class="review-label">${this.t("Project Manager")}</span><span class="review-value">${frappe.utils.escape_html(this.lookup_label_for("users", mgrName) || "—")}</span></div>
 					<div class="review-item"><span class="review-label">${this.t("Budget")}</span><span class="review-value">${this.money(basics.budget ?? s.budget ?? 0)}</span></div>
 					<div class="review-item"><span class="review-label">${this.t("Stages")}</span><span class="review-value">${stages}</span></div>
+					<div class="review-item"><span class="review-label">${this.t("Milestones")}</span><span class="review-value">${msCount}</span></div>
+					<div class="review-item"><span class="review-label">${this.t("Tasks")}</span><span class="review-value">${taskCount}</span></div>
 					<div class="review-item"><span class="review-label">${this.t("Budget lines")}</span><span class="review-value">${budgetLines}</span></div>
 					<div class="review-item"><span class="review-label">${this.t("Team members")}</span><span class="review-value">${team}</span></div>
 				</div>
