@@ -480,10 +480,10 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 			}
 		}
 		// required fields declared by the active template profile —
-		// template field groups all render on the scope step (3), so only
+		// template field groups all render on the scope step (4), so only
 		// enforce them once the user can actually see/fill them. Before
 		// that, an unfilled required field must not block earlier steps.
-		if (this.step < 3) return true;
+		if (this.step < 4) return true;
 		const merged = {};
 		for (const k of Object.keys(this.payload || {})) {
 			const f = this.payload[k] && this.payload[k].fields;
@@ -885,7 +885,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 						<input type="text" class="form-control pf-input" data-field="project_code" value="${frappe.utils.escape_html(f.project_code || s.project_code || "")}" readonly placeholder="${this.t("Auto-generated")}"></div>
 					<div class="wizard-field"><label>${this.t("Priority")}</label>
 						<select class="form-control pf-input" data-field="priority">
-							${["", "Low", "Medium", "High", "Critical"].map((o) => `<option value="${o}" ${(f.priority || s.priority || "Medium") === o ? "selected" : ""}>${o || "—"}</option>`).join("")}
+							${["", "Low", "Medium", "High", "Critical"].map((o) => `<option value="${o}" ${(f.priority || s.priority || "Medium") === o ? "selected" : ""}>${o ? this.t(o) : "—"}</option>`).join("")}
 						</select></div>
 					<div class="wizard-field"><label>${this.t("Currency")}</label>
 						<select class="form-control pf-input" data-field="currency">
@@ -962,7 +962,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 				<div class="wizard-form-grid">
 					<div class="wizard-field"><label>${this.t("Contract Type")}</label>
 						<select class="form-control ct-input" data-field="contract_type">
-							${["", "Lump Sum", "Unit Price", "Cost Plus", "Turnkey (EPC)"].map((o) => `<option value="${o}" ${(c.contract_type || "") === o ? "selected" : ""}>${o || "—"}</option>`).join("")}</select></div>
+							${["", "Lump Sum", "Unit Price", "Cost Plus", "Turnkey (EPC)"].map((o) => `<option value="${o}" ${(c.contract_type || "") === o ? "selected" : ""}>${o ? this.t(o) : "—"}</option>`).join("")}</select></div>
 					<div class="wizard-field"><label>${this.t("Governing Standard")}</label>
 						<select class="form-control ct-input" data-field="governing_standard">
 							<option value="">—</option>${["FIDIC 2017 Red Book (Building & Engineering)", "FIDIC 2017 Yellow Book (M&E Design-Build)", "FIDIC 2017 Silver Book (EPC/Turnkey)", "FIDIC 1999 Suite (Red/Yellow/Silver)", "NEC4 ECC", "AIA / ConsensusDocs", "Other / Bespoke"].map((o) => `<option value="${frappe.utils.escape_html(o)}" ${(c.governing_standard || "") === o ? "selected" : ""}>${frappe.utils.escape_html(this.t(o))}</option>`).join("")}</select></div>
@@ -997,7 +997,7 @@ omnexa_projects_pm.ProjectWizard = class ProjectWizard {
 					${(c.terms || []).map((tm, ti) => `
 					<div class="d-flex mb-1" style="gap:6px">
 						<select class="form-control ct-term" data-idx="${ti}" data-col="clause_group" style="width:150px">
-							${["", "Scope", "BOQ & Schedule", "Payment & IPC", "Retention & Advance", "Liquidated Damages", "Insurance & Bonds", "Quality & Approvals", "Handover", "Variations", "Other"].map((o) => `<option value="${o}" ${(tm.clause_group || "") === o ? "selected" : ""}>${o || "—"}</option>`).join("")}</select>
+							${["", "Scope", "BOQ & Schedule", "Payment & IPC", "Retention & Advance", "Liquidated Damages", "Insurance & Bonds", "Quality & Approvals", "Handover", "Variations", "Other"].map((o) => `<option value="${o}" ${(tm.clause_group || "") === o ? "selected" : ""}>${o ? this.t(o) : "—"}</option>`).join("")}</select>
 						<input type="text" class="form-control ct-term" data-idx="${ti}" data-col="clause_title" value="${frappe.utils.escape_html(tm.clause_title || "")}" placeholder="${this.t("Clause title")}" style="width:220px">
 						<input type="text" class="form-control ct-term" data-idx="${ti}" data-col="clause_text" value="${frappe.utils.escape_html(tm.clause_text || "")}" placeholder="${this.t("Clause text")}">
 						<button type="button" class="btn btn-xs btn-danger wz-ct-del" data-idx="${ti}"><i class="fa fa-trash"></i></button>
