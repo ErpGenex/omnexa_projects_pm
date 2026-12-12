@@ -25,8 +25,8 @@
 	}
 
 	function isFormRoute() {
-		var r = frappe.get_route ? frappe.get_route() : [];
-		return r[0] === "Form";
+		var r = frappe.get_route ? frappe.get_route() : null;
+		return !!(r && r[0] === "Form");
 	}
 
 	function removeButton() {
