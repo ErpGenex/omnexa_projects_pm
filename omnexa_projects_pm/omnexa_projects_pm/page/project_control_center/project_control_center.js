@@ -8,12 +8,6 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 	page.main.addClass("pcc-wrap");
 
 	const state = { data: null, project: null, tab: "dashboard", taskView: "table", allTasks: null, cal: null };
-	const TAB_LABELS = {
-		analytics: __("Analytics"), dashboard: __("Dashboard"), stages: __("Stages"), schedule: __("Schedule"),
-		tasks: __("Tasks"), boq: __("BOQ"), finance: __("Finance & Budget"),
-		registers: __("Registers"), resources: __("Resources"),
-		documents: __("Documents"), reports: __("Reports"),
-	};
 
 	function routeProject() {
 		const r = frappe.get_route() || [];
@@ -240,7 +234,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			const a = $(this).data("act");
 			if (actionMap[a]) actionMap[a]();
 			else if (a === "apply_template") applyTemplate();
-			else if (a === "print") printCurrent();
+			else if (a === "print") printDocs();
 			else if (a === "open_project" && h.project) openDoc("Project", h.project);
 			else if (a === "open_contract" && h.contract) openDoc("Project Contract", h.contract);
 		});
@@ -328,102 +322,40 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		});
 	}
 
-	// ---------- print (A4, ERPGENEX Global print design) ----------
-	function printCurrent() {
-		const d = state.data || {}, h = d.header || {}, k = d.kpis || {};
-		const stamp = frappe.datetime.str_to_user(frappe.datetime.get_datetime_as_string());
-		const tabLabel = (TAB_LABELS[state.tab] || state.tab);
-		// KPI strip for the printed header
-		const kpiHtml = [
-			[__("Progress"), flt(h.progress || k.progress) + "%"],
-			[__("Contract Value"), fmtMoney(h.contract_value)],
-			[__("Actual Cost (GL)"), fmtMoney((d.finance || {}).gl_actuals)],
-			[__("Budget Remaining"), fmtMoney(flt(h.approved_budget || h.budget) - flt((d.finance || {}).gl_actuals))],
-			[__("Open Issues"), k.issues_open || 0],
-			[__("Open Risks"), k.risks_open || 0],
-			[__("Overdue Tasks"), k.tasks_overdue || 0],
-		].map(([l, v]) => `<div class="pk"><span class="pl">${esc(l)}</span><span class="pv">${esc(v)}</span></div>`).join("");
-		const bodyHtml = (state.$panel && state.$panel.html()) || "";
-		const win = window.open("", "_blank", "width=960,height=720");
-		if (!win) {
-			frappe.msgprint({ title: __("Print"), message: __("Popup blocked — please allow popups to print."), indicator: "orange" });
+	// ---------- print via Frappe document print system (Print Formats) ----------
+	function printDocs() {
+		const h = (state.data && state.data.header) || {};
+		const docs = [];
+		if (h.contract) docs.push({ doctype: "Project Contract", name: h.contract });
+		if (h.project && h.project !== h.contract) docs.push({ doctype: "Project", name: h.project });
+		if (!docs.length) {
+			frappe.msgprint({
+				title: __("Print"),
+				message: __("No printable document for this selection — open a project with a Project Contract or Project record."),
+				indicator: "orange",
+			});
 			return;
 		}
-		win.document.write(`<!doctype html><html dir="${frappe.boot.lang === "ar" ? "rtl" : "ltr"}"><head><meta charset="utf-8">
-<title>${esc(h.project_name || h.contract_title || state.project)} — ${esc(tabLabel)}</title>
-<style>
-	@page { size: A4 portrait; margin: 14mm 12mm; }
-	* { box-sizing: border-box; }
-	body { font-family: "Inter","Cairo","Noto Sans","Segoe UI",Tahoma,Arial,sans-serif; color:#1E293B; font-size:11px; line-height:1.5; margin:0; }
-	.doc-head { border-bottom:3px solid #0F3D75; padding-bottom:10px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:flex-end; gap:12px; }
-	.doc-head h1 { font-size:19px; margin:0; color:#0F3D75; }
-	.doc-head .meta { text-align:${frappe.boot.lang === "ar" ? "left" : "right"}; font-size:10.5px; color:#5A6B85; }
-	.doc-head .meta b { color:#1E293B; }
-	.kpi-strip { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
-	.pk { border:1px solid #D9E1EC; border-radius:6px; padding:6px 10px; min-width:100px; }
-	.pk .pl { display:block; font-size:9px; color:#5A6B85; text-transform:uppercase; letter-spacing:.03em; }
-	.pk .pv { font-size:13px; font-weight:700; color:#0F3D75; }
-	.sec-title { color:#0F3D75; font-size:13px; font-weight:700; margin:14px 0 6px; border-bottom:1px solid #D9E1EC; padding-bottom:3px; }
-	table.pcc-table, table { width:100%; border-collapse:separate; border-spacing:0; border:1px solid #D9E1EC; border-radius:6px; overflow:hidden; font-size:10.5px; }
-	th { background:#EEF3F9; color:#33415C; font-size:9.5px; text-transform:uppercase; letter-spacing:.02em; padding:5px 8px; text-align:start; border-bottom:1px solid #D9E1EC; }
-	td { padding:4px 8px; border-bottom:1px solid #EDF1F6; vertical-align:top; }
-	tr:last-child td { border-bottom:none; }
-	td.num, .num { text-align:end; font-variant-numeric:tabular-nums; direction:ltr; unicode-bidi:isolate; }
-	.pcc-fin-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:6px; margin-bottom:10px; }
-	.pcc-fin-card { border:1px solid #D9E1EC; border-radius:6px; padding:8px 10px; }
-	.pcc-fin-card .lbl { font-size:9px; color:#5A6B85; text-transform:uppercase; }
-	.pcc-fin-card .val { font-size:15px; font-weight:800; color:#0F3D75; }
-	.pcc-gantt { border:1px solid #D9E1EC; border-radius:6px; overflow:hidden; }
-	.pcc-gantt-label { flex:0 0 200px; padding:4px 8px; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-	.pcc-gantt-track { position:relative; flex:1; }
-	.pcc-gantt-bar { position:absolute; top:5px; height:12px; background:#1d4e89; border-radius:2px; }
-	.pcc-gantt-bar.crit { background:#c62828; }
-	.pcc-gantt-fill { height:100%; background:rgba(255,255,255,.4); }
-	.pcc-gantt-row { display:flex; border-bottom:1px solid #EDF1F6; min-height:24px; }
-	.pcc-gantt-head { display:flex; border-bottom:1px solid #D9E1EC; background:#F8FAFC; height:22px; }
-	.pcc-board { display:flex; gap:8px; }
-	.pcc-board-col { flex:1; border:1px solid #D9E1EC; border-radius:6px; min-width:0; }
-	.pcc-board-col-head { padding:5px 8px; font-weight:700; font-size:10px; border-bottom:1px solid #D9E1EC; }
-	.pcc-board-col-body { padding:6px; }
-	.pcc-task-card { border:1px solid #D9E1EC; border-radius:4px; padding:5px 7px; margin-bottom:6px; font-size:10px; }
-	.pcc-task-card-title { font-weight:600; color:#0F3D75; }
-	.pcc-progress { height:4px; background:#e2e6ea; border-radius:2px; overflow:hidden; margin:3px 0; }
-	.pcc-progress-bar { height:100%; background:#1d4e89; }
-	.pcc-empty { color:#8898aa; text-align:center; padding:14px; }
-	.pcc-alert { padding:6px 8px; border-radius:4px; margin-bottom:4px; font-size:10.5px; border-inline-start:3px solid #1d4e89; background:#eef3f9; }
-	.pcc-alert.danger { border-color:#c62828; background:#fdeeee; }
-	.pcc-alert.warning { border-color:#b26a00; background:#fff7e6; }
-	.pcc-stage { display:inline-block; border:1px solid #D9E1EC; border-radius:5px; padding:5px 9px; margin:0 5px 5px 0; font-size:10px; }
-	.pcc-stage .t { font-weight:700; color:#0F3D75; }
-	.pcc-stage .s { color:#5A6B85; }
-	.pcc-stage .bar { height:4px; background:#e2e6ea; border-radius:2px; margin-top:4px; overflow:hidden; }
-	.pcc-stage .bar i { display:block; height:100%; background:#1d4e89; }
-	.pcc-stage.done { border-color:#2e7d32; background:#eef7ee; }
-	.pcc-stage.overdue { border-color:#c62828; background:#fdeeee; }
-	.pcc-two-col { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-	@media print {
-		.pcc-tabbar, .pcc-actions, .pcc-view-switch, .pcc-cal-nav, .pcc-selector, .pcc-task-move, a.btn { display:none !important; }
-		.pcc-panel, .pcc-wrap { border:none; box-shadow:none; }
-		.pcc-gantt-track { background:#fff; }
-		.page-actions, .layout-main-section, .page-head { display:none !important; }
-	}
-</style></head><body>
-<div class="doc-head">
-	<div>
-		<h1>${esc(h.project_name || h.contract_title || state.project)}</h1>
-		<div style="font-size:11px;color:#5A6B85">${esc(h.project_code || "")} ${h.contract ? "· " + esc(h.contract) : ""}</div>
-	</div>
-	<div class="meta">
-		<div><b>${esc(h.company_label || "")}</b>${h.branch_label ? " · " + esc(h.branch_label) : ""}${h.activity_label ? " · " + esc(h.activity_label) : ""}</div>
-		<div><b>${esc(tabLabel)}</b></div>
-		<div><b>${esc(__("Printed"))}:</b> ${esc(stamp)}</div>
-	</div>
-</div>
-<div class="kpi-strip">${kpiHtml}</div>
-<div class="doc-body">${bodyHtml}</div>
-<script>window.onload=function(){setTimeout(function(){window.print();},300);}<\/script>
-</body></html>`);
-		win.document.close();
+		if (docs.length === 1) {
+			frappe.set_route("print", docs[0].doctype, docs[0].name);
+			return;
+		}
+		const options = docs.map((d) => `${d.doctype}|${d.name}`).join("\n");
+		const labels = docs.map((d) => `${d.doctype} — ${d.name}`).join("\n");
+		const dlg = new frappe.ui.Dialog({
+			title: __("Print Document"),
+			fields: [{
+				fieldtype: "Select", fieldname: "doc", label: __("Document"), reqd: 1,
+				options: options, description: labels,
+			}],
+		});
+		dlg.get_primary_btn().on("click", () => {
+			const sel = dlg.get_value("doc") || "";
+			const [dt, name] = sel.split("|");
+			dlg.hide();
+			if (dt && name) frappe.set_route("print", dt, name);
+		});
+		dlg.show();
 	}
 
 	// ---------- panels ----------
