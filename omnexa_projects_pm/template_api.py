@@ -38,6 +38,7 @@ def _base_dates(contract_name: str):
 
 @frappe.whitelist()
 def apply_project_template(project_contract: str, template: str, force: int = 0):
+	frappe.has_permission("Project Contract", "write", throw=True)
 	if not frappe.db.exists("Project Contract", project_contract):
 		frappe.throw(_("Project Contract {0} not found.").format(project_contract))
 	if not frappe.db.exists("PM Project Template", template):
