@@ -82,12 +82,26 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			sessionStorage.setItem("pcc_return", JSON.stringify({ project: state.project || null, ts: Date.now() }));
 		} catch (e) { /* storage unavailable */ }
 	}
-	function openForm(dt, defaults) {
+	function openForm(dt, defaults, tableRows) {
 		_markPccReturn();
-		frappe.route_options = defaults || {};
-		// "Form/<dt>" without a name resolves to the LIST route — a "new-*"
-		// docname is required to open the actual new-document form.
-		frappe.set_route("Form", dt, "new-" + frappe.router.slug(dt) + "-" + frappe.utils.get_random(6));
+		frappe.model.with_doctype(dt, function () {
+			const doc = frappe.model.get_new_doc(dt, null, null, true);
+			const df = {};
+			frappe.get_meta(dt).fields.forEach((f) => { df[f.fieldname] = 1; });
+			Object.keys(defaults || {}).forEach((k) => {
+				if (df[k]) doc[k] = defaults[k];
+			});
+			if (tableRows) {
+				// ensure required child rows exist, then stamp org fields on each
+				while ((doc[tableRows.table] || []).length < (tableRows.min || 1)) {
+					frappe.model.get_new_doc(tableRows.doctype, doc, tableRows.table);
+				}
+				(doc[tableRows.table] || []).forEach((row) => {
+					Object.keys(tableRows.values || {}).forEach((k) => { row[k] = tableRows.values[k]; });
+				});
+			}
+			frappe.set_route("Form", dt, doc.name);
+		});
 	}
 	function openDoc(dt, name) {
 		if (!name) return;
@@ -211,6 +225,9 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			["new_boq", __("New BOQ Item"), ""], ["new_change", __("Change Request"), ""],
 			["new_issue", __("Issue"), ""], ["new_risk", __("Risk"), ""],
 			["new_resource", __("Resource"), ""],
+			["new_stock", __("Stock Entry"), ""], ["new_payment", __("Payment"), ""],
+			["new_journal", __("Journal Entry"), ""], ["new_timesheet", __("Timesheet"), ""],
+			["new_expense", __("Expense Claim"), ""],
 		];
 		const actionMap = {
 			new_task: () => openForm("PM WBS Task", { project: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
@@ -221,6 +238,11 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			new_issue: () => openForm("PM Issue Log", { project: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
 			new_risk: () => openForm("Risk Register", { project: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
 			new_resource: () => openForm("PM Resource Assignment", { project: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
+			new_stock: () => openForm("Stock Entry", { project: h.project, company: h.company, branch: h.branch, activity: h.activity, cost_center: h.cost_center, purpose: "Material Issue" }),
+			new_payment: () => openForm("Payment Entry", { project: h.project, company: h.company, branch: h.branch, activity: h.activity, payment_type: "Pay" }),
+			new_journal: () => openForm("Journal Entry", { company: h.company, branch: h.branch, activity: h.activity }, { table: "accounts", doctype: "Journal Entry Account", min: 2, values: { project: h.project, cost_center: h.cost_center, activity: h.activity } }),
+			new_timesheet: () => openForm("Timesheet Entry", { project_contract: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
+			new_expense: () => openForm("HR Expense Claim", { company: h.company, branch: h.branch, activity: h.activity }),
 		};
 		const $actions = $('<div class="pcc-actions"></div>');
 		acts.forEach(([key, lbl, cls]) => {
