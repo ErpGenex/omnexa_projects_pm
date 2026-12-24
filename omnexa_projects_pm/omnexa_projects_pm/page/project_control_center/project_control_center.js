@@ -733,15 +733,16 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 				} else html += `<div class="pcc-empty">${__("None")}</div>`;
 			});
 		} else if (t === "resources") {
+			html = capacityHtml(d.capacity);
 			const rows = d.resources || [];
 			if (rows.length) {
 				const cols = pickCols(rows[0], ["name", "resource_type", "resource_label", "planned_units", "actual_units", "planned_hours", "actual_hours", "cost_rate", "from_date", "to_date", "status"]);
-				html = `<table class="pcc-table"><thead>${tableHead(cols)}</thead><tbody>`;
+				html += `<table class="pcc-table"><thead>${tableHead(cols)}</thead><tbody>`;
 				rows.forEach((r) => {
 					html += tableRow(cols, r, "PM Resource Assignment");
 				});
 				html += `</tbody></table>`;
-			} else html = `<div class="pcc-empty">${__("No resource assignments.")}</div>`;
+			} else if (!html) html = `<div class="pcc-empty">${__("No resource assignments.")}</div>`;
 		} else if (t === "documents") {
 			const docs = (d.documents || {}).items || [];
 			if (docs.length) {
@@ -1039,6 +1040,32 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			html += `<div class="pcc-empty">${__("No baseline data — set baseline dates on WBS tasks to compare.")}</div>`;
 		}
 		return html;
+	}
+
+	function capacityHtml(c) {
+		if (!c || !(c.resources || []).length) return "";
+		const cap = flt(c.capacity_per_week) || 40;
+		const heat = (h) => {
+			if (!h) return `<td class="pcc-heat pcc-heat-0"></td>`;
+			const ratio = h / cap;
+			const cls = ratio > 1 ? "pcc-heat-hot" : ratio > 0.75 ? "pcc-heat-warm" : "pcc-heat-ok";
+			return `<td class="pcc-heat ${cls}" title="${h}h">${h >= 10 ? Math.round(h) : h}</td>`;
+		};
+		let html = `<h5>${__("Capacity Heatmap")}</h5>
+			<div class="text-muted small" style="margin-bottom:6px">${__("Planned hours per week vs")} ${cap}h ${__("capacity")} — ${__("green")} ≤75% · ${__("amber")} ≤100% · ${__("red")} &gt;100%</div>
+			<div class="pcc-heat-wrap"><table class="pcc-table pcc-heat-table"><thead><tr>
+				<th>${__("Resource")}</th>`;
+		(c.labels || []).forEach((l) => { html += `<th class="pcc-heat-th">${esc(l)}</th>`; });
+		html += `<th>${__("Total")}</th><th>${__("Actual")}</th><th>${__("Peak")}</th><th>${__("Over wks")}</th></tr></thead><tbody>`;
+		(c.resources || []).forEach((r) => {
+			const over = r.over_weeks ? ` <span class="pcc-crit-badge">${r.over_weeks}×</span>` : "";
+			html += `<tr><td class="pcc-heat-name">${esc(r.name)} <span class="text-muted small">${esc(r.type)}</span>${over}</td>`;
+			(r.weeks || []).forEach((h) => { html += heat(h); });
+			html += `<td class="num">${flt(r.planned_hours)}</td><td class="num">${flt(r.actual_hours)}</td>
+				<td class="num ${r.peak_hours > cap ? "bad" : ""}">${r.peak_hours || "—"}</td>
+				<td class="num ${r.over_weeks ? "bad" : ""}">${r.over_weeks || "—"}</td></tr>`;
+		});
+		return html + `</tbody></table></div>`;
 	}
 
 	function stageTable(stages) {

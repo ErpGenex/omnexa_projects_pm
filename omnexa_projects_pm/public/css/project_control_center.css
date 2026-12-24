@@ -218,3 +218,13 @@
 .pcc-section > h4 { font-size: 14px; font-weight: 700; color: #12294d; margin: 0 0 8px; }
 .pcc-program { border: 1px solid var(--border-color, #eef1f4); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
 .pcc-program h5 { margin: 0 0 8px; font-size: 13px; }
+
+/* resource capacity heatmap */
+.pcc-heat-wrap { overflow-x: auto; margin-bottom: 14px; }
+.pcc-heat-table th.pcc-heat-th { font-size: 9.5px; white-space: nowrap; padding: 3px 4px; }
+.pcc-heat-table td.pcc-heat { text-align: center; font-size: 10.5px; font-weight: 600; padding: 3px 4px; min-width: 34px; border: 1px solid #eef1f4; }
+.pcc-heat-0 { background: #f7f9fb; color: #b6c2cf; }
+.pcc-heat-ok { background: #e6f6ec; color: #1b7a3d; }
+.pcc-heat-warm { background: #fdf3e0; color: #8a5a00; }
+.pcc-heat-hot { background: #fdecec; color: #b3261e; font-weight: 700; }
+.pcc-heat-name { white-space: nowrap; font-weight: 600; }

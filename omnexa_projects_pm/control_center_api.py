@@ -168,6 +168,7 @@ def get_control_center(project: str) -> dict:
 	payload["cost_breakdown"] = _cost_breakdown(project_name, contract_name)
 	payload["warehouse"] = _warehouse(project_name, contract_name)
 	payload["resources"] = _resources(contract_name)
+	payload["capacity"] = _capacity(contract_name)
 	payload["documents"] = _documents(project_name, contract_name)
 	payload["transactions"] = _transactions(project_name, contract_name)
 	payload["regulatory"] = _regulatory(project_name, contract_name)
@@ -920,6 +921,117 @@ def _resources(contract_name):
 		        "planned_hours", "actual_hours", "cost_rate", "from_date", "to_date", "user"],
 		filters={"project": contract_name},
 		order_by="modified desc", limit_page_length=100)
+
+
+def _capacity(contract_name):
+	"""Weekly resource-capacity heatmap.
+
+	Spreads each assignment/task's planned hours evenly across its date
+	window into ISO weeks, then compares against a 40h/week standard
+	capacity. Returns per-resource weekly hour vectors for the UI heatmap.
+	"""
+	from datetime import timedelta
+
+	if not contract_name:
+		return None
+	CAPACITY_PER_WEEK = 40.0
+	resources = {}
+	spans = []  # (start, end, res_key, hours)
+
+	def _res(key, name, rtype):
+		return resources.setdefault(key, {
+			"key": key, "name": name, "type": rtype or "Resource",
+			"planned_hours": 0.0, "actual_hours": 0.0, "planned_units": 0.0,
+		})
+
+	if _has_doctype("PM Resource Assignment"):
+		for a in frappe.get_all(
+			"PM Resource Assignment",
+			filters={"project": contract_name, "docstatus": ["<", 2]},
+			fields=["name", "resource_type", "resource_label", "item", "user",
+			        "planned_units", "actual_units", "planned_hours", "actual_hours",
+			        "from_date", "to_date"],
+			limit_page_length=300,
+		):
+			label = a.resource_label or a.user or a.item or a.name
+			r = _res(f"ra:{a.name}", label, a.resource_type)
+			r["planned_hours"] += flt(a.planned_hours)
+			r["actual_hours"] += flt(a.actual_hours)
+			r["planned_units"] += flt(a.planned_units)
+			if a.from_date and a.to_date:
+				spans.append((getdate(a.from_date), getdate(a.to_date), r["key"], flt(a.planned_hours)))
+
+	if _has_doctype("PM WBS Task"):
+		for t in frappe.get_all(
+			"PM WBS Task",
+			filters={"project": contract_name, "docstatus": ["<", 2]},
+			fields=["name", "task_name", "owner_user", "responsible_party",
+			        "planned_hours", "actual_hours", "planned_start", "planned_end"],
+			limit_page_length=500,
+		):
+			who = t.owner_user or t.responsible_party
+			if not who:
+				continue
+			r = _res(f"u:{who}", who, "User")
+			r["planned_hours"] += flt(t.planned_hours)
+			r["actual_hours"] += flt(t.actual_hours)
+			if t.planned_start and t.planned_end:
+				spans.append((getdate(t.planned_start), getdate(t.planned_end), r["key"], flt(t.planned_hours)))
+
+	out_resources = []
+	for r in resources.values():
+		out_resources.append({**r, "planned_hours": round(r["planned_hours"], 1),
+		                      "actual_hours": round(r["actual_hours"], 1),
+		                      "planned_units": round(r["planned_units"], 2)})
+	if not out_resources:
+		return {"periods": [], "labels": [], "resources": [], "capacity_per_week": CAPACITY_PER_WEEK}
+
+	if spans:
+		w0 = min(s for s, _, _, _ in spans)
+		w0 = w0 - timedelta(days=w0.weekday())  # Monday
+		w1 = max(e for _, e, _, _ in spans)
+	else:
+		w0 = w1 = getdate(today())
+	periods = []
+	cur = w0
+	while cur <= w1 and len(periods) < 53:
+		periods.append(cur)
+		cur += timedelta(days=7)
+
+	for r in resources.values():
+		r["weeks"] = [0.0] * len(periods)
+	for s, e, key, hours in spans:
+		if hours <= 0 or key not in resources:
+			continue
+		total = max(1, (e - s).days + 1)
+		for i, pstart in enumerate(periods):
+			pend = pstart + timedelta(days=6)
+			overlap = (min(e, pend) - max(s, pstart)).days + 1
+			if overlap > 0:
+				resources[key]["weeks"][i] += hours * overlap / total
+
+	for r in resources.values():
+		r["peak_hours"] = round(max(r["weeks"] or [0.0]), 1)
+		r["over_weeks"] = sum(1 for w in r["weeks"] if w > CAPACITY_PER_WEEK)
+		r["weeks"] = [round(w, 1) for w in r["weeks"]]
+
+	out_resources = []
+	for r in resources.values():
+		out_resources.append({
+			"key": r["key"], "name": r["name"], "type": r["type"],
+			"planned_hours": round(r["planned_hours"], 1),
+			"actual_hours": round(r["actual_hours"], 1),
+			"planned_units": round(r["planned_units"], 2),
+			"weeks": r["weeks"], "peak_hours": r["peak_hours"], "over_weeks": r["over_weeks"],
+		})
+	out_resources.sort(key=lambda x: -x["planned_hours"])
+
+	return {
+		"periods": [str(p) for p in periods],
+		"labels": [p.strftime("%d %b") for p in periods],
+		"resources": out_resources,
+		"capacity_per_week": CAPACITY_PER_WEEK,
+	}
 
 
 _DOC_KEYWORDS = {
