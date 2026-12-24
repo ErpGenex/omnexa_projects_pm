@@ -175,7 +175,113 @@ def get_control_center(project: str) -> dict:
 	payload["links"] = _links(project_name, contract_name)
 	payload["evm"] = _evm(contract_name)
 	payload["schedule"] = _schedule(contract_name)
+	payload["baseline"] = _baseline_vs_actual(contract_name)
 	return payload
+
+
+def _baseline_vs_actual(contract_name):
+	"""Baseline (fallback: current plan) vs actual schedule & cost variance.
+
+	Variance convention: end variance = effective finish (actual_end for
+	closed tasks, else planned_end as forecast) minus baseline_end.
+	Negative = ahead of baseline, positive = late.
+	"""
+	if not contract_name:
+		return None
+	tasks = []
+	if _has_doctype("PM WBS Task"):
+		tasks = frappe.get_all(
+			"PM WBS Task",
+			filters={"project": contract_name, "docstatus": ["<", 2]},
+			fields=[
+				"name", "task_name", "status", "progress_percent", "milestone", "stage",
+				"baseline_start", "baseline_end", "planned_start", "planned_end",
+				"actual_start", "actual_end", "planned_cost", "actual_cost", "weight_percent",
+			],
+			limit_page_length=500,
+		)
+
+	def _days(a, b):
+		if not a or not b:
+			return None
+		return (getdate(a) - getdate(b)).days
+
+	rows = []
+	for t in tasks:
+		b_start = t.baseline_start or t.planned_start
+		b_end = t.baseline_end or t.planned_end
+		eff_end = t.actual_end or t.planned_end
+		end_var = _days(eff_end, b_end)
+		start_var = _days(t.actual_start, b_start)
+		cost_var = flt(t.actual_cost) - flt(t.planned_cost)
+		rows.append({
+			"name": t.name,
+			"task": t.task_name,
+			"milestone": t.milestone,
+			"stage": t.stage,
+			"status": t.status,
+			"progress": flt(t.progress_percent),
+			"baseline_start": str(b_start or ""),
+			"baseline_end": str(b_end or ""),
+			"planned_end": str(t.planned_end or ""),
+			"actual_start": str(t.actual_start or ""),
+			"actual_end": str(t.actual_end or ""),
+			"start_variance_days": start_var,
+			"end_variance_days": end_var,
+			"planned_cost": flt(t.planned_cost),
+			"actual_cost": flt(t.actual_cost),
+			"cost_variance": cost_var,
+		})
+	rows.sort(key=lambda r: (r["baseline_end"] or "9999", r["name"]))
+
+	ms_rows = []
+	if _has_doctype("PM Milestone"):
+		for m in frappe.get_all(
+			"PM Milestone",
+			filters={"project": contract_name, "docstatus": ["<", 2]},
+			fields=["name", "milestone_name", "status", "planned_date", "forecast_date", "actual_date", "weight_percent", "progress_percent"],
+			order_by="planned_date asc",
+			limit_page_length=200,
+		):
+			eff = m.actual_date or m.forecast_date or m.planned_date
+			ms_rows.append({
+				"name": m.name,
+				"milestone": m.milestone_name,
+				"status": m.status,
+				"progress": flt(m.progress_percent),
+				"planned_date": str(m.planned_date or ""),
+				"forecast_date": str(m.forecast_date or ""),
+				"actual_date": str(m.actual_date or ""),
+				"variance_days": _days(eff, m.planned_date),
+			})
+
+	tracked = [r for r in rows if r["end_variance_days"] is not None]
+	on_time = [r for r in tracked if r["end_variance_days"] <= 0]
+	late = [r for r in tracked if r["end_variance_days"] > 0]
+	summary = {
+		"tasks_total": len(rows),
+		"tasks_tracked": len(tracked),
+		"tasks_on_time": len(on_time),
+		"tasks_late": len(late),
+		"avg_end_variance_days": round(sum(r["end_variance_days"] for r in tracked) / len(tracked), 1) if tracked else None,
+		"max_late_days": max((r["end_variance_days"] for r in late), default=None),
+		"planned_cost_total": round(sum(r["planned_cost"] for r in rows), 2),
+		"actual_cost_total": round(sum(r["actual_cost"] for r in rows), 2),
+		"cost_variance_total": round(sum(r["cost_variance"] for r in rows), 2),
+		"milestones_total": len(ms_rows),
+		"milestones_late": sum(1 for m in ms_rows if (m["variance_days"] or 0) > 0),
+	}
+
+	# contract-level slip: planned completion vs today for open contracts
+	contract_row = frappe.db.get_value(
+		"Project Contract", contract_name, ["planned_completion", "status"], as_dict=True
+	) or {}
+	pc = contract_row.get("planned_completion")
+	summary["planned_completion"] = str(pc or "")
+	if pc and contract_row.get("status") not in ("Completed", "Closed", "Cancelled"):
+		summary["completion_slip_days"] = (getdate(today()) - getdate(pc)).days
+
+	return {"tasks": rows, "milestones": ms_rows, "summary": summary}
 
 
 def _evm(contract_name):

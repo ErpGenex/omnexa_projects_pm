@@ -535,7 +535,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		} else if (t === "stages") {
 			html = stageTable(d.stages || []);
 		} else if (t === "schedule") {
-			html = evmHtml(d.evm) + ganttHtml(d.schedule || {});
+			html = evmHtml(d.evm) + ganttHtml(d.schedule || {}) + baselineHtml(d.baseline);
 		} else if (t === "tasks") {
 			html = `<div class="pcc-view-switch">
 				<button class="btn btn-xs ${state.taskView === "table" ? "btn-primary" : "btn-default"}" data-view="table">${__("Table")}</button>
@@ -982,6 +982,63 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		});
 		return html + `</div>
 			<div class="text-muted small" style="margin-top:6px">${__("Red bars = critical path (CPM). Bar fill = progress. Vertical line = today.")}</div>`;
+	}
+
+	function baselineHtml(b) {
+		if (!b || !b.summary) return "";
+		const s = b.summary;
+		const slipCls = (v) => (v == null ? "" : v > 0 ? "bad" : v < 0 ? "ok" : "");
+		const costCls = s.cost_variance_total > 0 ? "bad" : s.cost_variance_total < 0 ? "ok" : "";
+		let html = `<h5 style="margin-top:16px">${__("Baseline vs Actual")}</h5>
+			<div class="pcc-kpis" style="margin-bottom:8px">
+				<div class="pcc-kpi"><div class="lbl">${__("Tasks Tracked")}</div><div class="val">${s.tasks_tracked}/${s.tasks_total}</div><div class="sub"></div></div>
+				<div class="pcc-kpi"><div class="lbl">${__("On Time")}</div><div class="val ok">${s.tasks_on_time}</div><div class="sub"></div></div>
+				<div class="pcc-kpi"><div class="lbl">${__("Late")}</div><div class="val ${s.tasks_late ? "bad" : "ok"}">${s.tasks_late}</div><div class="sub"></div></div>
+				<div class="pcc-kpi"><div class="lbl">${__("Avg Slip (days)")}</div><div class="val ${slipCls(s.avg_end_variance_days)}">${s.avg_end_variance_days == null ? "—" : s.avg_end_variance_days}</div><div class="sub"></div></div>
+				<div class="pcc-kpi"><div class="lbl">${__("Max Late (days)")}</div><div class="val ${slipCls(s.max_late_days)}">${s.max_late_days == null ? "—" : s.max_late_days}</div><div class="sub"></div></div>
+				<div class="pcc-kpi"><div class="lbl">${__("Cost Variance")}</div><div class="val ${costCls}">${fmtMoney(s.cost_variance_total)}</div><div class="sub">${fmtMoney(s.planned_cost_total)} → ${fmtMoney(s.actual_cost_total)}</div></div>
+				<div class="pcc-kpi"><div class="lbl">${__("Completion Slip (days)")}</div><div class="val ${slipCls(s.completion_slip_days)}">${s.completion_slip_days == null ? "—" : s.completion_slip_days}</div><div class="sub">${esc(s.planned_completion || "")}</div></div>
+				<div class="pcc-kpi"><div class="lbl">${__("Milestones Late")}</div><div class="val ${s.milestones_late ? "bad" : "ok"}">${s.milestones_late}/${s.milestones_total}</div><div class="sub"></div></div>
+			</div>`;
+
+		const tasks = b.tasks || [];
+		if (tasks.length) {
+			html += `<table class="pcc-table"><thead><tr>
+				<th>${__("Task")}</th><th>${__("Milestone")}</th><th>${__("Status")}</th><th>${__("Progress")}</th>
+				<th>${__("Baseline End")}</th><th>${__("Planned End")}</th><th>${__("Actual End")}</th>
+				<th>${__("Var (d)")}</th><th>${__("Cost Var")}</th></tr></thead><tbody>`;
+			tasks.slice(0, 120).forEach((r) => {
+				const v = r.end_variance_days;
+				const vcls = v == null ? "" : v > 0 ? "bad" : v < 0 ? "ok" : "";
+				html += `<tr class="clickable" data-link="PM WBS Task|${esc(r.name)}">
+					<td>${esc(r.task || r.name)}</td><td>${esc(r.milestone || "")}</td><td>${esc(r.status || "")}</td>
+					<td class="num">${flt(r.progress)}%</td>
+					<td>${fmtDate(r.baseline_end)}</td><td>${fmtDate(r.planned_end)}</td><td>${fmtDate(r.actual_end)}</td>
+					<td class="num ${vcls}">${v == null ? "—" : (v > 0 ? "+" : "") + v}</td>
+					<td class="num ${r.cost_variance > 0 ? "bad" : r.cost_variance < 0 ? "ok" : ""}">${r.cost_variance ? fmtMoney(r.cost_variance) : "—"}</td></tr>`;
+			});
+			html += `</tbody></table>`;
+		}
+
+		const ms = b.milestones || [];
+		if (ms.length) {
+			html += `<h5 style="margin-top:14px">${__("Milestone Variance")}</h5>
+				<table class="pcc-table"><thead><tr><th>${__("Milestone")}</th><th>${__("Status")}</th><th>${__("Progress")}</th>
+				<th>${__("Planned")}</th><th>${__("Forecast")}</th><th>${__("Actual")}</th><th>${__("Var (d)")}</th></tr></thead><tbody>`;
+			ms.forEach((m) => {
+				const v = m.variance_days;
+				const vcls = v == null ? "" : v > 0 ? "bad" : v < 0 ? "ok" : "";
+				html += `<tr class="clickable" data-link="PM Milestone|${esc(m.name)}">
+					<td>${esc(m.milestone || m.name)}</td><td>${esc(m.status || "")}</td><td class="num">${flt(m.progress)}%</td>
+					<td>${fmtDate(m.planned_date)}</td><td>${fmtDate(m.forecast_date)}</td><td>${fmtDate(m.actual_date)}</td>
+					<td class="num ${vcls}">${v == null ? "—" : (v > 0 ? "+" : "") + v}</td></tr>`;
+			});
+			html += `</tbody></table>`;
+		}
+		if (!tasks.length && !ms.length) {
+			html += `<div class="pcc-empty">${__("No baseline data — set baseline dates on WBS tasks to compare.")}</div>`;
+		}
+		return html;
 	}
 
 	function stageTable(stages) {

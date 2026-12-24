@@ -1047,3 +1047,16 @@ Early Warnings,الإنذارات المبكرة
 No contracts in scope,لا توجد عقود في النطاق
 No projects in program,لا توجد مشاريع في البرنامج
 Contracts,العقود
+Baseline vs Actual,خط الأساس مقابل الفعلي
+Tasks Tracked,المهام المتتبعة
+On Time,في الموعد
+Late,متأخر
+Avg Slip (days),متوسط الانزلاق (يوم)
+Max Late (days),أقصى تأخير (يوم)
+Completion Slip (days),انزلاق الإنجاز (يوم)
+Milestones Late,معالم متأخرة
+Baseline End,نهاية خط الأساس
+Var (d),الانحراف (ي)
+Cost Var,انحراف التكلفة
+Milestone Variance,انحراف المعالم
+No baseline data — set baseline dates on WBS tasks to compare.,لا توجد بيانات خط أساس — عيّن تواريخ خط الأساس على مهام WBS للمقارنة.
