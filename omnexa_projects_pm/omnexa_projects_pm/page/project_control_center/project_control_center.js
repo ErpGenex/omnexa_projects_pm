@@ -746,15 +746,28 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		} else if (t === "documents") {
 			const docs = (d.documents || {}).items || [];
 			if (docs.length) {
-				html = `<table class="pcc-table"><thead><tr><th>${__("File")}</th><th>${__("Category")}</th><th>${__("Source")}</th><th>${__("Rev/Status")}</th><th>${__("Attached To")}</th><th>${__("Date")}</th><th></th></tr></thead><tbody>`;
+				html = `<table class="pcc-table"><thead><tr><th>${__("File")}</th><th>${__("Category")}</th><th>${__("Source")}</th><th>${__("Rev/Status")}</th><th>${__("CDE / Approval")}</th><th>${__("Attached To")}</th><th>${__("Date")}</th><th></th></tr></thead><tbody>`;
 				docs.forEach((f) => {
 					const cat = f.category && f.category !== "other" ? esc(f.category) : `<span class="text-muted">${esc(f.category || "—")}</span>`;
 					const src = f.kind === "cde" ? `<span class="badge badge-primary">CDE</span>` : `<span class="badge">${esc(f.file_type || "file")}</span>`;
 					const rev = f.kind === "cde"
 						? `${esc(f.revision || "—")} · ${esc(f.status || "")}`
 						: `${flt((f.file_size || 0) / 1024).toFixed(0)} KB`;
-					html += `<tr><td>${esc(f.file_name)}</td><td>${cat}</td><td>${src}</td><td>${rev}</td><td>${esc(f.attached_to)}</td><td>${fmtDate((f.creation || "").slice(0, 10))}</td>
-					<td>${f.file_url ? `<a href="${esc(f.file_url)}" target="_blank" class="btn btn-xs btn-default">${__("Open")}</a>` : ""}</td></tr>`;
+					let cdeCell = "";
+					let actions = "";
+					if (f.kind === "cde" && f.cde_name) {
+						const stBadge = (lbl, v) => v ? ` <span class="badge">${esc(lbl)}: ${esc(v)}</span>` : "";
+						cdeCell = stBadge("CDE", f.status) + stBadge("Appr", f.approval_status);
+						const btn = (act, label, cls) => `<button class="btn btn-xs ${cls || "btn-default"} pcc-cde-act" data-doc="${esc(f.cde_name)}" data-act="${act}">${__(label)}</button> `;
+						const ap = f.approval_status, cs = f.status;
+						if (["Draft", "Rejected"].includes(ap)) actions += btn("submit_review", "Submit Review");
+						if (ap === "Under Review") actions += btn("approve", "Approve", "btn-primary") + btn("reject", "Reject", "btn-danger");
+						if (cs === "WIP") actions += btn("share", "Share");
+						if (cs === "Shared") actions += btn("publish", "Publish", "btn-primary");
+						if (["Shared", "Published"].includes(cs) && ap === "Approved") actions += btn("archive", "Archive");
+					}
+					html += `<tr><td>${esc(f.file_name)}</td><td>${cat}</td><td>${src}</td><td>${rev}</td><td>${cdeCell}</td><td>${esc(f.attached_to)}</td><td>${fmtDate((f.creation || "").slice(0, 10))}</td>
+					<td>${actions}${f.file_url ? `<a href="${esc(f.file_url)}" target="_blank" class="btn btn-xs btn-default">${__("Open")}</a>` : ""}</td></tr>`;
 				});
 				html += `</tbody></table>`;
 			} else html = `<div class="pcc-empty">${__("No documents attached to this project or its contract.")}</div>`;
@@ -787,6 +800,22 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		$panel.find("[data-link]").on("click", function () {
 			const [dt, name] = String($(this).data("link")).split("|");
 			openDoc(dt, name);
+		});
+		$panel.find(".pcc-cde-act").on("click", function () {
+			const $b = $(this);
+			$b.prop("disabled", true);
+			frappe.call({
+				method: "omnexa_projects_pm.control_center_api.cde_action",
+				args: { document_name: $b.data("doc"), action: $b.data("act") },
+				callback(r) {
+					if (r.exc) {
+						$b.prop("disabled", false);
+						frappe.msgprint(r._server_messages || __("Action failed"));
+						return;
+					}
+					if (state.project) load(state.project, true);
+				},
+			});
 		});
 	}
 

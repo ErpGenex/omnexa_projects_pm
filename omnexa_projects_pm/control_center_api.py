@@ -1095,6 +1095,29 @@ def _documents(project_name, contract_name):
 				"expiry_date": d.expiry_date, "attached_to": d.source_document,
 				"file_url": d.file_attachment, "file_type": "link",
 			})
+	# ISO 19650 Controlled Document Environment entries for this contract
+	if _has_doctype("Construction CDE Document") and contract_name:
+		cde_docs = frappe.get_all(
+			"Construction CDE Document",
+			fields=["name", "document_number", "document_title", "revision",
+			        "version_number", "cde_status", "approval_status",
+			        "iso19650_stage", "suitability_code", "issued_date",
+			        "file_attachment", "project_contract"],
+			filters={"project_contract": contract_name, "docstatus": ["<", 2]},
+			order_by="creation desc", limit_page_length=100)
+		for d in cde_docs:
+			items.append({
+				"name": d.name, "file_name": d.document_title or d.document_number or d.name,
+				"kind": "cde", "category": "cde",
+				"revision": d.revision, "status": d.cde_status,
+				"approval_status": d.approval_status,
+				"iso19650_stage": d.iso19650_stage,
+				"suitability_code": d.suitability_code,
+				"cde_name": d.name,
+				"creation": d.issued_date,
+				"attached_to": d.project_contract,
+				"file_url": d.file_attachment, "file_type": "link",
+			})
 	items.sort(key=lambda x: x.get("creation") or "", reverse=True)
 	return {"items": items[:150], "count": len(items)}
 
@@ -1174,3 +1197,60 @@ def _links(project_name, contract_name):
 		"new_resource": {"doctype": "PM Resource Assignment", "project": contract_name},
 		"project": project_name, "contract": contract_name,
 	}
+
+
+# ---------------------------------------------------------------------------
+# CDE (ISO 19650) workflow actions surfaced inside the control center
+# ---------------------------------------------------------------------------
+
+_CDE_APPROVAL_ACTIONS = {
+	"submit_review": {"from": {"Draft", "Rejected"}, "to": "Under Review"},
+	"approve": {"from": {"Under Review"}, "to": "Approved"},
+	"reject": {"from": {"Under Review"}, "to": "Rejected"},
+	"resubmit": {"from": {"Rejected"}, "to": "Draft"},
+}
+
+
+@frappe.whitelist()
+def cde_action(document_name: str, action: str) -> dict:
+	"""Advance a Construction CDE Document through its review/publish cycle.
+
+	Actions: submit_review | approve | reject | resubmit | share | publish | archive.
+	Server-side guards mirror the doctype rules (transition matrix, publish
+	roles) so the PCC cannot bypass them.
+	"""
+	if not frappe.db.exists("Construction CDE Document", document_name):
+		frappe.throw("Document not found")
+	doc = frappe.get_doc("Construction CDE Document", document_name)
+	if not frappe.has_permission("Construction CDE Document", "write", doc=doc):
+		frappe.throw("No permission to modify this document", frappe.PermissionError)
+
+	if action in _CDE_APPROVAL_ACTIONS:
+		spec = _CDE_APPROVAL_ACTIONS[action]
+		if doc.approval_status not in spec["from"]:
+			frappe.throw(
+				f"Cannot {action.replace('_', ' ')} from approval status "
+				f"'{doc.approval_status}'.")
+		if action in ("approve", "reject"):
+			from omnexa_projects_pm.pm_approvals import user_can_approve_pm
+			if not user_can_approve_pm():
+				frappe.throw("Only PM approver roles can approve/reject CDE documents.",
+				             frappe.PermissionError)
+		doc.approval_status = spec["to"]
+		doc.save()
+	elif action in ("share", "publish", "archive"):
+		mapping = {"share": "Shared", "publish": "Published", "archive": "Archived"}
+		target = mapping[action]
+		if action == "publish":
+			from omnexa_construction.cde_workflow import user_can_publish_cde
+			if not user_can_publish_cde():
+				frappe.throw(
+					"Only Document Controller / Project Manager can publish CDE documents.",
+					frappe.PermissionError)
+		doc.cde_status = target
+		doc.save()  # controller validates transition + auto-transmittal on publish
+	else:
+		frappe.throw(f"Unknown CDE action '{action}'")
+
+	return {"name": doc.name, "cde_status": doc.cde_status,
+	        "approval_status": doc.approval_status}
