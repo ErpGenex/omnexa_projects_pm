@@ -914,3 +914,121 @@ You are ready to work in Core ERP.,أنت جاهز للعمل في ERP الأس�
 🚚 Field operations,🚚 العمليات الميدانية
 🛡️ Compliance,🛡️ الامتثال
 Activity,النشاط
+Actual,الفعلي
+All Categories,كل الفئات
+All Milestones,كل المعالم
+All Stages,كل المراحل
+All Statuses,كل الحالات
+Amount,المبلغ
+Analytics,التحليلات
+awaiting approval,بانتظار الاعتماد
+Billable,قابل للفوترة
+Committed,الملتزم به
+completed,مكتمل
+Correspondence,المراسلات
+Cost by Category,التكلفة حسب الفئة
+Critical Path,المسار الحرج
+Delay (d),التأخير (يوم)
+delayed,متأخر
+Delayed Tasks,المهام المتأخرة
+Detailed Analytics,تحليلات تفصيلية
+Document,المستند
+Entries,القيود
+EVM Snapshot,لقطة القيمة المكتسبة
+Executive,تنفيذي
+Expense Claim,مطالبة مصروفات
+Failed to load analytics,فشل تحميل التحليلات
+FC,التكلفة عند الإتمام (FC)
+Financial Analytics,التحليلات المالية
+Finish,الانتهاء
+Framework,الإطار
+Grand Total,الإجمالي الكلي
+Hierarchy Drill-down,التعمق في التسلسل
+Hours,الساعات
+Incident Date,تاريخ الحادث
+Incident Type,نوع الحادث
+Inspection Date,تاريخ الفحص
+Issued Value,القيمة المصروفة
+Items Issued to Project,الأصناف المصروفة للمشروع
+Loading analytics…,جارٍ تحميل التحليلات…
+Material Approval Requests,طلبات اعتماد المواد
+Material Approvals,اعتمادات المواد
+Material Issues,صرف المواد
+Milestone Achievement,تحقيق المعالم
+Milestone Cost Analysis,تحليل تكلفة المعالم
+Milestones without a stage,معالم بدون مرحلة
+Milestone Timeline,الجدول الزمني للمعالم
+Mode of Payment,طريقة الدفع
+New Milestone,معلم جديد
+No delayed tasks,لا توجد مهام متأخرة
+No hierarchy data,لا توجد بيانات تسلسل
+No milestone costs,لا توجد تكاليف معالم
+No open risks,لا توجد مخاطر مفتوحة
+No PM stages yet — create PM Project Stage records linked to the contract.,لا توجد مراحل إدارة مشاريع بعد — أنشئ سجلات مراحل مرتبطة بالعقد.
+No printable document for this selection — open a project with a Project Contract or Project record.,لا يوجد مستند قابل للطباعة لهذا الاختيار — افتح مشروعاً لديه عقد أو سجل مشروع.
+No regulatory modules available for this project.,لا توجد وحدات رقابية متاحة لهذا المشروع.
+No warehouse/material activity recorded for this project yet.,لا يوجد نشاط مستودع/مواد مسجل لهذا المشروع بعد.
+Outstanding,المستحق
+Paid Amount,المبلغ المدفوع
+Party,الطرف
+Party Type,نوع الطرف
+Payment,دفعة
+Payments,المدفوعات
+Payments Received,المدفوعات المستلمة
+Permit Date,تاريخ التصريح
+Planned / Actual Cost,التكلفة المخططة / الفعلية
+Planned Materials (Resource Assignments),المواد المخططة (تخصيصات الموارد)
+Planned vs Actual Progress,التقدم المخطط مقابل الفعلي
+Posting Date,تاريخ الترحيل
+Print,طباعة
+Print Document,طباعة المستند
+Progress (weighted),التقدم (مرجح)
+Project Progress,تقدم المشروع
+Purchase Billed,المشتريات المفوترة
+Purchase Invoices,فواتير المشتريات
+Purchase Outstanding,مستحقات المشتريات
+Purpose,الغرض
+Qty,الكمية
+Qty Issued,الكمية المصروفة
+Rate,السعر
+Recipient,الجهة المستلمة
+Regulatory,الرقابة
+Remaining,المتبقي
+Request,الطلب
+Reset Filters,إعادة تعيين الفلاتر
+Resources & Risk,الموارد والمخاطر
+Resource Utilization,استخدام الموارد
+Risk Matrix,مصفوفة المخاطر
+Sales Billed,المبيعات المفوترة
+Sales Invoices,فواتير المبيعات
+Sales Outstanding,ذمم المبيعات
+Schedule Analytics,تحليلات الجدول
+Score,النتيجة
+S-Curve (PV / EV / AC),منحنى S (المخطط / القيمة المكتسبة / الفعلي)
+Sender,المرسل
+Stage Cost Comparison,مقارنة تكلفة المراحل
+Stage Performance,أداء المراحل
+Stages / Milestones,المراحل / المعالم
+Stage Timeline,الجدول الزمني للمراحل
+Stakeholder,صاحب المصلحة
+Stakeholders,أصحاب المصلحة
+Stock Entry,قيد مخزون
+Target,المستهدف
+Task Analytics,تحليلات المهام
+Task / BOQ Item,المهمة / بند الجدول الكمي
+tasks,مهام
+Task Status Distribution,توزيع حالات المهام
+Tasks without milestone or stage,مهام بدون معلم أو مرحلة
+Timesheet,كشف ساعات
+Timesheet Cost / Billable,تكلفة كشف الساعات / القابل للفوترة
+Timesheets,كشوف الساعات
+Timesheets by Employee,كشوف الساعات حسب الموظف
+Timesheets by Task / BOQ,كشوف الساعات حسب المهمة / البند
+Transactions,المعاملات
+UOM,وحدة القياس
+Updated,محدث
+Utilization,الاستخدام
+Utilization %,نسبة الاستخدام
+Var,الانحراف
+Warehouse & Materials,المستودع والمواد
+Workflow State,حالة سير العمل
