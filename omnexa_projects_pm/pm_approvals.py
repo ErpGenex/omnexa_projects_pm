@@ -16,6 +16,7 @@ from frappe import _
 APPROVER_ROLES = frozenset({
 	"System Manager",
 	"Projects Manager",
+	"Project Manager",
 	"Accounts Manager",
 	"Purchase Manager",
 })

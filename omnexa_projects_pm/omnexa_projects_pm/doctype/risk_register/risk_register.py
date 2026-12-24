@@ -5,6 +5,7 @@ from frappe.utils import flt
 
 from omnexa_projects_pm.wbs_integration import validate_linked_pm_wbs_task
 from omnexa_projects_pm.pm_org_scope import apply_pm_scope
+from omnexa_projects_pm.pm_approvals import require_pm_approver, stamp_approval
 
 
 class RiskRegister(Document):
@@ -13,6 +14,18 @@ class RiskRegister(Document):
 		validate_linked_pm_wbs_task(self.project, self.related_wbs_task, label="Related WBS Task")
 		self.risk_score = flt(self.probability) * flt(self.impact) / 100.0
 		self._validate_risk_lifecycle_controls()
+		self._validate_risk_approval()
+
+	def _validate_risk_approval(self):
+		before = self.get_doc_before_save()
+		was_approved = bool(before and before.approval_status == "Approved")
+		if self.approval_status == "Approved" and not was_approved:
+			require_pm_approver(_("approve a risk"))
+		if self.approval_status == "Approved":
+			stamp_approval(self, date_field="approval_date")
+		elif self.approval_status == "Rejected":
+			self.approved_by = None
+			self.approval_date = None
 
 	def _validate_risk_lifecycle_controls(self):
 		# Open/Mitigated risks require accountable owner and mitigation trail.

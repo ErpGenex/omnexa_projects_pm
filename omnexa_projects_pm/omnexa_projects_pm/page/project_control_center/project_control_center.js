@@ -625,7 +625,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 				const rows = g.rows || [];
 				html += `<h5>${esc(g.label)} (${rows.length})</h5>`;
 				if (rows.length) {
-					const cols = pickCols(rows[0], ["name", "request_date", "permit_date", "inspection_date", "incident_date", "incident_type", "status", "recipient_title", "contractor_name", "contract_framework", "project_name"]);
+					const cols = pickCols(rows[0], ["name", "request_date", "permit_date", "inspection_date", "incident_date", "incident_type", "status", "recipient_title", "contractor_name", "contract_framework", "project_name", "document_title", "revision_no", "workflow_state", "approval_status", "submitted_on", "review_due_date"]);
 					html += `<table class="pcc-table"><thead>${tableHead(cols)}</thead><tbody>`;
 					rows.slice(0, 50).forEach((r) => { html += tableRow(cols, r, g.doctype); });
 					html += `</tbody></table>`;
@@ -724,7 +724,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 				const rows = reg[key] || [];
 				html += `<h5>${label} (${rows.length})</h5>`;
 				if (rows.length) {
-					const cols = pickCols(rows[0], ["name", "title", "subject", "stakeholder_name", "correspondence_type", "correspondence_date", "sender_party", "recipient_party", "party", "priority", "status", "severity", "risk_score", "probability", "impact", "due_date", "planned_date", "cost_impact", "resource_label", "milestone_name", "weight_percent"]);
+					const cols = pickCols(rows[0], ["name", "title", "subject", "stakeholder_name", "correspondence_type", "correspondence_date", "sender_party", "recipient_party", "party", "priority", "status", "approval_status", "workflow_state", "severity", "risk_score", "probability", "impact", "due_date", "planned_date", "cost_impact", "resource_label", "milestone_name", "weight_percent"]);
 					html += `<table class="pcc-table"><thead>${tableHead(cols)}</thead><tbody>`;
 					rows.slice(0, 50).forEach((r) => {
 						html += tableRow(cols, r, dtMap);

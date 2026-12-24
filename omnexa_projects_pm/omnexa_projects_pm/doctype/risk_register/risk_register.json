@@ -126,6 +126,33 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "approval_status",
+   "fieldtype": "Select",
+   "label": "Approval Status",
+   "options": "Draft\nPending Approval\nApproved\nRejected",
+   "default": "Draft",
+   "insert_after": "status",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_approval",
+   "fieldtype": "Column Break",
+   "insert_after": "approval_status"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User",
+   "insert_after": "column_break_approval"
+  },
+  {
+   "fieldname": "approval_date",
+   "fieldtype": "Date",
+   "label": "Approval Date",
+   "insert_after": "approved_by"
+  },
+  {
    "fieldname": "linked_issue",
    "fieldtype": "Link",
    "label": "Linked Issue",

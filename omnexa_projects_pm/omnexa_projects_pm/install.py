@@ -50,3 +50,11 @@ def after_migrate():
 		seed_generic_templates()
 	except Exception:
 		frappe.log_error(frappe.get_traceback(), "Omnexa Projects PM: template seed failed")
+
+	# Provision PM approval workflows (change requests, risk register).
+	try:
+		from omnexa_projects_pm.pm_workflows import ensure_approval_workflows
+
+		ensure_approval_workflows()
+	except Exception:
+		frappe.log_error(frappe.get_traceback(), "Omnexa Projects PM: workflow provisioning failed")

@@ -103,7 +103,7 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Draft\nUnder Review\nApproved\nRejected\nImplemented",
+   "options": "Draft\nPending PM Review\nPending Commercial Review\nApproved\nRejected\nImplemented",
    "default": "Draft",
    "in_list_view": 1
   },

@@ -674,6 +674,9 @@ _REGULATORY_DOCTYPES = [
 	 ["name", "request_date", "status", "project_name"]),
 	("Engineering Project Compliance Profile", "Compliance Profile", "project",
 	 ["name", "contract_framework"]),
+	("Engineering Submittal", "Submittals", "project",
+	 ["name", "document_title", "revision_no", "workflow_state", "approval_status",
+	  "submitted_on", "review_due_date", "engineering_stage"]),
 	("Construction Internal Audit", "Internal Audits", "project_contract",
 	 ["name", "audit_date", "status", "audit_scope", "auditor"]),
 	("Quality Inspection", "Quality Inspections", "project",
@@ -693,8 +696,14 @@ def _regulatory(project_name, contract_name):
 		or_filters = []
 		if contract_name and "project_contract" in avail:
 			or_filters.append(["project_contract", "=", contract_name])
-		if project_name and "project" in avail:
-			or_filters.append(["project", "=", project_name])
+		# `project` links to the core Project on some doctypes and to the
+		# Project Contract on others — match either.
+		if "project" in avail:
+			seen = set()
+			for val in (project_name, contract_name):
+				if val and val not in seen:
+					or_filters.append(["project", "=", val])
+					seen.add(val)
 		if not or_filters:
 			continue
 		rows = frappe.get_all(
