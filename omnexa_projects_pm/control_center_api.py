@@ -115,6 +115,8 @@ def get_control_center(project: str) -> dict:
 	payload["warehouse"] = _warehouse(project_name, contract_name)
 	payload["resources"] = _resources(contract_name)
 	payload["documents"] = _documents(project_name, contract_name)
+	payload["transactions"] = _transactions(project_name, contract_name)
+	payload["regulatory"] = _regulatory(project_name, contract_name)
 	payload["alerts"] = _alerts(project_name, contract_name)
 	payload["links"] = _links(project_name, contract_name)
 	payload["evm"] = _evm(contract_name)
@@ -407,11 +409,123 @@ def _finance(project_name, contract_name):
 	return out
 
 
+def _transactions(project_name, contract_name):
+	"""Project-tagged financial documents: sales/purchase invoices, payments
+	(direct or via invoice references), and timesheets on the contract."""
+	out = {"sales_invoices": [], "purchase_invoices": [], "payments": [],
+	       "timesheets": [], "totals": {}}
+	if not project_name:
+		return out
+
+	if _has_doctype("Sales Invoice"):
+		out["sales_invoices"] = frappe.get_all(
+			"Sales Invoice",
+			fields=["name", "posting_date", "customer", "grand_total",
+			        "outstanding_amount", "docstatus", "workflow_state"],
+			filters={"project": project_name, "docstatus": ["<", 2]},
+			order_by="posting_date desc", limit_page_length=100)
+	if _has_doctype("Purchase Invoice"):
+		out["purchase_invoices"] = frappe.get_all(
+			"Purchase Invoice",
+			fields=["name", "posting_date", "supplier", "grand_total",
+			        "outstanding_amount", "docstatus", "workflow_state"],
+			filters={"project": project_name, "docstatus": ["<", 2]},
+			order_by="posting_date desc", limit_page_length=100)
+
+	# Payments: direct project tag OR allocated against a project invoice.
+	inv_names = [r.name for r in out["sales_invoices"]] + [r.name for r in out["purchase_invoices"]]
+	pe_names = set()
+	if _has_doctype("Payment Entry"):
+		pe_names = set(frappe.get_all(
+			"Payment Entry", filters={"project": project_name, "docstatus": ["<", 2]}, pluck="name"))
+		if inv_names and _has_doctype("Payment Entry Reference"):
+			pe_names.update(frappe.get_all(
+				"Payment Entry Reference",
+				filters={"reference_name": ["in", inv_names]}, pluck="parent"))
+		if pe_names:
+			out["payments"] = frappe.get_all(
+				"Payment Entry",
+				fields=["name", "posting_date", "party_type", "party",
+				        "paid_amount", "docstatus", "mode_of_payment", "payment_purpose"],
+				filters={"name": ["in", list(pe_names)], "docstatus": ["<", 2]},
+				order_by="posting_date desc", limit_page_length=100)
+
+	if contract_name and _has_doctype("Timesheet Entry"):
+		out["timesheets"] = frappe.get_all(
+			"Timesheet Entry",
+			fields=["name", "employee", "task_title", "posting_date",
+			        "cost_amount", "billable_amount", "docstatus", "workflow_state"],
+			filters={"project_contract": contract_name, "docstatus": ["<", 2]},
+			order_by="posting_date desc", limit_page_length=100)
+
+	si = out["sales_invoices"]
+	pi = out["purchase_invoices"]
+	out["totals"] = {
+		"sales_billed": sum(flt(r.grand_total) for r in si),
+		"sales_outstanding": sum(flt(r.outstanding_amount) for r in si),
+		"purchase_billed": sum(flt(r.grand_total) for r in pi),
+		"purchase_outstanding": sum(flt(r.outstanding_amount) for r in pi),
+		"payments_received": sum(flt(r.paid_amount) for r in out["payments"]
+		                         if r.party_type == "Customer"),
+		"payments_made": sum(flt(r.paid_amount) for r in out["payments"]
+		                     if r.party_type == "Supplier"),
+		"timesheet_cost": sum(flt(r.cost_amount) for r in out["timesheets"]),
+		"timesheet_billable": sum(flt(r.billable_amount) for r in out["timesheets"]),
+	}
+	return out
+
+
+# Regulatory / compliance doctypes anchored to the project contract (or the
+# core Project where no contract link exists). Empty tables still surface so
+# the control center shows the full regulatory picture.
+_REGULATORY_DOCTYPES = [
+	("Construction Work Approval Request", "Work Approvals", "project_contract",
+	 ["name", "request_date", "status", "recipient_title", "contractor_name"]),
+	("Construction Permit to Work", "Permits to Work", "project_contract",
+	 ["name", "permit_date", "status"]),
+	("Construction Inspection Request", "Inspection Requests", "project_contract",
+	 ["name", "inspection_date", "status"]),
+	("Construction HSE Incident", "HSE Incidents", "project_contract",
+	 ["name", "incident_date", "incident_type", "status"]),
+	("Construction Material Approval Request", "Material Approvals", "project_contract",
+	 ["name", "request_date", "status", "project_name"]),
+	("Engineering Project Compliance Profile", "Compliance Profile", "project",
+	 ["name", "contract_framework"]),
+]
+
+
+def _regulatory(project_name, contract_name):
+	groups = []
+	counts = {}
+	for dt, label, anchor, fields in _REGULATORY_DOCTYPES:
+		if not _has_doctype(dt):
+			continue
+		meta = frappe.get_meta(dt)
+		avail = {f.fieldname for f in meta.fields}
+		use_fields = ["name"] + [f for f in fields if f in avail]
+		anchor_field = anchor if anchor in avail else ("project_contract" if "project_contract" in avail else "project")
+		if anchor_field not in avail:
+			continue
+		value = contract_name if anchor_field == "project_contract" else project_name
+		if not value:
+			continue
+		rows = frappe.get_all(
+			dt, fields=use_fields,
+			filters={anchor_field: value, "docstatus": ["<", 2]},
+			order_by="modified desc", limit_page_length=100)
+		for r in rows:
+			r["_doctype"] = dt
+		counts[label] = counts.get(label, 0) + len(rows)
+		groups.append({"doctype": dt, "label": label, "rows": rows})
+	return {"groups": groups, "counts": counts}
+
+
 def _registers(contract_name):
 	out = {}
 	for dt, key in [("PM Change Request", "changes"), ("PM Issue Log", "issues"),
 	                ("Risk Register", "risks"), ("PM Resource Assignment", "resources"),
-	                ("PM Milestone", "milestones"), ("PM Task Dependency", "deps")]:
+	                ("PM Milestone", "milestones"), ("PM Task Dependency", "deps"),
+	                ("PM Correspondence", "correspondence"), ("PM Stakeholder Register", "stakeholders")]:
 		if not (contract_name and _has_doctype(dt)):
 			out[key] = []
 			continue

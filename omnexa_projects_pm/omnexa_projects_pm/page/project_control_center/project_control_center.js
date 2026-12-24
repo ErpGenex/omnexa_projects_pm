@@ -49,6 +49,17 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		rate: __("Rate"), unit_cost: __("Unit Cost"), total: __("Total"),
 		risk_title: __("Risk"), mitigation_plan: __("Mitigation"), risk_owner: __("Risk Owner"),
 		change_type: __("Type"), requested_by: __("Requested By"), approved_value: __("Approved Value"),
+		posting_date: __("Posting Date"), customer: __("Customer"), supplier: __("Supplier"),
+		grand_total: __("Grand Total"), outstanding_amount: __("Outstanding"), workflow_state: __("Workflow State"),
+		party: __("Party"), party_type: __("Party Type"), paid_amount: __("Paid Amount"),
+		mode_of_payment: __("Mode of Payment"), payment_purpose: __("Purpose"),
+		task_title: __("Task"), cost_amount: __("Cost"), billable_amount: __("Billable"),
+		subject: __("Subject"), stakeholder_name: __("Stakeholder"), correspondence_type: __("Type"),
+		correspondence_date: __("Date"), sender_party: __("Sender"), recipient_party: __("Recipient"),
+		priority: __("Priority"), request_date: __("Request Date"), permit_date: __("Permit Date"),
+		inspection_date: __("Inspection Date"), incident_date: __("Incident Date"),
+		incident_type: __("Incident Type"), contractor_name: __("Contractor"),
+		contract_framework: __("Framework"), project_name: __("Project"), employee: __("Employee"),
 	};
 	function colLabel(c) { return COL_LABELS[c] || __(c.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase())); }
 	const MONEY_COLS = /cost|amount|value|rate|price|budget|impact|balance|total|fee/i;
@@ -261,7 +272,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			else if (a === "open_contract" && h.contract) openDoc("Project Contract", h.contract);
 		});
 
-		if (!["analytics","dashboard","stages","schedule","tasks","boq","finance","hierarchy","warehouse","registers","resources","documents","reports"].includes(state.tab)) state.tab = "dashboard";
+		if (!["analytics","dashboard","stages","schedule","tasks","boq","finance","transactions","regulatory","hierarchy","warehouse","registers","resources","documents","reports"].includes(state.tab)) state.tab = "dashboard";
 
 		// tabs — pill bar with icons, sticky under the page header
 		const tabs = [
@@ -272,6 +283,8 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			["tasks", __("Tasks"), "es-line-checkbox"],
 			["boq", __("BOQ"), "es-line-filetype"],
 			["finance", __("Finance & Budget"), "es-line-payments"],
+			["transactions", __("Transactions"), "es-line-inbox"],
+			["regulatory", __("Regulatory"), "es-line-security"],
 			["hierarchy", __("Stages / Milestones"), "es-line-layers"],
 			["warehouse", __("Warehouse & Materials"), "es-line-package"],
 			["registers", __("Registers"), "es-line-notes"],
@@ -455,6 +468,46 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 					</tbody></table>`;
 			}
 			html += `<p class="text-muted small" style="margin-top:10px">${__("Actuals are posted Journal Entries on the project cost center. Budgets are managed in Project Budget documents.")}</p>`;
+		} else if (t === "transactions") {
+			const tx = d.transactions || {}, tt = tx.totals || {};
+			html = `<div class="pcc-fin-grid" style="margin-bottom:12px">
+				<div class="pcc-fin-card"><div class="lbl">${__("Sales Billed")}</div><div class="val">${fmtMoney(tt.sales_billed)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Sales Outstanding")}</div><div class="val">${fmtMoney(tt.sales_outstanding)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Purchase Billed")}</div><div class="val">${fmtMoney(tt.purchase_billed)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Purchase Outstanding")}</div><div class="val">${fmtMoney(tt.purchase_outstanding)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Payments Received")}</div><div class="val">${fmtMoney(tt.payments_received)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Timesheet Cost / Billable")}</div><div class="val" style="font-size:14px">${fmtMoney(tt.timesheet_cost)} / ${fmtMoney(tt.timesheet_billable)}</div></div>
+				</div>`;
+			const txTables = [
+				[__("Sales Invoices"), tx.sales_invoices || [], "Sales Invoice", ["posting_date", "customer", "grand_total", "outstanding_amount", "workflow_state"]],
+				[__("Purchase Invoices"), tx.purchase_invoices || [], "Purchase Invoice", ["posting_date", "supplier", "grand_total", "outstanding_amount", "workflow_state"]],
+				[__("Payments"), tx.payments || [], "Payment Entry", ["posting_date", "party", "party_type", "paid_amount", "mode_of_payment"]],
+				[__("Timesheets"), tx.timesheets || [], "Timesheet Entry", ["posting_date", "employee", "task_title", "cost_amount", "billable_amount"]],
+			];
+			txTables.forEach(([label, rows, dt, cols]) => {
+				html += `<h5>${label} (${rows.length})</h5>`;
+				if (rows.length) {
+					html += `<table class="pcc-table"><thead>${tableHead(cols)}</thead><tbody>`;
+					rows.slice(0, 50).forEach((r) => { html += tableRow(cols, r, dt); });
+					html += `</tbody></table>`;
+				} else html += `<div class="pcc-empty">${__("None")}</div>`;
+			});
+		} else if (t === "regulatory") {
+			const reg = d.regulatory || {};
+			const groups = reg.groups || [];
+			if (!groups.length) {
+				html = `<div class="pcc-empty">${__("No regulatory modules available for this project.")}</div>`;
+			}
+			groups.forEach((g) => {
+				const rows = g.rows || [];
+				html += `<h5>${esc(g.label)} (${rows.length})</h5>`;
+				if (rows.length) {
+					const cols = pickCols(rows[0], ["name", "request_date", "permit_date", "inspection_date", "incident_date", "incident_type", "status", "recipient_title", "contractor_name", "contract_framework", "project_name"]);
+					html += `<table class="pcc-table"><thead>${tableHead(cols)}</thead><tbody>`;
+					rows.slice(0, 50).forEach((r) => { html += tableRow(cols, r, g.doctype); });
+					html += `</tbody></table>`;
+				} else html += `<div class="pcc-empty">${__("None")}</div>`;
+			});
 		} else if (t === "hierarchy") {
 			const hh = d.hierarchy || {}, htot = hh.totals || {};
 			html = `<div class="pcc-fin-grid" style="margin-bottom:12px">
@@ -542,13 +595,13 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			if (!items.length && !mres.length && !appr.length) html += `<div class="pcc-empty">${__("No warehouse/material activity recorded for this project yet.")}</div>`;
 		} else if (t === "registers") {
 			const reg = d.registers || {};
-			["changes", "issues", "risks", "resources", "milestones"].forEach((key) => {
-				const label = { changes: __("Change Requests"), issues: __("Issue Log"), risks: __("Risk Register"), resources: __("Resource Assignments"), milestones: __("Milestones") }[key];
-				const dtMap = { changes: "PM Change Request", issues: "PM Issue Log", risks: "Risk Register", resources: "PM Resource Assignment", milestones: "PM Milestone" }[key];
+			["changes", "issues", "risks", "resources", "milestones", "correspondence", "stakeholders"].forEach((key) => {
+				const label = { changes: __("Change Requests"), issues: __("Issue Log"), risks: __("Risk Register"), resources: __("Resource Assignments"), milestones: __("Milestones"), correspondence: __("Correspondence"), stakeholders: __("Stakeholders") }[key];
+				const dtMap = { changes: "PM Change Request", issues: "PM Issue Log", risks: "Risk Register", resources: "PM Resource Assignment", milestones: "PM Milestone", correspondence: "PM Correspondence", stakeholders: "PM Stakeholder Register" }[key];
 				const rows = reg[key] || [];
 				html += `<h5>${label} (${rows.length})</h5>`;
 				if (rows.length) {
-					const cols = pickCols(rows[0], ["name", "title", "status", "severity", "risk_score", "probability", "impact", "due_date", "planned_date", "cost_impact", "resource_label", "milestone_name", "weight_percent"]);
+					const cols = pickCols(rows[0], ["name", "title", "subject", "stakeholder_name", "correspondence_type", "correspondence_date", "sender_party", "recipient_party", "party", "priority", "status", "severity", "risk_score", "probability", "impact", "due_date", "planned_date", "cost_impact", "resource_label", "milestone_name", "weight_percent"]);
 					html += `<table class="pcc-table"><thead>${tableHead(cols)}</thead><tbody>`;
 					rows.slice(0, 50).forEach((r) => {
 						html += tableRow(cols, r, dtMap);
