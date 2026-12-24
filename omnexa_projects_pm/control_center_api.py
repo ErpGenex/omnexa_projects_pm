@@ -574,8 +574,44 @@ def _transactions(project_name, contract_name):
 	"""Project-tagged financial documents: sales/purchase invoices, payments
 	(direct or via invoice references), and timesheets on the contract."""
 	out = {"sales_invoices": [], "purchase_invoices": [], "payments": [],
-	       "timesheets": [], "totals": {}}
+	       "timesheets": [], "ipc_certificates": [], "subcontract_certificates": [],
+	       "totals": {}}
+
+	# Interim Payment Certificates (IPC) + subcontract payment certificates
+	# are contract-keyed — surface them even without a core Project link.
+	if contract_name and _has_doctype("IPC Certificate"):
+		out["ipc_certificates"] = frappe.get_all(
+			"IPC Certificate",
+			fields=["name", "ipc_date", "period_from", "period_to",
+			        "certificate_reference", "boq_completion_percent",
+			        "cumulative_value_billed", "net_amount", "net_after_tax",
+			        "retention_deduction", "status", "workflow_state",
+			        "sales_invoice"],
+			filters={"project_contract": contract_name, "docstatus": ["<", 2]},
+			order_by="ipc_date desc, creation desc", limit_page_length=100)
+	if contract_name and _has_doctype("Subcontract Payment Certificate"):
+		out["subcontract_certificates"] = frappe.get_all(
+			"Subcontract Payment Certificate",
+			fields=["name", "certificate_date", "subcontractor",
+			        "certified_amount", "retention_amount", "net_payable",
+			        "status", "payment_date"],
+			filters={"project_contract": contract_name, "docstatus": ["<", 2]},
+			order_by="certificate_date desc, creation desc", limit_page_length=100)
+
 	if not project_name:
+		out["totals"] = {
+			"ipc_certified": sum(flt(r.net_after_tax or r.net_amount)
+			                     for r in out["ipc_certificates"]
+			                     if r.status != "Cancelled"),
+			"ipc_retention": sum(flt(r.retention_deduction)
+			                     for r in out["ipc_certificates"]
+			                     if r.status != "Cancelled"),
+			"subcontract_certified": sum(flt(r.certified_amount)
+			                             for r in out["subcontract_certificates"]
+			                             if r.status != "Retention Released"),
+			"subcontract_net": sum(flt(r.net_payable)
+			                       for r in out["subcontract_certificates"]),
+		}
 		return out
 
 	if _has_doctype("Sales Invoice"):
@@ -654,6 +690,17 @@ def _transactions(project_name, contract_name):
 		                     if r.party_type == "Supplier"),
 		"timesheet_cost": sum(flt(r.cost_amount) for r in out["timesheets"]),
 		"timesheet_billable": sum(flt(r.billable_amount) for r in out["timesheets"]),
+		"ipc_certified": sum(flt(r.net_after_tax or r.net_amount)
+		                     for r in out["ipc_certificates"]
+		                     if r.status != "Cancelled"),
+		"ipc_retention": sum(flt(r.retention_deduction)
+		                     for r in out["ipc_certificates"]
+		                     if r.status != "Cancelled"),
+		"subcontract_certified": sum(flt(r.certified_amount)
+		                             for r in out["subcontract_certificates"]
+		                             if r.status != "Retention Released"),
+		"subcontract_net": sum(flt(r.net_payable)
+		                       for r in out["subcontract_certificates"]),
 	}
 	return out
 

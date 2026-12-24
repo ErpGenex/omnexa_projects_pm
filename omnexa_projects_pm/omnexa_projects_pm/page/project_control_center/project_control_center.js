@@ -347,7 +347,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			["new_resource", __("Resource"), ""],
 			["new_stock", __("Stock Entry"), ""], ["new_payment", __("Payment"), ""],
 			["new_journal", __("Journal Entry"), ""], ["new_timesheet", __("Timesheet"), ""],
-			["new_expense", __("Expense Claim"), ""],
+			["new_ipc", __("IPC Certificate"), ""], ["new_expense", __("Expense Claim"), ""],
 		];
 		const actionMap = {
 			new_task: () => openForm("PM WBS Task", { project: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
@@ -362,6 +362,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 			new_payment: () => openForm("Payment Entry", { project: h.project, company: h.company, branch: h.branch, activity: h.activity, payment_type: "Pay" }),
 			new_journal: () => openForm("Journal Entry", { company: h.company, branch: h.branch, activity: h.activity }, { table: "accounts", doctype: "Journal Entry Account", min: 2, values: { project: h.project, cost_center: h.cost_center, activity: h.activity } }),
 			new_timesheet: () => openForm("Timesheet Entry", { project_contract: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
+			new_ipc: () => openForm("IPC Certificate", { project_contract: h.contract, company: h.company, branch: h.branch, activity: h.activity }),
 			new_expense: () => openForm("HR Expense Claim", { company: h.company, branch: h.branch, activity: h.activity }),
 		};
 		const $actions = $('<div class="pcc-actions"></div>');
@@ -586,11 +587,16 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 				<div class="pcc-fin-card"><div class="lbl">${__("Purchase Outstanding")}</div><div class="val">${fmtMoney(tt.purchase_outstanding)}</div></div>
 				<div class="pcc-fin-card"><div class="lbl">${__("Payments Received")}</div><div class="val">${fmtMoney(tt.payments_received)}</div></div>
 				<div class="pcc-fin-card"><div class="lbl">${__("Timesheet Cost / Billable")}</div><div class="val" style="font-size:14px">${fmtMoney(tt.timesheet_cost)} / ${fmtMoney(tt.timesheet_billable)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("IPC Certified")}</div><div class="val">${fmtMoney(tt.ipc_certified)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("IPC Retention Held")}</div><div class="val">${fmtMoney(tt.ipc_retention)}</div></div>
+				<div class="pcc-fin-card"><div class="lbl">${__("Subcontract Certified / Net")}</div><div class="val" style="font-size:14px">${fmtMoney(tt.subcontract_certified)} / ${fmtMoney(tt.subcontract_net)}</div></div>
 				</div>`;
 			const txTables = [
 				[__("Sales Invoices"), tx.sales_invoices || [], "Sales Invoice", ["posting_date", "customer", "grand_total", "outstanding_amount", "workflow_state"]],
 				[__("Purchase Invoices"), tx.purchase_invoices || [], "Purchase Invoice", ["posting_date", "supplier", "grand_total", "outstanding_amount", "workflow_state"]],
 				[__("Payments"), tx.payments || [], "Payment Entry", ["posting_date", "party", "party_type", "paid_amount", "mode_of_payment"]],
+				[__("IPC Certificates"), tx.ipc_certificates || [], "IPC Certificate", ["ipc_date", "certificate_reference", "period_from", "period_to", "boq_completion_percent", "cumulative_value_billed", "retention_deduction", "net_after_tax", "status", "workflow_state"]],
+				[__("Subcontract Payment Certificates"), tx.subcontract_certificates || [], "Subcontract Payment Certificate", ["certificate_date", "subcontractor", "certified_amount", "retention_amount", "net_payable", "status", "payment_date"]],
 				[__("Timesheets"), tx.timesheets || [], "Timesheet Entry", ["posting_date", "employee", "task_title", "hours", "cost_amount", "billable_amount"]],
 			];
 			txTables.forEach(([label, rows, dt, cols]) => {
