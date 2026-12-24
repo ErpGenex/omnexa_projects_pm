@@ -138,3 +138,63 @@ def apply_resource_leveling(
 		"remaining_overloads": remaining,
 		"hours_per_day": hours_per_day
 	}
+
+
+def check_assignment_capacity(doc, hours_per_day: float = 8.0) -> list[dict]:
+	"""Prospective overload check for a single PM Resource Assignment.
+
+	Computes the resource's daily load including this (possibly unsaved)
+	assignment and returns days exceeding ``hours_per_day``.
+	"""
+	project = doc.get("project")
+	resource = doc.get("user") or doc.get("employee") or doc.get("resource_label")
+	if not project or not resource or not doc.get("from_date"):
+		return []
+
+	start = getdate(doc.from_date)
+	end = getdate(doc.to_date) if doc.get("to_date") else start
+	if not end or end < start:
+		return []
+	days = max(1, date_diff(end, start) + 1)
+	per_day = flt(doc.get("planned_hours")) / days if flt(doc.get("planned_hours")) else hours_per_day
+
+	daily: dict[str, float] = {}
+	others = frappe.get_all(
+		"PM Resource Assignment",
+		filters={"project": project, "docstatus": ["<", 2], "name": ["!=", doc.name or "__new__"]},
+		fields=["name", "user", "employee", "resource_label", "from_date", "to_date", "planned_hours"],
+		limit_page_length=2000,
+	)
+	for row in others:
+		res = row.user or row.employee or row.resource_label
+		if res != resource:
+			continue
+		rs = getdate(row.from_date) if row.from_date else None
+		re_ = getdate(row.to_date) if row.to_date else rs
+		if not rs or not re_:
+			continue
+		rdays = max(1, date_diff(re_, rs) + 1)
+		rper = flt(row.planned_hours) / rdays if flt(row.planned_hours) else hours_per_day
+		cursor = rs
+		while cursor <= re_:
+			key = str(cursor)
+			daily[key] = daily.get(key, 0.0) + rper
+			cursor = add_days(cursor, 1)
+
+	overloads = []
+	cursor = start
+	while cursor <= end:
+		key = str(cursor)
+		total = daily.get(key, 0.0) + per_day
+		if total > hours_per_day:
+			overloads.append({"resource": resource, "date": key,
+			                  "hours": round(total, 2), "capacity": hours_per_day})
+		cursor = add_days(cursor, 1)
+	return overloads[:10]
+
+
+def resource_overload_action() -> str:
+	try:
+		return frappe.db.get_single_value("PM Settings", "resource_overload_action") or "Warn"
+	except Exception:
+		return "Warn"

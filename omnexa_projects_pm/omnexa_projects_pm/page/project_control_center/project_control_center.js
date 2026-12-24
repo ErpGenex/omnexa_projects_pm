@@ -739,7 +739,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 				} else html += `<div class="pcc-empty">${__("None")}</div>`;
 			});
 		} else if (t === "resources") {
-			html = capacityHtml(d.capacity);
+			html = `<div style="margin-bottom:8px"><button class="btn btn-default btn-sm" id="pcc-level">${__("Apply Resource Leveling")}</button> <span class="text-muted small">${__("Shifts non-critical tasks to resolve over-allocation")}</span></div>` + capacityHtml(d.capacity);
 			const rows = d.resources || [];
 			if (rows.length) {
 				const cols = pickCols(rows[0], ["name", "resource_type", "resource_label", "planned_units", "actual_units", "planned_hours", "actual_hours", "cost_rate", "from_date", "to_date", "status"]);
@@ -806,6 +806,21 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		$panel.find("[data-link]").on("click", function () {
 			const [dt, name] = String($(this).data("link")).split("|");
 			openDoc(dt, name);
+		});
+		$panel.find("#pcc-level").on("click", function () {
+			const $b = $(this);
+			$b.prop("disabled", true);
+			frappe.call({
+				method: "omnexa_projects_pm.resource_leveling.apply_resource_leveling",
+				args: { project_contract: (state.data && state.data.contract) || state.project },
+				callback(r) {
+					$b.prop("disabled", false);
+					if (r.exc) { frappe.msgprint(r._server_messages || __("Leveling failed")); return; }
+					const m = r.message || {};
+					frappe.show_alert({ message: `${m.shifted_tasks || 0} ${__("tasks shifted")} · ${m.remaining_overloads || 0} ${__("overloads remain")}`, indicator: "green" });
+					if (state.project) load(state.project, true);
+				},
+			});
 		});
 		$panel.find(".pcc-cde-act").on("click", function () {
 			const $b = $(this);

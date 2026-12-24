@@ -73,6 +73,14 @@
    "label": "KPI Snapshot Frequency",
    "options": "DAILY\nWEEKLY\nMONTHLY",
    "default": "WEEKLY"
+  },
+  {
+   "fieldname": "resource_overload_action",
+   "fieldtype": "Select",
+   "label": "Resource Overload Action",
+   "options": "Warn\nBlock",
+   "default": "Warn",
+   "description": "Warn shows a message on over-allocated resource assignments; Block rejects saving them."
   }
  ],
  "index_web_pages_for_search": 1,

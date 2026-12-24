@@ -37,3 +37,29 @@ class PMResourceAssignment(Document):
 			frappe.throw(_("Hours cannot be negative."))
 		if flt(self.planned_units) < 0 or flt(self.actual_units) < 0:
 			frappe.throw(_("Units cannot be negative."))
+		self._check_capacity()
+
+	def _check_capacity(self):
+		from omnexa_projects_pm.resource_leveling import (
+			check_assignment_capacity, resource_overload_action)
+
+		overloads = check_assignment_capacity(self)
+		if not overloads:
+			return
+		action = resource_overload_action()
+		detail = "; ".join(
+			f"{o['date']}: {o['hours']}h" for o in overloads[:3])
+		if action == "Block":
+			frappe.throw(
+				_("Resource {0} is over-allocated ({1} vs 8h/day). "
+				  "Adjust dates/hours or ask a PM to apply resource leveling.").format(
+					self.user or self.employee or self.resource_label, detail),
+				title=_("Resource Over-allocation"),
+			)
+		frappe.msgprint(
+			_("Warning: resource {0} exceeds 8h/day capacity on {1}. "
+			  "Consider running Resource Leveling.").format(
+				self.user or self.employee or self.resource_label, detail),
+			indicator="orange",
+			title=_("Resource Over-allocation"),
+		)
