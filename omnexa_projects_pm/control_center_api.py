@@ -454,9 +454,31 @@ def _transactions(project_name, contract_name):
 		out["timesheets"] = frappe.get_all(
 			"Timesheet Entry",
 			fields=["name", "employee", "task_title", "posting_date",
-			        "cost_amount", "billable_amount", "docstatus", "workflow_state"],
+			        "hours", "boq_item", "cost_amount", "billable_amount",
+			        "docstatus", "workflow_state"],
 			filters={"project_contract": contract_name, "docstatus": ["<", 2]},
-			order_by="posting_date desc", limit_page_length=100)
+			order_by="posting_date desc", limit_page_length=500)
+		emp = {}
+		task = {}
+		for r in out["timesheets"]:
+			e = emp.setdefault(r.employee or "—", {"employee": r.employee or "—",
+			                                       "entries": 0, "hours": 0.0,
+			                                       "cost": 0.0, "billable": 0.0})
+			e["entries"] += 1
+			e["hours"] += flt(r.hours)
+			e["cost"] += flt(r.cost_amount)
+			e["billable"] += flt(r.billable_amount)
+			k = r.boq_item or r.task_title or "—"
+			t = task.setdefault(k, {"task": k, "entries": 0, "hours": 0.0,
+			                        "cost": 0.0, "billable": 0.0})
+			t["entries"] += 1
+			t["hours"] += flt(r.hours)
+			t["cost"] += flt(r.cost_amount)
+			t["billable"] += flt(r.billable_amount)
+		out["timesheet_by_employee"] = sorted(emp.values(),
+		                                    key=lambda x: -x["cost"])[:50]
+		out["timesheet_by_task"] = sorted(task.values(),
+		                                  key=lambda x: -x["cost"])[:50]
 
 	si = out["sales_invoices"]
 	pi = out["purchase_invoices"]
@@ -491,6 +513,10 @@ _REGULATORY_DOCTYPES = [
 	 ["name", "request_date", "status", "project_name"]),
 	("Engineering Project Compliance Profile", "Compliance Profile", "project",
 	 ["name", "contract_framework"]),
+	("Construction Internal Audit", "Internal Audits", "project_contract",
+	 ["name", "audit_date", "status", "audit_scope", "auditor"]),
+	("Quality Inspection", "Quality Inspections", "project",
+	 ["name", "inspection_date", "inspection_type", "result", "item", "qty", "inspector"]),
 ]
 
 
@@ -503,15 +529,17 @@ def _regulatory(project_name, contract_name):
 		meta = frappe.get_meta(dt)
 		avail = {f.fieldname for f in meta.fields}
 		use_fields = ["name"] + [f for f in fields if f in avail]
-		anchor_field = anchor if anchor in avail else ("project_contract" if "project_contract" in avail else "project")
-		if anchor_field not in avail:
-			continue
-		value = contract_name if anchor_field == "project_contract" else project_name
-		if not value:
+		or_filters = []
+		if contract_name and "project_contract" in avail:
+			or_filters.append(["project_contract", "=", contract_name])
+		if project_name and "project" in avail:
+			or_filters.append(["project", "=", project_name])
+		if not or_filters:
 			continue
 		rows = frappe.get_all(
 			dt, fields=use_fields,
-			filters={anchor_field: value, "docstatus": ["<", 2]},
+			filters={"docstatus": ["<", 2]},
+			or_filters=or_filters,
 			order_by="modified desc", limit_page_length=100)
 		for r in rows:
 			r["_doctype"] = dt

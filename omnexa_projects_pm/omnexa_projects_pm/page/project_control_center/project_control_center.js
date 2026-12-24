@@ -482,7 +482,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 				[__("Sales Invoices"), tx.sales_invoices || [], "Sales Invoice", ["posting_date", "customer", "grand_total", "outstanding_amount", "workflow_state"]],
 				[__("Purchase Invoices"), tx.purchase_invoices || [], "Purchase Invoice", ["posting_date", "supplier", "grand_total", "outstanding_amount", "workflow_state"]],
 				[__("Payments"), tx.payments || [], "Payment Entry", ["posting_date", "party", "party_type", "paid_amount", "mode_of_payment"]],
-				[__("Timesheets"), tx.timesheets || [], "Timesheet Entry", ["posting_date", "employee", "task_title", "cost_amount", "billable_amount"]],
+				[__("Timesheets"), tx.timesheets || [], "Timesheet Entry", ["posting_date", "employee", "task_title", "hours", "cost_amount", "billable_amount"]],
 			];
 			txTables.forEach(([label, rows, dt, cols]) => {
 				html += `<h5>${label} (${rows.length})</h5>`;
@@ -492,6 +492,20 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 					html += `</tbody></table>`;
 				} else html += `<div class="pcc-empty">${__("None")}</div>`;
 			});
+			const tsAgg = (title, rows, keyLabel) => {
+				if (!rows || !rows.length) return "";
+				let h = `<h5>${title}</h5><table class="pcc-table"><thead><tr>` +
+					`<th>${keyLabel}</th><th>${__("Entries")}</th><th>${__("Hours")}</th>` +
+					`<th>${__("Cost")}</th><th>${__("Billable")}</th></tr></thead><tbody>`;
+				rows.forEach((r) => {
+					h += `<tr><td>${frappe.utils.escape_html(r.employee || r.task || "—")}</td>` +
+						`<td>${r.entries}</td><td>${flt(r.hours).toFixed(2)}</td>` +
+						`<td>${fmtMoney(r.cost)}</td><td>${fmtMoney(r.billable)}</td></tr>`;
+				});
+				return h + `</tbody></table>`;
+			};
+			html += tsAgg(__("Timesheets by Employee"), tx.timesheet_by_employee, __("Employee"));
+			html += tsAgg(__("Timesheets by Task / BOQ"), tx.timesheet_by_task, __("Task / BOQ Item"));
 		} else if (t === "regulatory") {
 			const reg = d.regulatory || {};
 			const groups = reg.groups || [];
