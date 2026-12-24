@@ -13,6 +13,42 @@ def _has_doctype(name: str) -> bool:
 	return frappe.db.exists("DocType", name)
 
 
+# Roles allowed to view the Project Control Center. Portal-only users and
+# unrelated modules are denied — the payload contains contract values,
+# margins and resource cost rates.
+PCC_VIEWER_ROLES = frozenset({
+	"System Manager",
+	"Projects Manager",
+	"Project Manager",
+	"Projects User",
+	"Accounts Manager",
+	"Accounts User",
+	"Purchase Manager",
+	"Purchase User",
+	"Sales Manager",
+	"Sales User",
+	"Stock Manager",
+	"Stock User",
+	"Manufacturing Manager",
+	"Manufacturing User",
+	"HR Manager",
+	"HR User",
+	"Projects Editor",
+})
+
+
+def _require_pcc_viewer() -> None:
+	roles = set(frappe.get_roles())
+	if frappe.session.user == "Administrator":
+		return
+	if not (roles & PCC_VIEWER_ROLES):
+		frappe.throw(
+			"You do not have permission to view the Project Control Center.",
+			title="Permission Denied",
+			exc=frappe.PermissionError,
+		)
+
+
 def _pick_contract(project_name: str) -> str | None:
 	"""Return the primary Project Contract for a Project (or the contract itself)."""
 	if _has_doctype("Project Contract") and frappe.db.exists("Project Contract", project_name):
@@ -61,6 +97,7 @@ def _gl_actuals(cost_center: str | None, activity: str | None = None) -> float:
 @frappe.whitelist()
 def get_project_picker():
 	"""Projects + contracts for the control-center selector."""
+	_require_pcc_viewer()
 	items = []
 	if _has_doctype("Project"):
 		for p in frappe.get_all(
@@ -84,6 +121,7 @@ def get_project_picker():
 @frappe.whitelist()
 def get_project_tasks(project_contract: str) -> dict:
 	"""Full task list for Board/Calendar views inside the control center."""
+	_require_pcc_viewer()
 	contract_name = project_contract
 	if not contract_name and _has_doctype("Project Contract"):
 		contract_name = _pick_contract(project_contract)
@@ -99,6 +137,7 @@ def get_portfolio_center() -> dict:
 	QHSE quality KPIs) and enriches each contract row with its Project link
 	so the PCC UI can drill straight into a project.
 	"""
+	_require_pcc_viewer()
 	company = branch = None
 	try:
 		from omnexa_core.omnexa_core.session_context import get_view_context
@@ -147,6 +186,7 @@ def get_portfolio_center() -> dict:
 
 @frappe.whitelist()
 def get_control_center(project: str) -> dict:
+	_require_pcc_viewer()
 	if not project:
 		frappe.throw("project is required")
 
@@ -1267,7 +1307,7 @@ def cde_action(document_name: str, action: str) -> dict:
 	roles) so the PCC cannot bypass them.
 	"""
 	if not frappe.db.exists("Construction CDE Document", document_name):
-		frappe.throw("Document not found")
+		frappe.throw("Document not found", exc=frappe.DoesNotExistError)
 	doc = frappe.get_doc("Construction CDE Document", document_name)
 	if not frappe.has_permission("Construction CDE Document", "write", doc=doc):
 		frappe.throw("No permission to modify this document", frappe.PermissionError)
