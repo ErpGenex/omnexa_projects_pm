@@ -136,6 +136,7 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 				const items = (r.message && r.message.items) || [];
 				const $s = $sel.find("select").empty();
 				$s.append(`<option value="">${__("— Select —")}</option>`);
+				$s.append(`<option value="__portfolio__">${__("◆ Portfolio — all projects")}</option>`);
 				items.forEach((it) => {
 					$s.append(`<option value="${esc(it.name)}" data-kind="${it.kind}">${esc(it.label)}</option>`);
 				});
@@ -168,6 +169,19 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 		if (!silent) page.main.find(".pcc-body").remove();
 		const $mount = $(`<div class="pcc-body"><div class="pcc-empty">${__("Loading control center…")}</div></div>`);
 		page.main.append($mount);
+		if (project === "__portfolio__") {
+			frappe.call({
+				method: "omnexa_projects_pm.control_center_api.get_portfolio_center",
+				callback(r) {
+					if (r.exc || !r.message) {
+						$mount.html(`<div class="pcc-empty text-danger">${esc(r._server_messages || __("Failed to load"))}</div>`);
+						return;
+					}
+					renderPortfolio($mount, r.message);
+				},
+			});
+			return;
+		}
 		frappe.call({
 			method: "omnexa_projects_pm.control_center_api.get_control_center",
 			args: { project },
@@ -179,6 +193,101 @@ frappe.pages["project-control-center"].on_page_load = function (wrapper) {
 				state.data = r.message;
 				renderAll($mount);
 			},
+		});
+	}
+
+	// ---------- portfolio roll-up ----------
+	function renderPortfolio($mount, payload) {
+		const p = payload.portfolio || {}, scope = payload.scope || {};
+		const q = p.quality_kpis || {};
+		const money = (v) => (v == null ? "—" : fmtMoney(v));
+		const num = (v) => (v == null ? "—" : fmtNum(v));
+
+		const $header = $(`
+			<div class="pcc-header">
+				<div>
+					<div class="pcc-title">${esc(__("Portfolio — all projects"))}</div>
+					<div class="pcc-sub">${esc(scope.company || "")} ${scope.branch ? "· " + esc(scope.branch) : ""}</div>
+				</div>
+				<div class="pcc-meta">
+					<span><b>${esc(scope.company || "")}</b></span>
+					<span>${esc(scope.branch || "")}</span>
+				</div>
+			</div>`);
+
+		const kpiDefs = [
+			[__("Contracts"), num(p.contract_count), "", ""],
+			[__("Total Budget at Completion"), money(p.total_bac), "", ""],
+			[__("Earned Value"), money(p.total_ev), "", ""],
+			[__("Portfolio SPI"), num(p.portfolio_spi), flt(p.portfolio_spi) < 0.95 ? "bad" : flt(p.portfolio_spi) >= 1 ? "ok" : "warn", ""],
+			[__("On Track"), num(p.on_track_contracts), "ok", ""],
+			[__("At Risk"), num(p.at_risk_contracts), p.at_risk_contracts ? "warn" : "ok", ""],
+			[__("Delayed"), num(p.delayed_contracts), p.delayed_contracts ? "bad" : "ok", ""],
+			[__("Open Issues"), num(p.open_issues != null ? p.open_issues : p.open_ncr), p.open_issues || p.open_ncr ? "warn" : "ok", ""],
+			[__("Open Risks"), num(p.open_risks), p.open_risks ? "warn" : "ok", ""],
+			[__("Pending Changes"), num(p.open_change_requests), p.open_change_requests ? "warn" : "ok", ""],
+			[__("Open IPC"), num(p.open_ipc), p.open_ipc ? "warn" : "ok", ""],
+			[__("Open RFI"), num(p.open_rfi), p.open_rfi ? "warn" : "ok", ""],
+			[__("Programs"), num(p.program_count), "", ""],
+			[__("Avg Quality Score"), num(q.avg_quality_score), "", ""],
+		];
+		const $kpis = $('<div class="pcc-kpis"></div>');
+		kpiDefs.forEach(([lbl, val, cls, sub]) => {
+			$kpis.append(`<div class="pcc-kpi"><div class="lbl">${esc(lbl)}</div><div class="val ${cls || ""}">${esc(val)}</div><div class="sub">${esc(sub)}</div></div>`);
+		});
+
+		// contracts table — click drills into the project control center
+		const rows = (p.contracts || []).map((c) => {
+			const cname = c.name || c.project_contract;
+			const title = c.title || c.contract_title || cname;
+			const health = c.schedule_health || c.schedule_health_status || "";
+			const cls = health === "Delayed" ? "bad" : health === "At Risk" ? "warn" : "";
+			return `<tr class="clickable" data-pcc-load="${esc(cname)}">
+				<td>${esc(cname)}</td><td>${esc(title)}</td><td>${esc(c.status || "")}</td>
+				<td class="num">${money(c.bac)}</td><td class="num">${money(c.ev != null ? c.ev : c.total_ev)}</td>
+				<td class="num">${num(c.spi)}</td><td class="num">${num(c.cpi)}</td>
+				<td class="${cls}">${esc(health)}</td><td>${esc(c.project || "")}</td></tr>`;
+		});
+		const $contracts = $(`
+			<div class="pcc-section">
+				<h4>${__("Contracts")}</h4>
+				${rows.length ? `<table class="pcc-table"><thead><tr>
+					<th>${__("Name")}</th><th>${__("Title")}</th><th>${__("Status")}</th>
+					<th>${__("BAC")}</th><th>${__("Earned Value")}</th><th>SPI</th><th>CPI</th>
+					<th>${__("Schedule Health")}</th><th>${__("Project")}</th>
+				</tr></thead><tbody>${rows.join("")}</tbody></table>`
+				: `<div class="pcc-empty">${__("No contracts in scope")}</div>`}
+			</div>`);
+
+		// programs roll-up
+		const progs = (p.programs || []).map((g) => {
+			const plist = (g.projects || []).map((pr) =>
+				`<tr class="clickable" data-pcc-load="${esc(pr.project_contract)}"><td>${esc(pr.project_contract)}</td><td class="num">${flt(pr.priority_rank) || "—"}</td><td class="num">${num(pr.spi)}</td><td class="num">${num(pr.cpi)}</td><td>${esc(pr.schedule_health || "")}</td></tr>`).join("");
+			return `<div class="pcc-program"><h5>${esc(g.program_title || g.name)} <span class="pcc-badge">${esc(g.status || "")}</span></h5>
+				${plist ? `<table class="pcc-table"><thead><tr><th>${__("Contract")}</th><th>${__("Priority")}</th><th>SPI</th><th>CPI</th><th>${__("Schedule Health")}</th></tr></thead><tbody>${plist}</tbody></table>` : `<div class="pcc-empty">${__("No projects in program")}</div>`}</div>`;
+		}).join("");
+		const $programs = progs ? `<div class="pcc-section"><h4>${__("Programs")}</h4>${progs}</div>` : "";
+
+		// unassigned projects
+		const un = (p.unassigned_projects || []).map((u) =>
+			`<tr class="clickable" data-pcc-load="${esc(u.name || u.project_contract)}"><td>${esc(u.name || u.project_contract)}</td><td>${esc(u.contract_title || u.title || "")}</td><td>${esc(u.status || "")}</td><td class="num">${money(u.contract_value)}</td></tr>`).join("");
+		const $unassigned = un ? `<div class="pcc-section"><h4>${__("Unassigned Projects")}</h4><table class="pcc-table"><thead><tr><th>${__("Name")}</th><th>${__("Title")}</th><th>${__("Status")}</th><th>${__("Contract Value")}</th></tr></thead><tbody>${un}</tbody></table></div>` : "";
+
+		// construction extras (IPC/NCR/RFI/disputes/early warnings) when present
+		const extras = [["Open IPC", p.open_ipc], ["Open NCR", p.open_ncr], ["Open RFI", p.open_rfi],
+			["FIDIC Overdue", p.fidic_overdue], ["Open Disputes", p.open_disputes], ["Early Warnings", p.open_early_warnings]]
+			.filter(([, v]) => v != null)
+			.map(([l, v]) => `<div class="pcc-kpi"><div class="lbl">${esc(__(l))}</div><div class="val ${v ? "warn" : "ok"}">${esc(num(v))}</div><div class="sub"></div></div>`).join("");
+		const $extra = extras ? `<div class="pcc-kpis">${extras}</div>` : "";
+
+		$mount.empty().append($header, $kpis, $extra, $contracts, $programs, $unassigned);
+		$mount.find("[data-pcc-load]").on("click", function () {
+			const v = String($(this).data("pcc-load") || "");
+			if (v) {
+				const $sel = page.main.find(".pcc-project-select");
+				$sel.find("option").filter(function () { return this.value === v; }).prop("selected", true);
+				load(v);
+			}
 		});
 	}
 

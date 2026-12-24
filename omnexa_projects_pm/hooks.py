@@ -26,7 +26,7 @@ required_apps = ["omnexa_core"]
 
 # include js, css files in header of desk.html
 app_include_css = [
-	"/assets/omnexa_projects_pm/css/project_control_center.css?v=20261213a",
+	"/assets/omnexa_projects_pm/css/project_control_center.css?v=20261224a",
 ]
 app_include_js = [
 	"/assets/omnexa_projects_pm/js/pcc_return_button.js?v=20261213b",

@@ -212,3 +212,9 @@
 .pcc-task-row td { background: #F8FAFD; font-size: 11px; }
 .pcc-task-cell { padding-inline-start: 22px !important; color: #26364A; }
 .pcc-task-count { font-size: 10px; color: #64748B; background: #EDF2F8; border-radius: 8px; padding: 1px 7px; }
+
+/* portfolio roll-up */
+.pcc-section { margin: 18px 0 6px; }
+.pcc-section > h4 { font-size: 14px; font-weight: 700; color: #12294d; margin: 0 0 8px; }
+.pcc-program { border: 1px solid var(--border-color, #eef1f4); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
+.pcc-program h5 { margin: 0 0 8px; font-size: 13px; }

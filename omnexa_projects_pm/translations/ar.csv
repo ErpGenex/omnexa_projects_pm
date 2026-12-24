@@ -1032,3 +1032,18 @@ Utilization %,نسبة الاستخدام
 Var,الانحراف
 Warehouse & Materials,المستودع والمواد
 Workflow State,حالة سير العمل
+Portfolio — all projects,المحفظة — كل المشاريع
+Total Budget at Completion,إجمالي الميزانية عند الإتمام
+Earned Value,القيمة المكتسبة
+Unassigned Projects,المشاريع غير المعينة
+Programs,البرامج
+Avg Quality Score,متوسط درجة الجودة
+Open IPC,مستخلصات مفتوحة
+Open NCR,عدم مطابقات مفتوحة
+Open RFI,طلبات معلومات مفتوحة
+FIDIC Overdue,إشعارات FIDIC المتأخرة
+Open Disputes,النزاعات المفتوحة
+Early Warnings,الإنذارات المبكرة
+No contracts in scope,لا توجد عقود في النطاق
+No projects in program,لا توجد مشاريع في البرنامج
+Contracts,العقود

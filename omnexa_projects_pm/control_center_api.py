@@ -92,6 +92,60 @@ def get_project_tasks(project_contract: str) -> dict:
 
 
 @frappe.whitelist()
+def get_portfolio_center() -> dict:
+	"""Portfolio roll-up across all projects inside the current org scope.
+
+	Reuses the PM portfolio engine (EVM-weighted SPI, program roll-up,
+	QHSE quality KPIs) and enriches each contract row with its Project link
+	so the PCC UI can drill straight into a project.
+	"""
+	company = branch = None
+	try:
+		from omnexa_core.omnexa_core.session_context import get_view_context
+
+		ctx = get_view_context() or {}
+		company = ctx.get("company")
+		branch = ctx.get("branch")
+		if branch in (None, "", "__ALL__"):
+			branch = None
+	except Exception:
+		pass
+	if not company:
+		company = frappe.db.get_value(
+			"Project Contract",
+			{"docstatus": ["<", 2]},
+			"company",
+			order_by="creation desc",
+		)
+	if not company:
+		frappe.throw("No company in scope for portfolio view")
+
+	from omnexa_projects_pm.portfolio_api import get_portfolio_dashboard
+
+	data = get_portfolio_dashboard(company, branch)
+
+	# normalize contract row keys (PM engine uses "name", construction engine
+	# uses "project_contract") and resolve the Project link for drill-down
+	rows = data.get("contracts") or []
+	for row in rows:
+		if not row.get("name"):
+			row["name"] = row.get("project_contract")
+	names = [r.get("name") for r in rows if r.get("name")]
+	proj_map = {}
+	if names and _has_doctype("Project Contract"):
+		for prow in frappe.get_all(
+			"Project Contract",
+			filters={"name": ["in", names]},
+			fields=["name", "project"],
+		):
+			proj_map[prow.name] = prow.project
+	for row in rows:
+		row["project"] = proj_map.get(row.get("name"))
+
+	return {"portfolio": data, "scope": {"company": company, "branch": branch}}
+
+
+@frappe.whitelist()
 def get_control_center(project: str) -> dict:
 	if not project:
 		frappe.throw("project is required")
